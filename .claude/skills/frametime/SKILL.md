@@ -1,0 +1,21 @@
+---
+name: frametime
+description: Compare two CapFrameX frametime CSV captures (baseline vs test) and report avg / 1% low / 0.1% low deltas per the ZONE measurement protocol. Use after a cull-step test run to judge whether a cut helped or hurt.
+---
+
+Compare two CapFrameX captures per `ZONE_architecture.md` §10.4 — frametime lows and variance are the metric, not average FPS.
+
+$ARGUMENTS: two CSV paths, baseline first, test second. If missing, look for the two newest CSVs under `~\Documents\CapFrameX\Captures\` and confirm the pairing with the user before proceeding.
+
+## Method
+
+1. Parse each CSV. CapFrameX exports PresentMon-schema data: the frametime column is `MsBetweenPresents` (skip any comment/metadata lines above the column-header row; fall back to any frametime-in-ms column if the schema differs).
+2. Compute per capture with a one-shot PowerShell or Python script (files can be tens of thousands of rows — don't read them into the conversation):
+   - frame count and capture duration
+   - avg FPS = 1000 / mean(ms)
+   - **1% low** = 1000 / P99(ms); **0.1% low** = 1000 / P99.9(ms)
+   - frametime stddev
+3. Report a table: metric | baseline | test | delta (absolute and %). The verdict weighs the 1% / 0.1% lows and stddev. Explicitly call out the case where avg FPS improved but lows regressed — that is a stability loss dressed as a win.
+4. Sanity-flag mismatched captures (wildly different duration or frame count): §10.4 requires the same save, same path, same scenario — incomparable runs are noise, say so rather than reporting deltas as fact.
+
+Read-only: never modify or move the capture files.
