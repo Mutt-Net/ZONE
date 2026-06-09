@@ -1,0 +1,40 @@
+# Phase 1 Fixed Test Scenario
+
+**Date pinned:** 2026-06-10
+**Purpose:** The single fixed scenario for the entire cull & measure series, per `ZONE_architecture.md` §10.4 — same save, same path, every run, or the numbers are noise.
+
+---
+
+## The Save
+
+| | |
+|---|---|
+| Save | `dembe - quicksave_1` (`.scop` + `.scoc` + `.dds`, 2026-04-01) |
+| Location | `C:\S.T.A.L.K.E.R Anomaly\appdata\savedgames\` |
+| Situation | Pripyat, indoors, mid-emission |
+
+**Protect this file.** The whole measurement series depends on it; it is gitignored (saves never enter the repo), so keep a backup copy of all three files outside `savedgames\` before the series starts.
+
+**Never test gameplay-system cuts on this save** (§10.3 step 4 — Warfare, companions, MagsRedux, Combine-all-items get fresh saves; removing script-persisted state mid-save is the crash-on-load trap).
+
+## The Engine
+
+`AnomalyDX12AVX2.exe` launched through MO2 (executable entry #5), every run — §10.1 baseline is DX12 + AVX2 + MT. MO2 does not pin a selected executable; verify the dropdown before each session.
+
+## The Run
+
+1. Load `dembe - quicksave_1` — spawn indoors, emission in progress.
+2. **Start CapFrameX capture** the moment player control is gained.
+3. Head outside into the storm.
+4. Engage and kill the two dogs.
+5. **Stop capture** when the second dog dies. Test over.
+
+## Why this spot
+
+Deliberately callback-dense: an active emission drives the surge/weather pipeline and screen-effect callbacks (SURVEY_19), NPC/mutant combat exercises the GOAP scheme stack (SURVEY_17), and Pripyat is heavy level geometry. This is the per-frame handler pileup §10.4 wants visible.
+
+## Measurement Protocol
+
+- **3 runs per measurement point** (baseline, and after each cull step). Compare with `/frametime` — 1% / 0.1% lows and frametime stddev are the verdict; average FPS is not (§10.4).
+- A-Life nondeterminism is reduced by the fixed save but not eliminated — if a run diverges wildly (dogs flee instead of engage, extra squad wanders in), discard and re-run rather than averaging in an incomparable capture.
+- On any crash: the tail of `appdata\logs\xray_<user>.log` carries the script stack — attribute before re-running (§10.4).
