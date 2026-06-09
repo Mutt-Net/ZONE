@@ -1,0 +1,39 @@
+# --- Build artifacts ---
+build/
+cmake-build-*/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.exe.stackdump
+
+# --- IDE / editor ---
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Engine source (submodule) ---
+/engine/
+
+# --- Tools (Rust) ---
+tools/*/target/
+tools/*/Cargo.lock
+
+# --- GAMMA / MO2 ---
+overwrite/
+*.scoc
+*.sav
+
+# --- Temp / cache ---
+*.log
+*.tmp
+__pycache__/
+*.pyc
