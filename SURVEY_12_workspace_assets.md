@@ -140,12 +140,12 @@
 
 | Metric | Value |
 |--------|-------|
-| Workspace files | 1 (ZONE_architecture.md) |
-| Survey files | 13 (this index + 12 detail files) |
-| Scripts surveyed | 227+ unpacked + 58 patched + 50+ mod = **~335 files** |
+| Workspace files | 1 (ZONE_architecture.md) + 0-index |
+| Survey files | 20 (index + 19 detail files) |
+| Scripts surveyed | 227+ unpacked + 58 patched + 100+ mod = **~385+ files** |
 | Engine C++ files examined | ~20 key files |
-| Config/effect files | ~8 major files |
-| Total lines analyzed | **~158,000+** |
+| Config/effect files | ~15 major files |
+| Total lines analyzed | **~260,000+** |
 | Mod directories mapped | 746 (GAMMA profile) |
 | Key architectural patterns identified | 5 |
 | Engine source files total | 4,329 |
@@ -153,4 +153,9 @@
 | Engine callback types | ~50 (ECallbackType) + ~8 (_G.* hooks) |
 | Scheme system actions | 13 generic + 15 active + 8 monster |
 | Save/load registrants | 8-10 scripts |
-| Monkey-patches | 5+ documented instances |
+| Monkey-patches | 15+ documented instances |
+| xr_effects global functions | 467 |
+| Combat AI script files | 20+ |
+| Survival mod files | 30+ |
+| Weather/environment mod files | 15+ |
+| Git commits | 2 (survey + repo structure) |

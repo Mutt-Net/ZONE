@@ -22,6 +22,13 @@
 | 10 | `SURVEY_10_save_system.md` | Marshal persistence, alife_storage_manager, bind_stalker_ext 33 methods | ~10K |
 | 11 | `SURVEY_11_spawns.md` | all.spawn 97MB binary format, converter.exe, Dynamic Loot Balance | ~8K |
 | 12 | `SURVEY_12_workspace_assets.md` | Workspace layout, engine source, Anomaly base, GAMMA install paths | ~5K |
+| 13 | `SURVEY_13_survival_needs.md` | Survival/needs system: limb health, hunger, thirst, sleep, radiation, psy, bleeding | ~12K |
+| 14 | `SURVEY_14_weapons.md` | Weapons system: item_weapon, scope/suppressor/ammo, overheat, jam, ballistics, LTX stack | ~10K |
+| 15 | `SURVEY_15_crafting_repair.md` | Crafting & repair: parts system, workshop, cooking, medical crafting, vice access | ~8K |
+| 16 | `SURVEY_16_xr_effects.md` | xr_effects.script: 6,168L, 467 global functions, 21 categories, dispatch mechanism | ~10K |
+| 17 | `SURVEY_17_combat_ai.md` | Combat AI: 20+ GOAP files, 6 sub-schemes, danger system, enemy filtering, training tiers | ~14K |
+| 18 | `SURVEY_18_pda_ui.md` | PDA & UI: tab system, inventory grid, MCM framework, main menu, XML layouts | ~8K |
+| 19 | `SURVEY_19_weather_environment.md` | Weather/environment: surge/emission system, psi-storms, NPC rush-to-cover, 9 mods | ~12K |
 
 ---
 
@@ -29,7 +36,7 @@
 
 | What | Where |
 |------|-------|
-| ZONE workspace | `B:\Z.O.N.E\` (fresh git repo, no commits) |
+| ZONE workspace | `B:\Z.O.N.E\` (git repo, 2 commits, 20 survey files) |
 | Architecture plan | `B:\Z.O.N.E\ZONE_architecture.md` (473 lines) |
 | Engine source | `\\ARDOUGNE\Data\H\Coding\MuttCode\CPP\xray-monolith\src\` (4,329 files) |
 | GAMMA modpack | `C:\S.T.A.L.K.E.R Gamma\mods\` (746 directories) |
