@@ -180,6 +180,14 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
+## Phase 7 — UI rewrite — IN PROGRESS (opened 2026-06-10)
+
+Multi-session arc (§4.6: hud/inventory/map/pda/main_menu as a single owned definition set). Entry milestone shipped and **player-verified on screen** (`79fac39`): `zone_hud` module — `UIZoneHud` (`CUIScriptWnd` over the owned `ui\zone_hud.xml`, `AddDialogToRender`) rendering the zone_survival shadow model live at 2 Hz. 8/8 manifest modules. The owned-definition pattern (new XML, zero GAMMA overrides) is the template the rest of Phase 7 grows from.
+
+**Remaining in this phase:** survival HUD beyond a text line (§4.6 hud.xml proper), inventory definition, PDA tab registry (`zone_ui.register_tab` per SURVEY_18), map, main menu, the MCM aggregator, and the structural fix for the taskboard synchronous-UI-work stutter family.
+
+---
+
 ## Phase 6 — zone_weapons — CLOSED (2026-06-10)
 
 §11 deliverable — "Weapons config pass (ballistics, degradation, one model set)" — the config pass shipped as capture tooling (`c58e9ed`; boot 23:29, **7/7 modules**, 24 scripts lint-clean):
