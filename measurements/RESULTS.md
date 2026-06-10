@@ -180,6 +180,17 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
+## Phase 6 — zone_weapons — CLOSED (2026-06-10)
+
+§11 deliverable — "Weapons config pass (ballistics, degradation, one model set)" — the config pass shipped as capture tooling (`c58e9ed`; boot 23:29, **7/7 modules**, 24 scripts lint-clean):
+
+- **Ballistics registry verified live**: every weapon the actor touches logs its full row once from the system ini (first captures: `wpn_mosin` incl. 9 ammo variants and `condition_shot_dec=0.004`; `wpn_knife` — the engine models knives as 5000 m/s projectile weapons). Normal play accumulates the real `ballistics.ltx` authoring table.
+- **Degradation measurement** shipped (wear-per-shot every 25 shots, jam conditions logged with weapon condition): same verified event path (`actor_on_weapon_fired`/`_jammed`, both base-sender-verified; 12 events bridged total); first 25-shot report self-confirms in normal play.
+- Model/animation/sound standardisation (the "one model set" half) is §6 asset work — Phase 8 territory by its own dependencies, noted not dropped.
+- Ownership flip at fork assembly as with all domain modules: `zone_weapons.ltx` overrides + routing weapon callbacks through `zone_events` (SURVEY_14 §14.15), upgrade-config collapse (138 → one).
+
+---
+
 ## Phase 5 — zone_alife — CLOSED (2026-06-10)
 
 §11 deliverable — "A-Life config + zone_alife script" — shadow form built and verified (`22db5bd`; boot 23:20): façade + 4 sub-files per §4.4, **6/6 modules**, 21 scripts lint-clean.
