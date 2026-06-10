@@ -12,13 +12,18 @@ zone_events._handlers = {}
 -- Engine event -> ZONE event name. Extended as modules need them; every
 -- engine-facing registration lives in this one table.
 -- Names verified against base Anomaly senders (2026-06-10):
--- bind_stalker_ext.script (actor_on_update, actor_on_item_take),
--- _g.script:1219 (actor_on_before_hit), xr_motivator.script:396
--- (npc_on_death_callback), alife_storage_manager.script (save/load_state).
+-- bind_stalker_ext.script (actor_on_update, actor_on_item_take,
+-- actor_on_item_use, actor_on_hit_callback), _g.script:1219
+-- (actor_on_before_hit), xr_motivator.script:396 (npc_on_death_callback),
+-- ui_sleep_dialog.script (actor_on_sleep), alife_storage_manager.script
+-- (save_state/load_state).
 local ENGINE_EVENTS = {
     { engine = "actor_on_update",        zone = "actor_update" },
     { engine = "actor_on_item_take",     zone = "item_take" },
+    { engine = "actor_on_item_use",      zone = "item_use" },          -- (item, sec)
     { engine = "actor_on_before_hit",    zone = "actor_before_hit" },  -- order-sensitive: can cancel the hit
+    { engine = "actor_on_hit_callback",  zone = "actor_hit" },         -- (obj, amount, local_direction, who, bone_index)
+    { engine = "actor_on_sleep",         zone = "actor_sleep" },       -- (hours)
     { engine = "npc_on_death_callback",  zone = "npc_death" },
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },

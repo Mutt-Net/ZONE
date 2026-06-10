@@ -7,13 +7,26 @@
 active = false
 
 [survival_needs]
-; Defaults mirror GAMMA tuning (SURVEY_13 13.4/13.5): thirst 600/h, sleep 750/h
-; on GAMMA's 0..60000 scale; drink/sleep restore 30%.
-thirst_per_hour = 600
-sleep_per_hour = 750
-drink_restore = 0.30
-sleep_restore = 0.30
-tick_seconds = 1.0
+; GAMMA-exact mechanics on the native 0..10000 scale (actor_status_thirst /
+; actor_status_sleep): +step per chk game-seconds; items scale eat_thirstiness
+; x1000 / eat_sleepiness x2000; sleeping recovers sleep 750/h, accrues thirst 600/h.
+thirst_step = 30
+thirst_chk_gsec = 300
+thirst_item_mul = 1000
+thirst_sleep_per_hour = 600
+sleep_step = 30
+sleep_chk_gsec = 300
+sleep_item_mul = 2000
+sleep_recover_per_hour = 750
+; Active-mode deprivation drain (GAMMA: past yellow 4000, scaled from grey 2000)
+penalty_threshold = 4000
+penalty_floor = 2000
+penalty_pwr_rate = -0.0001
+penalty_rng_factor = 0.08
+
+[survival_medical]
+; Engine hit amounts are ~0..1; limb pools are 50/100 hp (SURVEY_13 13.3)
+damage_scale = 100
 
 [survival_radiation]
 ; GAMMA curve (SURVEY_13 13.6): life loss = damage_k * rad^damage_exp

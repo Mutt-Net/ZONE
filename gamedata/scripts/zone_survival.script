@@ -77,6 +77,9 @@ function zone_survival.init()
     zone_events.subscribe("actor_update", "zone_survival", zone_survival.on_update, 50)
     zone_events.subscribe("save_state",   "zone_survival", zone_survival.on_save, 50)
     zone_events.subscribe("load_state",   "zone_survival", zone_survival.on_load, 50)
+    zone_events.subscribe("item_use",     "zone_survival", function(item, sec) zone_survival_needs.on_item_use(item, sec) end, 50)
+    zone_events.subscribe("actor_sleep",  "zone_survival", function(hours) zone_survival_needs.on_sleep(hours) end, 50)
+    zone_events.subscribe("actor_hit",    "zone_survival", function(obj, amount, dir, who, bone) zone_survival_medical.on_hit(amount, bone) end, 50)
 
     zone_utils.log("zone_survival ready (%s sub-modules, mode=%s)",
         tostring(#zone_survival._submodules),

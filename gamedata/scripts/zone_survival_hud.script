@@ -20,12 +20,17 @@ function zone_survival_hud.update(dt, actor)
     accum = 0
 
     local c = zone_survival.actor_conditions()
-    zone_utils.log("survival %s | satiety %s rad %s bleed %s | thirst %s sleep %s wet %s",
+    local worst_limb, worst_hp = "-", 999
+    for limb, hp in pairs(zone_survival_medical.limbs) do
+        if hp < worst_hp then worst_limb, worst_hp = limb, hp end
+    end
+    zone_utils.log("survival %s | satiety %s rad %s bleed %s | thirst %s sleep %s wet %s | worst limb %s",
         zone_survival.is_active() and "ACTIVE" or "shadow",
         c and string.format("%.2f", c:GetSatiety()) or "?",
         string.format("%.2f", zone_survival_radiation.exposure),
         string.format("%.3f", zone_survival_medical.get_bleeding()),
-        string.format("%.2f", zone_survival_needs.thirst),
-        string.format("%.2f", zone_survival_needs.sleep),
-        string.format("%.2f", zone_survival_environment.wetness))
+        string.format("%.0f", zone_survival_needs.thirst),
+        string.format("%.0f", zone_survival_needs.sleep),
+        string.format("%.2f", zone_survival_environment.wetness),
+        string.format("%s=%.0f", worst_limb, worst_hp))
 end
