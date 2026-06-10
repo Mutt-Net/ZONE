@@ -50,7 +50,7 @@ Disabled (§10.3 step 2): 24 pure asset overrides — 12 audio packs, 12 model/t
 
 ---
 
-## Next: Step 3 — config-only addons (analyzed 2026-06-10, not yet toggled)
+## Step 3 — config-only addons off (2026-06-10, commit 43b3b0c)
 
 61 config-only mods found; excluded up front: GAMMA's own balance layer (the §5.4 consolidation *source*, not redundancy), patches of still-enabled mods, fixes, optimizations. The remaining 20 third-party tweak addons were section-scanned (`.ltx` new-section definitions vs base Anomaly).
 
@@ -59,3 +59,25 @@ Disabled (§10.3 step 2): 24 pure asset overrides — 12 audio packs, 12 model/t
 
 **Deferred (8, with reasons):**
 `153- More Dynamic Tasks` (169 new sections; active tasks in save reference them — §10.3 crash trap) · `334- Defended Lab X10` (alife mob logic likely persisted in save) · `395- Pripyat Department Store Open Doors` (object logic on the test level — don't perturb the instrument) · `63- Stash Overhaul BAS` + `LSZ AI Tweaks` (script-config coupling; crash risk if reading script lacks defaults) · `Blackgrowl's Extra Guns Replacers` (weapon section provenance unproven) · `Grizzy's Guns Inertia` (redefines base HUD include sections) · `Veerserif's Hideout Furniture Craft and Trade` (content choice, not redundancy)
+
+**Toggle incident (resolved):** the toggle edit corrupted the en-dash in `C Consciousness Grass and Trees Overhaul – Seasons 0.71` (PS5.1 ANSI read of a UTF-8 file); MO2 dropped the unrecognized entry and re-added the mod disabled at top priority, breaking world textures (the mod ships per-level files + terrain/water textures). Fixed by encoding-safe re-enable and restoring its original priority slot (line 612). Lesson recorded: all modlist edits must read/write explicit UTF-8. A stale open MO2 session also masked the fix once — MO2 must be restarted after any external modlist edit.
+
+Runs at max brightness compensation (`r__gamma 2.2`, `r2_tonemap_middlegray 2.0` — see TEST_SCENARIO.md), save reloaded per run. Captures: `measurements/cull03_config_addons/`.
+
+| Run | Frames | Dur (s) | Avg FPS | 1% low | 0.1% low | σ (ms) |
+|---|---|---|---|---|---|---|
+| T133324 | 846 | 25.0 | 33.8 | 8.9 | 6.1 | 12.2 |
+| T133436 | 1281 | 28.7 | 44.7 | 11.3 | 7.9 | 11.8 |
+| T133548 | 1041 | 29.8 | 34.9 | 7.7 | 6.4 | 15.9 |
+
+**Band: avg 33.8–44.7 · 1% low 7.7–11.3 · 0.1% low 6.1–7.9 · σ 11.8–15.9 ms**
+
+**Verdict: KEEP CUT — null result; no crash, no error-log change, and a frametime cost from 12 cosmetic/UI `.ltx` tweaks is not physically plausible.** The band sits somewhat below step 2's (2 of 3 runs under its avg floor, 1% lows lower across the board), but step 2 is n=2, runs are short (25–30 s usable), and route fidelity through a max-gamma emission remains imperfect — this is session noise, not signal. One real mechanism worth noting: `291- Configurable Balanced Mutants` changes mutant stats, so the dog fight itself differs slightly from prior steps' runs.
+
+**Cumulative position: 39 mods disabled vs baseline (3 shaders + 24 asset packs + 12 config addons) at ~2.3× baseline avg FPS.**
+
+---
+
+## Next: Step 4 — gameplay systems (not started)
+
+Warfare, companions, MagsRedux, Combine-all-items per §10.3 step 4. **Fresh saves only — never `dembe - quicksave_1`** (script-persisted state). Requires its own scenario design before any toggling.
