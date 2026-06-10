@@ -201,12 +201,12 @@
 +LVutner's Shader Corner Shadow Fix
 -Lizzardman's Field Strip Colors
 -Optional Modern UI font
-+LSZ AI Tweaks
+-LSZ AI Tweaks
 +330- Personal Adjustable Waypoint - Catspaw
 +Kute's Free Zoom Rewrite
 +ilrathCXV's Meat Spoiling Timer in Tooltips
 +Grulag's In-game G.A.M.M.A. Manual
-+Grizzy's Guns Inertia
+-Grizzy's Guns Inertia
 +Grok's and Darkasleif's Armor Exchange
 +Grok's & Bert's Casings Falling Sounds
 +Garbage Transition Point in Rostok CLOSER
@@ -683,7 +683,7 @@
 +66- EFT Reposition Main - sneaky
 +65- Fluid Aim - Skieppy
 +64- Gunplay_separator
-+63- Stash Overhaul BAS - Grokitach
+-63- Stash Overhaul BAS - Grokitach
 +62- Stash Overhaul No Loot - Grokitach
 +61- Stash Overhaul TBFix - Grokitach
 +60- Stash Overhaul - Grokitach
