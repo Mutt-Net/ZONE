@@ -60,7 +60,8 @@ function zone_manifest.boot()
     for _, entry in ipairs(ZONE_MODULES) do
         if init_module(entry) then up = up + 1 end
     end
-    printf("ZONE MANIFEST: %d/%d modules initialised", up, total)
+    -- Anomaly's printf does not support %d (verified in-game 2026-06-10)
+    printf("ZONE MANIFEST: %s/%s modules initialised", tostring(up), tostring(total))
 end
 
 function on_game_start()
