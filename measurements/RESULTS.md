@@ -135,7 +135,8 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 **Open minor issues (player reports, post-cull profile, engine territory):**
 - Dialog zoom flicker — narrowed to **camera proximity to the NPC** (close-range dialog camera fighting collision/zoom). Engine camera code, low severity.
 - Engine DoF auto-unblurs at the ADS aim point — concept liked, execution rough. Candidate for deliberate tuning in ZONE's native pipeline (§3.3) rather than a bugfix now.
-- 3D PDA on the DX12 exe: CTD fixed (`5d3946fd`), black screen root-caused to `GetBuffer` `E_NOINTERFACE` on the 11on12 swapchain, proper fix copies from the offline RT (`febf6b37`).
+- 3D PDA on the DX12 exe: **FIXED AND VERIFIED IN-GAME** (2026-06-10). CTD fixed by hardening (`5d3946fd`); black screen root-caused to `GetBuffer` `E_NOINTERFACE` on the 11on12 swapchain; proper fix copies from `HW.m_pOfflineRT12` (`febf6b37`, deployed + player-confirmed working).
+- Stutter on accepting a task via PDA taskboard — log shows `user.ltx` written synchronously 3× mid-session (script-side `cfg_save` on UI actions; ~600-line config write during gameplay). Candidates: make the engine config write async, or find/remove the script trigger. Watchlist.
 
 ### Phase 1 final state
 - **54 of 746 MO2 entries disabled** (3 shaders, 24 asset packs, 12+3 config addons, GAMMA Weathers, 11 gameplay-tier scripts), every §10.3 tier executed, deferred list empty.
