@@ -11,13 +11,17 @@ zone_events._handlers = {}
 
 -- Engine event -> ZONE event name. Extended as modules need them; every
 -- engine-facing registration lives in this one table.
+-- Names verified against base Anomaly senders (2026-06-10):
+-- bind_stalker_ext.script (actor_on_update, actor_on_item_take),
+-- _g.script:1219 (actor_on_before_hit), xr_motivator.script:396
+-- (npc_on_death_callback), alife_storage_manager.script (save/load_state).
 local ENGINE_EVENTS = {
-    { engine = "actor_on_update",       zone = "actor_update" },
-    { engine = "actor_on_item_take",    zone = "item_take" },
-    { engine = "actor_on_before_hit",   zone = "actor_before_hit" },   -- order-sensitive: can cancel the hit
-    { engine = "npc_on_before_death",   zone = "npc_death" },
-    { engine = "save_state",            zone = "save_state" },
-    { engine = "load_state",            zone = "load_state" },
+    { engine = "actor_on_update",        zone = "actor_update" },
+    { engine = "actor_on_item_take",     zone = "item_take" },
+    { engine = "actor_on_before_hit",    zone = "actor_before_hit" },  -- order-sensitive: can cancel the hit
+    { engine = "npc_on_death_callback",  zone = "npc_death" },
+    { engine = "save_state",             zone = "save_state" },
+    { engine = "load_state",             zone = "load_state" },
 }
 
 -- subscribe(event, id, fn, priority) — lower priority runs earlier (default 100).
