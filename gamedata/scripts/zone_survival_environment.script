@@ -1,0 +1,37 @@
+-- zone_survival_environment.script — temperature, wetness, exposure (sub-file of zone_survival, §4.2)
+--
+-- GAMMA has no single environment-exposure system — pieces live in weather
+-- scripts and arszi_psy ambience. ZONE reserves this slot for a deliberate
+-- one (§4.2 names it explicitly). Phase 3 ships the skeleton: rain wetness
+-- tracking from the engine's rain factor, nothing applied.
+
+zone_survival_environment = zone_survival_environment or {}
+
+local cfg = {}
+
+zone_survival_environment.wetness = 0  -- 0 dry .. 1 soaked
+
+function zone_survival_environment.init()
+    cfg.wet_rate = zone_config.get_float("balance", "survival_environment", "wet_rate", 0.02)
+    cfg.dry_rate = zone_config.get_float("balance", "survival_environment", "dry_rate", 0.01)
+end
+
+function zone_survival_environment.update(dt, actor)
+    local rain = (level.rain_factor and level.rain_factor()) or 0
+    local w = zone_survival_environment.wetness
+    if rain > 0.05 then
+        w = w + cfg.wet_rate * rain * dt
+    else
+        w = w - cfg.dry_rate * dt
+    end
+    zone_survival_environment.wetness = zone_utils.clamp(w, 0, 1)
+end
+
+function zone_survival_environment.save(envelope)
+    envelope.environment = { wetness = zone_survival_environment.wetness }
+end
+
+function zone_survival_environment.load(envelope)
+    local t = envelope.environment or {}
+    zone_survival_environment.wetness = t.wetness or 0
+end

@@ -1,0 +1,52 @@
+-- zone_survival_radiation.script — rad exposure (sub-file of zone_survival, §4.2)
+--
+-- Radiation is engine-owned (db.actor.radiation, 0..1). GAMMA layers an
+-- exponential damage curve on top (grok_progressive_rad_damages: life loss
+-- 0.0024 * rad^4, coughing past 0.35 — SURVEY_13 §13.6). The curve constants
+-- live in zone_balance.ltx [survival_radiation]; shadow mode just tracks
+-- exposure so the model can be compared against GAMMA's live behaviour.
+
+zone_survival_radiation = zone_survival_radiation or {}
+
+local cfg = {}
+
+zone_survival_radiation.exposure = 0       -- current engine rad level (0..1)
+zone_survival_radiation.peak_exposure = 0  -- session peak, model diagnostics
+
+function zone_survival_radiation.init()
+    cfg.damage_k   = zone_config.get_float("balance", "survival_radiation", "damage_k", 0.0024)
+    cfg.damage_exp = zone_config.get_float("balance", "survival_radiation", "damage_exp", 4)
+    cfg.cough_threshold = zone_config.get_float("balance", "survival_radiation", "cough_threshold", 0.35)
+end
+
+-- The damage the model WOULD apply this tick (per second). Active mode applies
+-- it; shadow mode exposes it for comparison against GAMMA's curve.
+function zone_survival_radiation.model_damage()
+    return cfg.damage_k * (zone_survival_radiation.exposure ^ cfg.damage_exp)
+end
+
+function zone_survival_radiation.update(dt, actor)
+    local rad = actor.radiation or 0
+    zone_survival_radiation.exposure = rad
+    if rad > zone_survival_radiation.peak_exposure then
+        zone_survival_radiation.peak_exposure = rad
+    end
+
+    if zone_survival.is_active() then
+        zone_survival_radiation.apply(actor, dt)
+    end
+end
+
+function zone_survival_radiation.apply(actor, dt)
+    -- Lands when ZONE owns the stack: health drain by model_damage() * dt,
+    -- cough trigger past cough_threshold. Deliberately empty in Phase 3.
+end
+
+function zone_survival_radiation.save(envelope)
+    envelope.radiation = { peak = zone_survival_radiation.peak_exposure }
+end
+
+function zone_survival_radiation.load(envelope)
+    local t = envelope.radiation or {}
+    zone_survival_radiation.peak_exposure = t.peak or 0
+end

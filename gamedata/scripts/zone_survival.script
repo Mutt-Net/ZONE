@@ -1,0 +1,84 @@
+-- zone_survival.script — unified survival module (ZONE_architecture.md §4.2, §11 Phase 3)
+-- Manifest module id: "zone_survival", deps: zone_config, zone_events
+--
+-- One public namespace backed by internal sub-files (needs, medical, radiation,
+-- environment, hud) which are loaded by this module, not the manifest (§5.2).
+-- One actor_update subscription fans out to sub-modules; one save/load envelope
+-- replaces GAMMA's 10+ independent save points (SURVEY_13 §13.11/§13.13).
+--
+-- SHADOW MODE: while GAMMA's survival scripts are still live, [survival] active
+-- in zone_balance.ltx stays false — sub-modules read engine state and maintain
+-- their model, but apply() is never called, so nothing double-processes. Flip
+-- to active once ZONE owns the survival stack.
+
+zone_survival = zone_survival or {}
+
+-- Sub-files in fan-out order. hud last: it reads what the others computed.
+local SUBMODULE_NAMES = {
+    "zone_survival_needs",
+    "zone_survival_medical",
+    "zone_survival_radiation",
+    "zone_survival_environment",
+    "zone_survival_hud",
+}
+
+zone_survival._submodules = {}
+zone_survival._active = false
+
+function zone_survival.is_active()
+    return zone_survival._active
+end
+
+-- Sub-modules read engine state through this, so the actor access pattern has
+-- exactly one home.
+function zone_survival.actor_conditions()
+    local actor = db.actor
+    if not actor then return nil end
+    return actor:cast_Actor():conditions()
+end
+
+function zone_survival.on_update(binder, delta_ms)
+    local actor = db.actor
+    if not actor then return end
+    local dt = (delta_ms or 0) / 1000
+    for _, m in ipairs(zone_survival._submodules) do
+        if m.update then m.update(dt, actor) end
+    end
+end
+
+function zone_survival.on_save(m_data)
+    local envelope = {}
+    for _, m in ipairs(zone_survival._submodules) do
+        if m.save then m.save(envelope) end
+    end
+    m_data.zone_survival = envelope
+end
+
+function zone_survival.on_load(m_data)
+    local envelope = m_data.zone_survival or {}
+    for _, m in ipairs(zone_survival._submodules) do
+        if m.load then m.load(envelope) end
+    end
+end
+
+function zone_survival.init()
+    zone_survival._active = zone_config.get_bool("balance", "survival", "active", false)
+
+    for _, name in ipairs(SUBMODULE_NAMES) do
+        local m = _G[name]
+        if m and type(m.init) == "function" then
+            m.init()
+            zone_survival._submodules[#zone_survival._submodules + 1] = m
+        else
+            zone_utils.log_error("zone_survival", "sub-module '%s' missing or has no init()", name)
+        end
+    end
+
+    zone_events.subscribe("actor_update", "zone_survival", zone_survival.on_update, 50)
+    zone_events.subscribe("save_state",   "zone_survival", zone_survival.on_save, 50)
+    zone_events.subscribe("load_state",   "zone_survival", zone_survival.on_load, 50)
+
+    zone_utils.log("zone_survival ready (%s sub-modules, mode=%s)",
+        tostring(#zone_survival._submodules),
+        zone_survival._active and "ACTIVE" or "shadow")
+end
