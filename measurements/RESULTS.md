@@ -144,3 +144,21 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 - Scenario continuity: dembe (Pripyat) retired at step 4; `test-rostok-hardsave` + Bar→Arena run is the live instrument.
 - Process rules learned the hard way, all in TEST_SCENARIO.md: warm-up pass, 10 s trim, fresh load per run, UTF-8-safe modlist edits, restart MO2 after external edits, **clear `shaders_cache` after shader-mod changes**.
 - Engine leads for Phase 2: `r4_R_render.cpp:721` 3D-PDA crash (repro'd, workaround `g_3d_pda off`), Input CPUPROF 80–100 ms/frame anomaly, new-game menu selection bug, dialog zoom flicker.
+
+---
+
+## PHASE 2 CLOSED (2026-06-10)
+
+§11 deliverable — "Clean `gamedata/scripts/`: zone_manifest, zone_events, zone_utils + script_linter built alongside" — delivered and **verified in-game**:
+
+- **Core triad + manifest** (`e1eb4f9`…`d2e3406`): `zone_manifest` (dependency-ordered boot, loud failures), `zone_events` (single engine registrar, priority dispatch, all six bridged event names verified against base Anomaly senders — the architecture doc's `npc_on_before_death` doesn't exist; real name is `npc_on_death_callback`), `zone_config` (typed readers over the four authoritative `configs/zone/*.ltx`), `zone_utils`. Smoke-tested inside GAMMA via the `ZONE Core` MO2 mod: 3/3 modules initialised, no Lua errors. (Learned: Anomaly's `printf` doesn't support `%d` — use `%s`+`tostring`.)
+- **script_linter v0.1** (std-only Rust, `tools/script_linter`): enforces §5.1 namespace rule, §5.3 single-registrar rule (DXML exempt), §5.2 manifest registration. Negative-tested; command in CLAUDE.md.
+- **`engine/` submodule live** (`JCM/xray-update`, branch `dev`) and already carrying three field-verified fixes:
+  - `5d3946fd` — RenderToTarget hardened (3D PDA CTD → log-and-skip)
+  - `febf6b37` — 3D PDA black screen root-caused (`GetBuffer` `E_NOINTERFACE` on the 11on12 swapchain) and fixed via the offline RT; **player-verified**
+  - `7e4ea3c9` — `fov_h` aspect inversion + load-time FOV clobber ("FOV resets to ~34 on every load") fixed; `fov_h` no longer persisted; **player-verified**
+- Build path proven from the submodule clone (BuildTools cmake/ninja, `MSVS.MSVC.Ninja` preset); deploy loop exercised end-to-end (Z: pull → AVX2 build → Anomaly bin).
+
+**Carried watchlist (not Phase-2 blockers):** dialog zoom flicker (camera-proximity), MCM synchronous `cfg_save` stutter, ADS focus-DoF as a deliberate §3.3 feature, new-game menu selection bug, ARDOUGNE tree's valuable uncommitted WIP (GPU profiler, `Stats.cpp`, untracked `xrRenderDX12` layer + `HW.h`) — needs committing.
+
+**Next per §11:** Phase 3 (`zone_survival`, spec source SURVEY_13) and Phase 5/6 are unblocked.
