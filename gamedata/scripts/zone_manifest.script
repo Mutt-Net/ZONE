@@ -1,0 +1,68 @@
+-- zone_manifest.script — explicit dependency manifest, loaded first (§5.2)
+--
+-- Hybrid module model: each domain is ONE public namespace registered here,
+-- backed by internal sub-files it loads itself (those are NOT listed). The
+-- manifest graph is the public-module graph, not the file graph.
+--
+-- A module entry must name a global table <id> with an init() function.
+-- zone_manifest.boot() initialises modules in dependency order and refuses
+-- to run a module whose deps failed — a missing dependency is a loud log
+-- line, not a nil deref three callbacks later.
+
+zone_manifest = zone_manifest or {}
+
+ZONE_MODULES = {
+    -- Core — no dependencies
+    { id = "zone_utils",      deps = {} },
+    { id = "zone_config",     deps = { "zone_utils" } },
+    { id = "zone_events",     deps = { "zone_utils" } },
+
+    -- Domain modules arrive in Phases 3–6 (zone_survival, zone_economy,
+    -- zone_alife, zone_anomalies, zone_weapons, zone_skills, ...).
+    -- UI (zone_hud, zone_inventory) and co-op (zone_net, zone_net_sync)
+    -- follow per the §5.2 graph.
+}
+
+zone_manifest._initialised = {}
+
+local function init_module(entry)
+    local id = entry.id
+    if zone_manifest._initialised[id] ~= nil then
+        return zone_manifest._initialised[id]
+    end
+    zone_manifest._initialised[id] = false  -- marks "visiting"; a cycle resolves false
+    for _, dep in ipairs(entry.deps) do
+        local dep_entry
+        for _, e in ipairs(ZONE_MODULES) do
+            if e.id == dep then dep_entry = e break end
+        end
+        if not (dep_entry and init_module(dep_entry)) then
+            printf("!ZONE MANIFEST: module '%s' skipped - dependency '%s' unavailable", id, dep)
+            return false
+        end
+    end
+    local mod = _G[id]
+    if not (mod and type(mod.init) == "function") then
+        printf("!ZONE MANIFEST: module '%s' has no global table with init()", id)
+        return false
+    end
+    local ok, err = pcall(mod.init)
+    if not ok then
+        printf("!ZONE MANIFEST: module '%s' init failed: %s", id, tostring(err))
+        return false
+    end
+    zone_manifest._initialised[id] = true
+    return true
+end
+
+function zone_manifest.boot()
+    local up, total = 0, #ZONE_MODULES
+    for _, entry in ipairs(ZONE_MODULES) do
+        if init_module(entry) then up = up + 1 end
+    end
+    printf("ZONE MANIFEST: %d/%d modules initialised", up, total)
+end
+
+function on_game_start()
+    zone_manifest.boot()
+end

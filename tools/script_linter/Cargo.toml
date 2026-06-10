@@ -1,0 +1,8 @@
+[package]
+name = "script_linter"
+version = "0.1.0"
+edition = "2021"
+description = "Enforces ZONE_architecture.md §5 script rules over gamedata/scripts"
+
+[dependencies]
+# std-only by design: must build offline on any machine that has rustc

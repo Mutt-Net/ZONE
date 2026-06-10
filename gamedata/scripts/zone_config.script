@@ -1,0 +1,62 @@
+-- zone_config.script — single tuning layer over gamedata/configs/zone/ (§5.4)
+-- Manifest module id: "zone_config", deps: zone_utils
+--
+-- All ZONE tuning lives in the four authoritative files below. No DLTX
+-- override stacking: modules read values through this accessor, never via
+-- their own ini_file() calls, so every number has exactly one home.
+
+zone_config = zone_config or {}
+
+local FILES = {
+    balance = "zone\\zone_balance.ltx",
+    weapons = "zone\\zone_weapons.ltx",
+    alife   = "zone\\zone_alife.ltx",
+    ui      = "zone\\zone_ui.ltx",
+}
+
+zone_config._ini = {}
+
+local function ini_for(domain)
+    local cached = zone_config._ini[domain]
+    if cached then return cached end
+    local path = FILES[domain]
+    if not path then
+        zone_utils.log_error("zone_config", "unknown config domain '%s'", tostring(domain))
+        return nil
+    end
+    local ini = ini_file(path)
+    zone_config._ini[domain] = ini
+    return ini
+end
+
+-- Typed readers. `domain` is one of: balance | weapons | alife | ui.
+-- A missing key returns `default` — callers must always pass one, so a thin
+-- config file can never crash a module.
+
+function zone_config.get_float(domain, section, key, default)
+    local ini = ini_for(domain)
+    if ini and ini:section_exist(section) and ini:line_exist(section, key) then
+        return ini:r_float(section, key)
+    end
+    return default
+end
+
+function zone_config.get_string(domain, section, key, default)
+    local ini = ini_for(domain)
+    if ini and ini:section_exist(section) and ini:line_exist(section, key) then
+        return ini:r_string(section, key)
+    end
+    return default
+end
+
+function zone_config.get_bool(domain, section, key, default)
+    local ini = ini_for(domain)
+    if ini and ini:section_exist(section) and ini:line_exist(section, key) then
+        return ini:r_bool(section, key)
+    end
+    return default
+end
+
+function zone_config.init()
+    zone_utils.log("zone_config ready (%s domains)", tostring(4))
+end
