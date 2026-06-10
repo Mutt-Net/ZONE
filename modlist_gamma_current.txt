@@ -122,7 +122,7 @@
 +Realistic Magazines_separator
 +G.A.M.M.A. Deer Hunter as 338 Federal
 +442- Expanded & Fixed Maps - HailTheMonolith
-+438- Sights and Optics Retexture - Meowie
+-438- Sights and Optics Retexture - Meowie
 +437- Weighted NPC Random Loadouts - SD
 +428- Authentic Reticle for 3DSS - Napolemon
 +360- GAMMA Reload Timing Fix - aegis27
@@ -155,9 +155,9 @@
 +422- Desert Eagle Re-animated - TheShinyHaxorus
 +Retrogue's Additional Weapons
 +G.A.M.M.A. Dark Signal Audio Lite
-+G.A.M.M.A. Silenced Shots Audio AI Comments
-+285- Dark Signal Blowout and Anomalies Audio - Shrike
-+275- Dark Signal Footsteps - Shrike
+-G.A.M.M.A. Silenced Shots Audio AI Comments
+-285- Dark Signal Blowout and Anomalies Audio - Shrike
+-275- Dark Signal Footsteps - Shrike
 +274- Dark Signal Audio Pack - Shrike
 -Fix for saves made before 10-10-22
 -Turn this on if you stutter
@@ -178,13 +178,13 @@
 +SixSloth's & Veerserif's Hideout Furnitures 2.2.1 GAMMA patch
 +Veerserif's Hideout Furniture Craft and Trade
 +Simpington's Cocaine Animation for GAMMA
-+SilverBlack's Gas Mask Sounds
+-SilverBlack's Gas Mask Sounds
 +SaloEater's Replace Shows Parts Health
 +SaloEater's Voiced Actor Gamma Patch
 +Trabopap's Field Strip Shows Parts Health
 +Tiskar's weapon part color clarity fix
 +Tiskar's repair threshold Icon replacers
-+Tiskar's colored upgrade kit icons
+-Tiskar's colored upgrade kit icons
 +Teepo's Speed Fix
 +368- Attachment Alignment Fixes - Tiskar & Burn
 +Teivaz's Gunslinger Exo Animations Port
@@ -256,7 +256,7 @@
 +G.A.M.M.A. Optimised World Models
 +G.A.M.M.A. Not so instant tooltip
 +G.A.M.M.A. No NPC Friendly Fire
-+G.A.M.M.A. No Masks Textures
+-G.A.M.M.A. No Masks Textures
 +G.A.M.M.A. Light Sources Spawner
 +G.A.M.M.A. Heavy Metal Magazines
 +G.A.M.M.A. Hands Legs Models Swap
@@ -279,7 +279,7 @@
 +G.A.M.M.A. 3D PDA and Headlamp Animations
 +G.A.M.M.A. Fixes_separator
 +G.A.M.M.A. Soundtrack
-+G.A.M.M.A. Soundscape Overhaul
+-G.A.M.M.A. Soundscape Overhaul
 +G.A.M.M.A. More guitar tracks
 +G.A.M.M.A. No harmonica
 +G.A.M.M.A. Footsteps
@@ -365,7 +365,7 @@
 +Yet Another Knife Reanimation - lizzardman
 +448- New Player Experience - strangerism
 +446- Quick Action Wheel - HarukaSai
-+445- M60 Texture Improved - Kryiron
+-445- M60 Texture Improved - Kryiron
 +443- Photo of a Loved One Animated - Apathy_Knight
 -439- The Covenant Weapon Pack for DX9 - TCWP Team
 +433- UDP-9 Carbine - Pilliii
@@ -419,7 +419,7 @@
 +359- Pretty Pistols Reanimated - FIREBREATH
 +358- Global Map Rework - DeadEnvoy
 +357- Grey Tree Barks Begone - Joe325
-+356- Lurker HD Remodel - KeatonB_08 & KynesPeace
+-356- Lurker HD Remodel - KeatonB_08 & KynesPeace
 +355- Steyr Scout - JMerc75
 +354- AK12 Reanimation - SeDzhiMol
 +353- RPD Reanimation - NickolasNikova
@@ -429,7 +429,7 @@
 +349- Hideout Furniture Expansion - Maid & HarukaSai
 +348- FN F2000 Remodel and Reanimation - SeDzhiMol
 +347- MP7 Remodel and Reanimation - SeDzhiMol
-+346- Controller Sound Replacer - TJGSASQUATCH
+-346- Controller Sound Replacer - TJGSASQUATCH
 +345- HUD Icons Time - bvcx
 +344- Lesser Camera Sway When Hit - PsychologicalBit
 +341- Extra Level Transitions Rostok Garbage Yantar Facing Fix - Qball
@@ -446,7 +446,7 @@
 +329- Fair Fast Travel 2.7+ - Catspaw
 +328- Higher Rank NPCs Headlight Disabled - KraizerX
 +327- Semi Radiant AI - xcvb
-+326- Miserable Axe and Sledgehammer Retexture - Reconboi
+-326- Miserable Axe and Sledgehammer Retexture - Reconboi
 +325- Alternative Cats - KynesPeace
 +324- Alternative Fleshes - KynesPeace
 +323- Alternative Boars - KynesPeace
@@ -469,9 +469,9 @@
 +302- Minimalist companion UI - Kageeskl
 +301- Immersive Skinning - Utjan
 -300- Blood pool with trails and steps - xcvb
-+299- Blind Dogs Remodel and Retexture - KynesPeace
-+298- Pseudodogs and Psydogs Remodel and Retexture - KynesPeace
-+297- Safer Hip Model Replacer -  gyiafdsgyil
+-299- Blind Dogs Remodel and Retexture - KynesPeace
+-298- Pseudodogs and Psydogs Remodel and Retexture - KynesPeace
+-297- Safer Hip Model Replacer -  gyiafdsgyil
 +296- Custom Companions Squad Size -  CatspawMods
 +295- Descriptive Stash Coordinates - Aoldri
 +294- Autolooter - iTheon
@@ -485,11 +485,11 @@
 +283- Autumn No Leaves LOD Fix - owencraig08
 +282- GAMMA Loading Screens - CS Eden
 +281- Axes Remodel and Reanimation - BarryBogs
-+280- Gunslinger Controller Audio Improved - DesmanMetzger
+-280- Gunslinger Controller Audio Improved - DesmanMetzger
 +279- Crafting Info in Tooltips - Utjan
 +278- Kar 98 Remodel and Reanimation - JadeyMoyaison
 +277- Tommy Gun - Firebreath
-+276- Dark Signal Mutants Audio - Shrike
+-276- Dark Signal Mutants Audio - Shrike
 +269- HQ Glass Overlay - Cr3pis
 +268- VSSK Reanimation and Remodel - BarryBogs
 +267- Dynamic Dialog UI - Demonized
@@ -515,7 +515,7 @@
 -242- Gardener of the Zone Textures - YuriVernadsky
 -241- Simple Autumn Retexture No leaves - Daedalus-Prime
 -240- Anomaly's Name Update for Stalkers ANUS - Grulag
-+239- Torch Reanimation - Ishtar
+-239- Torch Reanimation - Ishtar
 +238- Binocular Reanimation - Firebreath
 +236- 1st Person Visible Body Ported from SWM - Wang_Laoshi & SWM Team
 +235- Weapon Cover Tilt - Demonized
@@ -703,9 +703,9 @@
 +42- Camera Reanimation INERTIA - IENCE
 +41- LowerSprintAnimaiton - Skieppy
 +40- Food Drugs and Drinks Animations FDDA - Feel_Fried
-+39- RemadeAnimations - ChadSTALKEREnjoyer
+-39- RemadeAnimations - ChadSTALKEREnjoyer
 +38- Animations_separator
-+36- Better Rain texture - Detron
+-36- Better Rain texture - Detron
 +35- Wet Surfaces Fix - CryoManne
 +34- Nicer Flashlights - shortnamesalex
 +33- HD mutant models and textures - Umbrellord
@@ -719,10 +719,10 @@
 +24- Skies Redux - d_nan
 +23- THAP Rework - IENCE
 +21- Visual_separator
-+20- EFT footsteps and tinnitus 1.1 - Souvlakii
+-20- EFT footsteps and tinnitus 1.1 - Souvlakii
 +19- Horror Overhaul - DesmanMetzger
-+18- Ambient Music Pack - Wojach
-+17- Inventory open close sound - HollidayW
+-18- Ambient Music Pack - Wojach
+-17- Inventory open close sound - HollidayW
 +16- Hit Effects - Wepl
 +15- Voiced Actor - DesmanMetzger
 +13- Quieter Wood Boxes Breaking - cringeybabey
@@ -734,7 +734,7 @@
 +7- EFT Jump and Land SFX - HarukaSai
 +6- EFT Aim Rattle - Qudix
 +5- Anomaly Radio Extended - DesmanMetzger
-+4- Injury Audio Extended - DesmanMetzger
+-4- Injury Audio Extended - DesmanMetzger
 +3- Soundscape Overhaul - Solarint
 +2- Main Menu Theme - Deathcard Cabin - Grokitach
 +1- Audio_separator
