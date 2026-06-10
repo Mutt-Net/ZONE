@@ -1,0 +1,77 @@
+-- zone_economy.script — unified crafting/economy module (ZONE_architecture.md §4.3, §11 Phase 4)
+-- Manifest module id: "zone_economy", deps: zone_config, zone_events
+--
+-- One public namespace backed by internal sub-files (registry, loot, trader,
+-- stash) loaded by this module, not the manifest (§5.2). Replaces GAMMA's
+-- 5+ mod monkey-patch chain over itms_manager/death_manager (SURVEY_07 §7.7)
+-- with one module and zone_events hooks.
+--
+-- SHADOW MODE: while GAMMA's economy scripts are live, this module only
+-- observes — it parses the authoritative configs into the §4.3 item registry
+-- and tracks money/trade/loot flows for validation. [economy] active in
+-- zone_balance.ltx stays false until ZONE owns the stack (fork assembly).
+
+zone_economy = zone_economy or {}
+
+local SUBMODULE_NAMES = {
+    "zone_economy_registry",
+    "zone_economy_loot",
+    "zone_economy_trader",
+    "zone_economy_stash",
+}
+
+zone_economy._submodules = {}
+zone_economy._active = false
+
+function zone_economy.is_active()
+    return zone_economy._active
+end
+
+function zone_economy.on_update(binder, delta_ms)
+    local actor = db.actor
+    if not actor then return end
+    local dt = (delta_ms or 0) / 1000
+    for _, m in ipairs(zone_economy._submodules) do
+        if m.update then m.update(dt, actor) end
+    end
+end
+
+function zone_economy.on_save(m_data)
+    local envelope = {}
+    for _, m in ipairs(zone_economy._submodules) do
+        if m.save then m.save(envelope) end
+    end
+    m_data.zone_economy = envelope
+end
+
+function zone_economy.on_load(m_data)
+    local envelope = m_data.zone_economy or {}
+    for _, m in ipairs(zone_economy._submodules) do
+        if m.load then m.load(envelope) end
+    end
+end
+
+function zone_economy.init()
+    zone_economy._active = zone_config.get_bool("balance", "economy", "active", false)
+
+    for _, name in ipairs(SUBMODULE_NAMES) do
+        local m = _G[name]
+        if m and type(m.init) == "function" then
+            m.init()
+            zone_economy._submodules[#zone_economy._submodules + 1] = m
+        else
+            zone_utils.log_error("zone_economy", "sub-module '%s' missing or has no init()", name)
+        end
+    end
+
+    zone_events.subscribe("actor_update", "zone_economy", zone_economy.on_update, 60)
+    zone_events.subscribe("save_state",   "zone_economy", zone_economy.on_save, 60)
+    zone_events.subscribe("load_state",   "zone_economy", zone_economy.on_load, 60)
+    zone_events.subscribe("actor_trade",  "zone_economy", function(item, sell_bye, money) zone_economy_trader.on_trade(item, sell_bye, money) end, 60)
+    zone_events.subscribe("npc_death",    "zone_economy", function(victim, who) zone_economy_loot.on_npc_death(victim, who) end, 60)
+    zone_events.subscribe("item_take",    "zone_economy", function(item) zone_economy_loot.on_item_take(item) end, 60)
+
+    zone_utils.log("zone_economy ready (%s sub-modules, mode=%s)",
+        tostring(#zone_economy._submodules),
+        zone_economy._active and "ACTIVE" or "shadow")
+end

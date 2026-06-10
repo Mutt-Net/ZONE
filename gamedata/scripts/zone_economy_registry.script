@@ -1,0 +1,70 @@
+-- zone_economy_registry.script — item/recipe registry (sub-file of zone_economy, §4.3)
+--
+-- The §4.3 "item_registry.ltx — single source of truth" realized: parses
+-- GAMMA's authoritative crafting configs (items\settings\craft.ltx schema:
+-- numbered sections, `xx_<result> = count, unlock_recipe, ing,qty,...` with a
+-- 2-char disambiguation prefix) into one queryable table. In ZONE's fork
+-- assembly this becomes the loader for zone_crafting.ltx; the parser is the
+-- consolidation tool either way.
+
+zone_economy_registry = zone_economy_registry or {}
+
+-- recipes[result_section] = list of { tier, count, unlock, ingredients = {{sec, qty}, ...} }
+zone_economy_registry.recipes = {}
+zone_economy_registry.recipe_count = 0
+
+local function parse_recipe_value(value)
+    local fields = {}
+    for token in string.gmatch(value or "", "[^,%s]+") do
+        fields[#fields + 1] = token
+    end
+    if #fields < 2 then return nil end
+    local recipe = { count = tonumber(fields[1]) or 1, unlock = fields[2], ingredients = {} }
+    local i = 3
+    while i + 1 <= #fields do
+        recipe.ingredients[#recipe.ingredients + 1] = { sec = fields[i], qty = tonumber(fields[i + 1]) or 1 }
+        i = i + 2
+    end
+    return recipe
+end
+
+function zone_economy_registry.init()
+    local ini = ini_file("items\\settings\\craft.ltx")
+    local tier = 1
+    while ini:section_exist(tostring(tier)) do
+        local sec = tostring(tier)
+        local n = ini:line_count(sec)
+        for i = 0, n - 1 do
+            local ok, key, value = ini:r_line(sec, i, "", "")
+            if ok and key and #key > 2 and value and value ~= "" and key ~= "title" then
+                local result = string.sub(key, 3)  -- strip the 2-char "x_" prefix
+                local recipe = parse_recipe_value(value)
+                if recipe then
+                    recipe.tier = tier
+                    local list = zone_economy_registry.recipes[result] or {}
+                    list[#list + 1] = recipe
+                    zone_economy_registry.recipes[result] = list
+                    zone_economy_registry.recipe_count = zone_economy_registry.recipe_count + 1
+                end
+            end
+        end
+        tier = tier + 1
+    end
+    zone_utils.log("economy registry: %s recipes across %s tiers",
+        tostring(zone_economy_registry.recipe_count), tostring(tier - 1))
+end
+
+function zone_economy_registry.recipes_for(result_section)
+    return zone_economy_registry.recipes[result_section]
+end
+
+-- Weapon part lookup straight off the live system ini (parts.ltx merges there).
+function zone_economy_registry.parts_for(weapon_section)
+    local list = ini_sys:r_string_ex(weapon_section, "con_parts_list")
+    if not list then return nil end
+    local parts = {}
+    for token in string.gmatch(list, "[^,%s]+") do
+        parts[#parts + 1] = token
+    end
+    return parts
+end

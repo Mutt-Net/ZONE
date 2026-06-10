@@ -1,0 +1,11 @@
+-- zone_economy_stash.script — stash system (sub-file of zone_economy, §4.3)
+--
+-- §4.3 end state: procedural stash population, no meta stashes. GAMMA's
+-- treasure manager (grok_treasure_manager.ltx, Stash Overhaul stack) is the
+-- consolidation source. Skeleton in Phase 4 — population logic lands with
+-- ownership at fork assembly.
+
+zone_economy_stash = zone_economy_stash or {}
+
+function zone_economy_stash.init()
+end
