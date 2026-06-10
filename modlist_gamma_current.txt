@@ -188,7 +188,7 @@
 +Teepo's Speed Fix
 +368- Attachment Alignment Fixes - Tiskar & Burn
 +Teivaz's Gunslinger Exo Animations Port
-+Solarint's New Piano Songs
+-Solarint's New Piano Songs
 +Redotix99's Walking Reanimation
 +Razfarg's Scroll Fix
 +Particles Cinematic VFX 3.5 1.1.2 BOTZ YAWM
@@ -221,21 +221,21 @@
 +G_FLAT's Indirect Parts Favoriter
 +G_FLAT's and Grok's Hunting Kit Rework
 -Fuji's ISG Teleport
-+Frosty's NPC Weapons Reposition
+-Frosty's NPC Weapons Reposition
 +Flueno's Safer Artifact Melting
 +FishWings XR Reach Task Script Fix
 +Fermuto's Part Disassembly Fix
 +Demonized More Dangerous Phantoms
 +Demonized FDDA New Time Events
 +Data's Cigarette Replacer
-+Darkasleif's Text Edits
+-Darkasleif's Text Edits
 +Darkasleif's Stop Selling Documents
 +Darkasleif's Nimble Upgrades Guns
 +Darkasleif's More Vodka Trades
 +Darkasleif's Cars Fixes
 +Damien's Bolt Fix
 +Burn's Optimised World Models
-+Ayra's Better Glowsticks Position
+-Ayra's Better Glowsticks Position
 +Asnen's and Grok's Better Cigarettes Animations
 +Anomaly 1.5.2 fixes
 +AlphaLion's Reworked Stash Quest and Map Markers
@@ -466,7 +466,7 @@
 +306- Modular Compass Minimap -  lifestorock
 +304- Dark Signal Weather and Ambiance Audio - Shrike
 +303- Dark Signal UI Audio - Shrike
-+302- Minimalist companion UI - Kageeskl
+-302- Minimalist companion UI - Kageeskl
 +301- Immersive Skinning - Utjan
 -300- Blood pool with trails and steps - xcvb
 -299- Blind Dogs Remodel and Retexture - KynesPeace
@@ -477,7 +477,7 @@
 +294- Autolooter - iTheon
 +293- PDA Taskboard - iTheon
 +292- Ithaca M37 Shotgun - Blackgrowl
-+291- Configurable Balanced Mutants - izperehoda
+-291- Configurable Balanced Mutants - izperehoda
 +313- ACE52 Rifle Replacer Patches - Firebreath
 +288- ACE52 Rifle Replacer - Firebreath
 +286- High-level Toolkits Include Low-level Toolkits - ilrathcxv
@@ -537,7 +537,7 @@
 -380- Anomaly Subtitles - AntGlobes
 -452- Interaction Dot Marks - Catspaw
 +215- Good addons with issues and bugs_separator
-+No Weapon Jam Chance at Full Condition
+-No Weapon Jam Chance at Full Condition
 -Suppressors do not Increase Jam Probability
 -No Tinnitus Sound Effects
 -Dark Valley Lamp Remover (better FPS at Bandit Base)
@@ -584,7 +584,7 @@
 +168- Alternative icons - Strogglet15
 +167- New sorting tabs htsb patch - Bartoche
 +166- New sorting tabs - Bartoche
-+164- Hunger Thirst Sleep UI 0.71 - xcvb
+-164- Hunger Thirst Sleep UI 0.71 - xcvb
 +163- Identification UI - CrookR
 +162- UI_separator
 +161- Improved player and NPCs ranks (longer for player, faster for companions) - mandothreesixtee
@@ -624,9 +624,9 @@
 +125- New Safe Zones - Tweaki_Breeki
 +124- Nitpickers Modpack - Ishmaeel
 +123- Modular Tweaks - Vintar0
-+122- Zone Tales in Loading Screens - Oni
+-122- Zone Tales in Loading Screens - Oni
 +121- He is with me - RavenAscendant
-+120- Glowsticks position - Kidzukami
+-120- Glowsticks position - Kidzukami
 +119- HD Glowsticks - r3zy
 +118- Gotta go Also Slow - reter
 +117- Gotta Go Fast - Grokitach
@@ -639,7 +639,7 @@
 +109- MCM Mod Configuration Menu - RavenAscendant
 +108- Remove dropping weapons from damage - Great_Day
 +107- QoL_separator
-+106- Remove (BAS) label from guns names - Joheed
+-106- Remove (BAS) label from guns names - Joheed
 +105- Re-sound for BAS snipers and pistols - Rex1534
 +104- L96 Reanimation JSRS patch - FIREBREATH
 +103- L96 Reanimation - FIREBREATH
@@ -693,7 +693,7 @@
 +56- Phantoms at low psy health - xcvb
 +52- Perk-Based Artefacts - Demonized
 +51- Tougher important NPCs and companions - hexef
-+50- Disable Burnt Fuzz - _STYX_
+-50- Disable Burnt Fuzz - _STYX_
 +49- Skill System - Haruka
 +48- Powered Exos ExoServomotorSounds patch - arti
 +47- Powered Exos - arti
