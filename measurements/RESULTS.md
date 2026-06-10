@@ -112,4 +112,8 @@ What was actually cut (11, all requiring the fresh-save tier): 7 enabled compani
 - **CPUPROF Input anomaly:** the build's profiler reports the Input subsystem at 80–100 ms/frame (entire frame budget) — accounting bug or real input-path stall; check when `engine/` lands.
 - Pre-existing "new game menu item selection" UI bug noted by player — predates the cull, engine/UI territory.
 
-**Cumulative: 51 mods disabled vs baseline. Still deferred (4):** `63- Stash Overhaul BAS` + `LSZ AI Tweaks` (config↔script coupling with enabled scripts), `Grizzy's Guns Inertia` (HUD include structure), `Veerserif's Hideout Furniture` (content decision — owner's call). **Outstanding:** 3-run reference band at `test-rostok-hardsave` to anchor future comparisons (new scenario — not comparable to the Pripyat bands).
+**Cumulative: 51 mods disabled vs baseline.** **Outstanding:** 3-run reference band at `test-rostok-hardsave` to anchor future comparisons (new scenario — not comparable to the Pripyat bands).
+
+### Deferred list resolution (2026-06-10, commit a4f2d07)
+
+Coupling analysis cleared three of the four: every config they ship falls back to a still-active provider when disabled — `LSZ AI Tweaks` and `Grizzy's Guns Inertia` revert to base Anomaly's db-archived `ai_tweaks\*.ltx` / `defines.ltx` (the base scheme scripts load these unconditionally, so the archives must carry them), and `63- Stash Overhaul BAS` reverts to `G.A.M.M.A. Rare Stashes Balance`'s copy of `grok_treasure_manager.ltx`. All three **cut** → **54 mods disabled**. `Veerserif's Hideout Furniture Craft and Trade` **kept by owner decision** (content, not redundancy). Deferred list now empty.
