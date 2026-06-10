@@ -1,2 +1,8 @@
 ; zone_ui.ltx - all UI layout parameters (ZONE_architecture.md 5.4)
-; Authoritative file - no DLTX override stacking. Values land here as modules are consolidated (Phases 3+).
+; Authoritative file - no DLTX override stacking. Layout XML lives in
+; configs\ui\zone_*.xml - the owned UI definition set (4.6).
+
+[hud]
+; ZONE status line (zone_hud module). Additive overlay - touches no GAMMA UI.
+enabled = true
+update_period = 0.5

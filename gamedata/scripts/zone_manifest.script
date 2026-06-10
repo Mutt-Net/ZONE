@@ -23,9 +23,11 @@ ZONE_MODULES = {
     { id = "zone_alife",      deps = { "zone_config", "zone_events" } },  -- simulation, combat, anomaly_fields, relations
     { id = "zone_weapons",    deps = { "zone_config", "zone_events" } },  -- registry, degradation
 
-    -- Remaining domains: zone_anomalies (DAO, pending §4.4 re-verification),
-    -- zone_skills; UI (zone_hud, zone_inventory) and co-op (zone_net,
-    -- zone_net_sync) follow per §5.2.
+    -- UI — depends on the domain modules it reads from (§5.2)
+    { id = "zone_hud",        deps = { "zone_survival" } },
+
+    -- Remaining: zone_anomalies (DAO, pending §4.4 re-verification),
+    -- zone_skills, zone_inventory; co-op (zone_net, zone_net_sync) per §5.2.
 }
 
 zone_manifest._initialised = {}
