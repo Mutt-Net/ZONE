@@ -1,0 +1,65 @@
+-- zone_survival_needs.script — hunger, thirst, sleep (sub-file of zone_survival, §4.2)
+--
+-- Satiety is engine-owned (CActorCondition); thirst and sleep have no engine
+-- backing — GAMMA models them in actor_status_thirst/actor_status_sleep script
+-- closures. ZONE keeps that split: this file reads engine satiety and owns the
+-- thirst/sleep model. Rates live in zone_balance.ltx [survival_needs]; defaults
+-- mirror GAMMA's tuning (SURVEY_13 §13.4/§13.5) so flipping active changes
+-- ownership, not feel.
+
+zone_survival_needs = zone_survival_needs or {}
+
+local cfg = {}
+
+-- Model state: 0 = fully rested/hydrated, 1 = critical.
+zone_survival_needs.thirst = 0
+zone_survival_needs.sleep = 0
+
+local accum = 0
+
+function zone_survival_needs.init()
+    cfg.thirst_per_hour = zone_config.get_float("balance", "survival_needs", "thirst_per_hour", 600) / 60000
+    cfg.sleep_per_hour  = zone_config.get_float("balance", "survival_needs", "sleep_per_hour", 750) / 60000
+    cfg.drink_restore   = zone_config.get_float("balance", "survival_needs", "drink_restore", 0.30)
+    cfg.sleep_restore   = zone_config.get_float("balance", "survival_needs", "sleep_restore", 0.30)
+    cfg.tick_seconds    = zone_config.get_float("balance", "survival_needs", "tick_seconds", 1.0)
+end
+
+function zone_survival_needs.get_satiety()
+    local c = zone_survival.actor_conditions()
+    return c and c:GetSatiety() or 0
+end
+
+function zone_survival_needs.update(dt, actor)
+    accum = accum + dt
+    if accum < cfg.tick_seconds then return end
+    local tick = accum
+    accum = 0
+
+    -- Game-time accrual: needs advance with world time, not wall time.
+    local game_seconds = tick * (level.get_time_factor and level.get_time_factor() or 1)
+    local game_hours = game_seconds / 3600
+
+    zone_survival_needs.thirst = zone_utils.clamp(zone_survival_needs.thirst + cfg.thirst_per_hour * game_hours, 0, 1)
+    zone_survival_needs.sleep  = zone_utils.clamp(zone_survival_needs.sleep + cfg.sleep_per_hour * game_hours, 0, 1)
+
+    if zone_survival.is_active() then
+        zone_survival_needs.apply(actor)
+    end
+end
+
+-- Effects only run in active mode — shadow mode never touches the actor.
+function zone_survival_needs.apply(actor)
+    -- Phase 3 scope ends at the model; penalties (power drain, damage at max)
+    -- land here when ZONE owns the stack. Deliberately empty, not forgotten.
+end
+
+function zone_survival_needs.save(envelope)
+    envelope.needs = { thirst = zone_survival_needs.thirst, sleep = zone_survival_needs.sleep }
+end
+
+function zone_survival_needs.load(envelope)
+    local t = envelope.needs or {}
+    zone_survival_needs.thirst = t.thirst or 0
+    zone_survival_needs.sleep = t.sleep or 0
+end

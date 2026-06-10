@@ -1,0 +1,31 @@
+-- zone_survival_hud.script — unified survival status output (sub-file of zone_survival, §4.2)
+--
+-- Real HUD widgets belong to zone_hud (§5.2, Phase 7). In Phase 3 this is the
+-- module's observability: a periodic one-line state digest in the log so the
+-- shadow model can be verified against live GAMMA behaviour in-game.
+
+zone_survival_hud = zone_survival_hud or {}
+
+local cfg = {}
+local accum = 0
+
+function zone_survival_hud.init()
+    cfg.log_period = zone_config.get_float("balance", "survival_hud", "shadow_log_period", 60)
+end
+
+function zone_survival_hud.update(dt, actor)
+    if cfg.log_period <= 0 then return end
+    accum = accum + dt
+    if accum < cfg.log_period then return end
+    accum = 0
+
+    local c = zone_survival.actor_conditions()
+    zone_utils.log("survival %s | satiety %s rad %s bleed %s | thirst %s sleep %s wet %s",
+        zone_survival.is_active() and "ACTIVE" or "shadow",
+        c and string.format("%.2f", c:GetSatiety()) or "?",
+        string.format("%.2f", zone_survival_radiation.exposure),
+        string.format("%.3f", zone_survival_medical.get_bleeding()),
+        string.format("%.2f", zone_survival_needs.thirst),
+        string.format("%.2f", zone_survival_needs.sleep),
+        string.format("%.2f", zone_survival_environment.wetness))
+end

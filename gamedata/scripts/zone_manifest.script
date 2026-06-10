@@ -17,10 +17,12 @@ ZONE_MODULES = {
     { id = "zone_config",     deps = { "zone_utils" } },
     { id = "zone_events",     deps = { "zone_utils" } },
 
-    -- Domain modules arrive in Phases 3–6 (zone_survival, zone_economy,
-    -- zone_alife, zone_anomalies, zone_weapons, zone_skills, ...).
-    -- UI (zone_hud, zone_inventory) and co-op (zone_net, zone_net_sync)
-    -- follow per the §5.2 graph.
+    -- Domain modules — one public namespace each (sub-files loaded internally)
+    { id = "zone_survival",   deps = { "zone_config", "zone_events" } },  -- needs, medical, radiation, environment, hud
+
+    -- Remaining domains arrive in Phases 4–6 (zone_economy, zone_alife,
+    -- zone_anomalies, zone_weapons, zone_skills); UI (zone_hud,
+    -- zone_inventory) and co-op (zone_net, zone_net_sync) follow per §5.2.
 }
 
 zone_manifest._initialised = {}

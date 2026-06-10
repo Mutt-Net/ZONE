@@ -1,0 +1,39 @@
+-- zone_survival_medical.script — body damage, bleed (sub-file of zone_survival, §4.2)
+--
+-- GAMMA's limb system is zzz_player_injuries.script (5,986 lines, SURVEY_13
+-- §13.3): 6 limb pools fed by actor_on_before_hit, medical items routed per
+-- limb. Phase 3 carries the model shape and engine readouts; the hit-routing
+-- and item integration land when ZONE owns the stack (the actor_before_hit
+-- subscription is already bridged in zone_events for that day).
+
+zone_survival_medical = zone_survival_medical or {}
+
+-- Limb pools per SURVEY_13: torso 100, head 50, arms/legs 50 each. Values are
+-- fractions of max so config can rescale without touching code.
+zone_survival_medical.limbs = {
+    torso = 1, head = 1, arm_l = 1, arm_r = 1, leg_l = 1, leg_r = 1,
+}
+
+function zone_survival_medical.init()
+end
+
+function zone_survival_medical.get_bleeding()
+    local c = zone_survival.actor_conditions()
+    return c and c:BleedingSpeed() or 0
+end
+
+function zone_survival_medical.update(dt, actor)
+    -- Shadow mode: engine bleeding is readable via get_bleeding(); the limb
+    -- model only changes once hit routing is owned (active mode, later phase).
+end
+
+function zone_survival_medical.save(envelope)
+    envelope.medical = { limbs = zone_utils.shallow_copy(zone_survival_medical.limbs) }
+end
+
+function zone_survival_medical.load(envelope)
+    local t = envelope.medical
+    if t and t.limbs then
+        for k, v in pairs(t.limbs) do zone_survival_medical.limbs[k] = v end
+    end
+end
