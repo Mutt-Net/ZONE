@@ -7,15 +7,17 @@
 
 ## The Save
 
+**Steps 1–3 + clean remeasure** used `dembe - quicksave_1` (Pripyat, indoors, mid-emission; 2026-04-01). **Retired as of step 4** — it references `153- More Dynamic Tasks` sections cut in commit c89a7d9; loading it on the current profile is the §10.3 crash trap. Backup lives in `Documents\ZONE_save_backup\`; re-enable the step-4 mods to revisit it.
+
+**Step 4 onward:**
+
 | | |
 |---|---|
-| Save | `dembe - quicksave_1` (`.scop` + `.scoc` + `.dds`, 2026-04-01) |
+| Save | `test-rostok-hardsave` (`.scop` + `.scoc`, 2026-06-10 15:04) |
 | Location | `C:\S.T.A.L.K.E.R Anomaly\appdata\savedgames\` |
-| Situation | Pripyat, indoors, mid-emission |
+| Situation | Rostok, fresh game started on the step-4 profile (51 mods disabled) |
 
-**Protect this file.** The whole measurement series depends on it; it is gitignored (saves never enter the repo), so keep a backup copy of all three files outside `savedgames\` before the series starts.
-
-**Never test gameplay-system cuts on this save** (§10.3 step 4 — Warfare, companions, MagsRedux, Combine-all-items get fresh saves; removing script-persisted state mid-save is the crash-on-load trap).
+Created *after* the step-4 cuts, so nothing in it references removed systems. Protect and back it up like its predecessor. The step-4 run path is pinned once the first measured band is taken at this save.
 
 ## The Engine
 
