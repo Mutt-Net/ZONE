@@ -163,3 +163,13 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 **Carried watchlist (not Phase-2 blockers):** dialog zoom flicker (camera-proximity), MCM synchronous `cfg_save` stutter, ADS focus-DoF as a deliberate §3.3 feature, new-game menu selection bug, ARDOUGNE tree's valuable uncommitted WIP (GPU profiler, `Stats.cpp`, untracked `xrRenderDX12` layer + `HW.h`) — needs committing.
 
 **Next per §11:** Phase 3 (`zone_survival`, spec source SURVEY_13) and Phase 5/6 are unblocked.
+
+---
+
+## Phase 3 — zone_survival (started 2026-06-10)
+
+First cut shipped and **verified in-game** (`5a7f77f`): façade + 5 sub-files (needs/medical/radiation/environment/hud), one `actor_update` fan-out, one save/load envelope, shadow mode while GAMMA's survival scripts are live. Log: `4/4 modules initialised`, 60 s digests exact, engine satiety read correctly through the full event chain. Remaining for Phase 3 close: thirst/sleep restore hooks (item-use events), hit routing into the limb model, and the active-mode apply() bodies — gated on cutting GAMMA's survival scripts on a fresh save.
+
+**Watchlist additions (player reports, 2026-06-10 evening session):**
+- Arena (Rostok) unequips armour/helmet at each round start; re-equip delay eats into the round. Arena script behaviour, gameplay territory — revisit when zone_economy/loadout handling lands.
+- **Lighting renders on top of everything** (visible through geometry). Corroborated by GPUPROF: Lights at 27 ms = 63 % of GPU frame — abnormally heavy, consistent with light volumes/glows skipping depth/stencil culling. Suspects: rebuilt-from-vanilla shader set after the cull, or the 11on12 DX12 path. Needs a screenshot to distinguish light-volume bleed from glow-sprite bleed — next session's engine lead.
