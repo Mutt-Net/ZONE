@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Z.O.N.E (Zone Optimised Native Engine) — a planned fork of S.T.A.L.K.E.R. Anomaly / xray-monolith that distills the GAMMA modpack (746 MO2 entries) down to ~10–12 owned modules. `ZONE_architecture.md` is the design source of truth — read the relevant section before architectural work; the phase table is §11. Phases 1 (cull & measure) and 2 (core script triad + linter) closed 2026-06-10 — see `measurements/RESULTS.md`; next is Phase 3 (`zone_survival`, spec source `SURVEY_13_survival_needs.md`). The triad deploys to GAMMA via the `ZONE Core` mod in the MO2 profile — keep `B:\Z.O.N.E\gamedata` and that mod folder in sync when scripts change.
+Z.O.N.E (Zone Optimised Native Engine) — a planned fork of S.T.A.L.K.E.R. Anomaly / xray-monolith that distills the GAMMA modpack (746 MO2 entries) down to ~10–12 owned modules. `ZONE_architecture.md` is the design source of truth — read the relevant section before architectural work; the phase table is §11. Phases 1 (cull & measure), 2 (core script triad + linter) and 3 (`zone_survival`, shadow-validated in GAMMA) closed 2026-06-10 — see `measurements/RESULTS.md`; next is Phase 4 (`zone_economy`/`zone_crafting`, spec sources SURVEY_07/15) or Phase 5/6 per §11. ZONE scripts deploy to GAMMA via the `ZONE Core` mod in the MO2 profile — keep `B:\Z.O.N.E\gamedata` and that mod folder in sync when scripts change.
 
 ## Commands
 

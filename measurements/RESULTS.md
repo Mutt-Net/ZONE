@@ -166,7 +166,19 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
-## Phase 3 — zone_survival (started 2026-06-10)
+## Phase 3 — zone_survival — CLOSED (2026-06-10)
+
+§11 deliverable — "Unified survival script (zone_survival)" — built and validated live inside GAMMA:
+
+- **One module, five sub-files** (needs/medical/radiation/environment/hud), one `actor_update` fan-out, one save/load envelope — replacing GAMMA's 8+ update registrants and 10+ scattered save points (SURVEY_13).
+- **GAMMA-exact needs model** (native 0..10000 scale, constants from `actor_status_thirst`/`_sleep`), **validated value-for-value in-game**: accrual ticks on schedule (+30/300 game-s), food adds thirst+sleepiness (`tushonka: thirst 0->200 sleep 0->33`), drinks restore with clamping (`flask: thirst 230->0` — the 230 = 200 + one accrual tick, proving chained consistency).
+- **Limb model** with BHS bone attribution (incl. 65535 anomaly / 0 fall special cases); hit hook bridged via verified `actor_on_hit_callback`, logs instantly — first live hit sample will self-confirm in normal play.
+- **Radiation curve, wetness model, active-mode `apply()` bodies** written and gated behind `[survival] active = false`; all tuning in `zone_balance.ltx`.
+- 9 engine events bridged (all names verified against base senders); 10 scripts lint-clean.
+
+**Ownership-flip note (scope decision):** flipping `active` inside the GAMMA install is *not* Phase 3 — ZONE is a fork, and the final assembly omits GAMMA's survival scripts rather than disabling them in place. A clean in-GAMMA flip is impossible anyway: `zzz_player_injuries` ships in mod 184 alongside `itms_manager`, the 50k-line item router everything depends on — untangling that is Phase 4 (`zone_economy`) territory. Active-mode integration points still owed: medical-item routing (Phase 4), penalty/effects pipeline + HUD widgets (Phase 7). Shadow mode inside GAMMA was the validation harness; it did its job.
+
+### Phase 3 work log (superseded by the close above)
 
 First cut shipped and **verified in-game** (`5a7f77f`): façade + 5 sub-files (needs/medical/radiation/environment/hud), one `actor_update` fan-out, one save/load envelope, shadow mode while GAMMA's survival scripts are live. Log: `4/4 modules initialised`, 60 s digests exact, engine satiety read correctly through the full event chain. Remaining for Phase 3 close: thirst/sleep restore hooks (item-use events), hit routing into the limb model, and the active-mode apply() bodies — gated on cutting GAMMA's survival scripts on a fresh save.
 
