@@ -166,6 +166,12 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
+## Phase 4 — zone_economy (started 2026-06-10)
+
+First cut shipped (`8c261f9`) and partially verified in-game (23:01 session): façade + 4 sub-files (registry/loot/trader/stash), shadow mode, 10 events bridged, 5/5 modules. **Registry parsed 424 recipes across 9 tiers** from GAMMA's craft.ltx (survey expected 6 tiers — GAMMA grew). **Money-flow tracking verified live** (−1404/+819 captured with session totals). Trade-event bridge (`actor_on_trade`, verified base sender, no overriding mod) did **not** fire for those transactions — pending player confirmation whether they were item trades (bridge gap to chase) or services (correct behaviour, callback is trade-window-only).
+
+---
+
 ## Phase 3 — zone_survival — CLOSED (2026-06-10)
 
 §11 deliverable — "Unified survival script (zone_survival)" — built and validated live inside GAMMA:
