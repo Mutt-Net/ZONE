@@ -1,2 +1,11 @@
 ; zone_alife.ltx - all A-Life population/spawn parameters (ZONE_architecture.md 5.4)
 ; Authoritative file - no DLTX override stacking. Values land here as modules are consolidated (Phases 3+).
+
+[alife]
+; Master switch for zone_alife applying changes. Shadow (census/observation
+; only) while GAMMA's A-Life is live.
+active = false
+
+[alife_census]
+; Faction population census interval in seconds; 0 disables.
+period_seconds = 300

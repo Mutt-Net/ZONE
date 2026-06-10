@@ -1,0 +1,21 @@
+-- zone_alife_anomaly_fields.script — dynamic field placement + The Pulse (sub-file of zone_alife, §4.4)
+--
+-- Consolidation target: ZCP's bind_anomaly_field (dynamic anomaly-field
+-- placement + the weather-triggered Pulse event, SURVEY_08). DISTINCT from
+-- Demonized's Dynamic Anomalies Overhaul (drx_da_main) which becomes the
+-- separate zone_anomalies module — §4.4 says do not conflate them.
+-- Phase 5 skeleton: detect whether ZCP's binder is present in the live pack
+-- so the consolidation source is confirmed; placement logic lands at fork
+-- assembly.
+
+zone_alife_anomaly_fields = zone_alife_anomaly_fields or {}
+
+zone_alife_anomaly_fields.zcp_present = false
+
+function zone_alife_anomaly_fields.init()
+    -- _G lookup auto-loads the script if it exists; pcall guards the miss.
+    local ok, binder = pcall(function() return _G["bind_anomaly_field"] end)
+    zone_alife_anomaly_fields.zcp_present = ok and binder ~= nil
+    zone_utils.log("anomaly_fields: ZCP bind_anomaly_field %s",
+        zone_alife_anomaly_fields.zcp_present and "present" or "absent")
+end

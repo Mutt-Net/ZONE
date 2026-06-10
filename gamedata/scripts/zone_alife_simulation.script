@@ -1,0 +1,61 @@
+-- zone_alife_simulation.script — faction population census (sub-file of zone_alife, §4.4)
+--
+-- Shadow counterpart of the future simulation.script: walks the live
+-- sim_board periodically and logs squad/NPC population by faction, plus
+-- session kill counts. This census is the empirical base for
+-- spawn_config.ltx density tuning (SURVEY_08: "remove hardcoded table ->
+-- config" needs the real numbers first).
+
+zone_alife_simulation = zone_alife_simulation or {}
+
+local cfg = {}
+local accum = 0
+
+zone_alife_simulation.session_kills = 0
+
+function zone_alife_simulation.init()
+    cfg.census_period = zone_config.get_float("alife", "alife_census", "period_seconds", 300)
+end
+
+function zone_alife_simulation.on_npc_death(victim, who)
+    zone_alife_simulation.session_kills = zone_alife_simulation.session_kills + 1
+end
+
+-- One pass over the sim board: squads and member counts per faction.
+function zone_alife_simulation.census()
+    local board = sim_board and sim_board.get_sim_board()
+    if not (board and board.squads) then return nil end
+    local by_faction = {}
+    local squads, npcs = 0, 0
+    for _, squad in pairs(board.squads) do
+        local faction = squad.player_id or "unknown"
+        local n = (squad.npc_count and squad:npc_count()) or 0
+        local f = by_faction[faction] or { squads = 0, npcs = 0 }
+        f.squads = f.squads + 1
+        f.npcs = f.npcs + n
+        by_faction[faction] = f
+        squads = squads + 1
+        npcs = npcs + n
+    end
+    return { by_faction = by_faction, squads = squads, npcs = npcs }
+end
+
+function zone_alife_simulation.update(dt, actor)
+    if cfg.census_period <= 0 then return end
+    accum = accum + dt
+    if accum < cfg.census_period then return end
+    accum = 0
+
+    local c = zone_alife_simulation.census()
+    if not c then return end
+
+    local parts = {}
+    for _, faction in ipairs(zone_utils.sorted_keys(c.by_faction)) do
+        local f = c.by_faction[faction]
+        parts[#parts + 1] = string.format("%s %d/%d", faction, f.squads, f.npcs)
+    end
+    zone_utils.log("alife census: %s squads / %s npcs | kills %s | %s",
+        tostring(c.squads), tostring(c.npcs),
+        tostring(zone_alife_simulation.session_kills),
+        table.concat(parts, ", "))
+end

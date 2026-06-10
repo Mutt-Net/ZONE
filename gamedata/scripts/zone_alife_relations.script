@@ -1,0 +1,34 @@
+-- zone_alife_relations.script — faction relations seed (sub-file of zone_alife, §4.4)
+--
+-- §4.4 end state: faction_relations.ltx, ONE authoritative relations table
+-- (GAMMA spreads relations across base configs + Fluid Relations remnants +
+-- script mutations). Shadow mode dumps the live relation_registry matrix
+-- once per session — the empirical snapshot that table is authored from.
+
+zone_alife_relations = zone_alife_relations or {}
+
+-- Anomaly's standard communities (engine game_relations set).
+local COMMUNITIES = {
+    "stalker", "bandit", "csky", "army", "freedom", "dolg",
+    "killer", "ecolog", "monolith", "renegade", "greh", "isg", "zombied",
+}
+
+zone_alife_relations.matrix = {}
+
+function zone_alife_relations.init()
+    if not (relation_registry and relation_registry.community_relation) then
+        zone_utils.log_error("zone_alife_relations", "relation_registry unavailable")
+        return
+    end
+    for _, a in ipairs(COMMUNITIES) do
+        local row = {}
+        local parts = {}
+        for _, b in ipairs(COMMUNITIES) do
+            local v = relation_registry.community_relation(a, b)
+            row[b] = v
+            parts[#parts + 1] = string.format("%s %d", b, v)
+        end
+        zone_alife_relations.matrix[a] = row
+        zone_utils.log("relations %s: %s", a, table.concat(parts, ", "))
+    end
+end

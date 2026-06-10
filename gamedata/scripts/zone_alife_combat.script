@@ -1,0 +1,31 @@
+-- zone_alife_combat.script — combat pressure observation (sub-file of zone_alife, §4.4)
+--
+-- Shadow counterpart of the future combat_ai.script (threat response, squad
+-- behaviour, retreat logic — SURVEY_17 keeps the 6 base combat sub-schemes
+-- and replaces the 5+ monkey-patches with zone_events dispatch). In shadow
+-- it tracks the actor-local combat load: online stalkers around the player —
+-- the per-frame cost driver §10.4 measured.
+
+zone_alife_combat = zone_alife_combat or {}
+
+zone_alife_combat.online_stalkers = 0
+zone_alife_combat.peak_online = 0
+
+local accum = 0
+
+function zone_alife_combat.init()
+end
+
+function zone_alife_combat.update(dt, actor)
+    accum = accum + dt
+    if accum < 5 then return end
+    accum = 0
+    local n = 0
+    if db.OnlineStalkers then
+        for _ in pairs(db.OnlineStalkers) do n = n + 1 end
+    end
+    zone_alife_combat.online_stalkers = n
+    if n > zone_alife_combat.peak_online then
+        zone_alife_combat.peak_online = n
+    end
+end
