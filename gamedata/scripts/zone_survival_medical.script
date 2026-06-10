@@ -1,20 +1,39 @@
 -- zone_survival_medical.script — body damage, bleed (sub-file of zone_survival, §4.2)
 --
 -- GAMMA's limb system is zzz_player_injuries.script (5,986 lines, SURVEY_13
--- §13.3): 6 limb pools fed by actor_on_before_hit, medical items routed per
--- limb. Phase 3 carries the model shape and engine readouts; the hit-routing
--- and item integration land when ZONE owns the stack (the actor_before_hit
--- subscription is already bridged in zone_events for that day).
+-- §13.3). ZONE keeps the model (6 limb pools: torso 100, head 50, limbs 50)
+-- and BHS's bone_index -> limb attribution, fed by actor_on_hit_callback via
+-- zone_events. Shadow mode records limb damage from real hits without
+-- touching the actor; medical-item routing and penalties land at ownership
+-- flip. Bleeding stays an engine readout.
 
 zone_survival_medical = zone_survival_medical or {}
 
--- Limb pools per SURVEY_13: torso 100, head 50, arms/legs 50 each. Values are
--- fractions of max so config can rescale without touching code.
-zone_survival_medical.limbs = {
-    torso = 1, head = 1, arm_l = 1, arm_r = 1, leg_l = 1, leg_r = 1,
+local cfg = {}
+
+-- BHS hitbox attribution (zzz_player_injuries.script:607-628).
+local BONE_TO_LIMB = {
+    [19] = "head", [17] = "head", [16] = "head", [15] = "head", [14] = "head",
+    [13] = "torso", [12] = "torso", [11] = "torso", [2] = "torso",
+    [20] = "arm_l", [21] = "arm_l", [22] = "arm_l", [23] = "arm_l",
+    [33] = "arm_r", [34] = "arm_r", [35] = "arm_r", [36] = "arm_r",
+    [3] = "leg_l", [4] = "leg_l",
+    [7] = "leg_r", [8] = "leg_r",
 }
 
+local LIMB_MAX = { torso = 100, head = 50, arm_l = 50, arm_r = 50, leg_l = 50, leg_r = 50 }
+
+zone_survival_medical.limbs = {}
+
+local function reset_limbs()
+    for limb, max in pairs(LIMB_MAX) do
+        zone_survival_medical.limbs[limb] = max
+    end
+end
+
 function zone_survival_medical.init()
+    cfg.damage_scale = zone_config.get_float("balance", "survival_medical", "damage_scale", 100)
+    reset_limbs()
 end
 
 function zone_survival_medical.get_bleeding()
@@ -22,9 +41,27 @@ function zone_survival_medical.get_bleeding()
     return c and c:BleedingSpeed() or 0
 end
 
+-- BHS special attributions (zzz_player_injuries.script:633-648): bone 65535 is
+-- anomaly/radiation damage (head or torso), bone 0 is fall damage (a leg).
+local function attribute_bone(bone_index)
+    if bone_index == 65535 then
+        return math.random(2) == 1 and "head" or "torso"
+    end
+    if bone_index == 0 then
+        return math.random(2) == 1 and "leg_l" or "leg_r"
+    end
+    return BONE_TO_LIMB[bone_index]
+end
+
+function zone_survival_medical.on_hit(amount, bone_index)
+    local limb = attribute_bone(bone_index or -1)
+    if not limb then return end  -- unmapped bone: BHS rerolls; ZONE just skips
+    local pool = zone_survival_medical.limbs
+    pool[limb] = zone_utils.clamp(pool[limb] - (amount or 0) * cfg.damage_scale, 0, LIMB_MAX[limb])
+end
+
 function zone_survival_medical.update(dt, actor)
-    -- Shadow mode: engine bleeding is readable via get_bleeding(); the limb
-    -- model only changes once hit routing is owned (active mode, later phase).
+    -- Limb regeneration / penalties belong to active mode (later phase).
 end
 
 function zone_survival_medical.save(envelope)
@@ -32,6 +69,7 @@ function zone_survival_medical.save(envelope)
 end
 
 function zone_survival_medical.load(envelope)
+    reset_limbs()
     local t = envelope.medical
     if t and t.limbs then
         for k, v in pairs(t.limbs) do zone_survival_medical.limbs[k] = v end

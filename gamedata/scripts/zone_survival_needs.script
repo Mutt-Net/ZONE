@@ -1,28 +1,45 @@
 -- zone_survival_needs.script — hunger, thirst, sleep (sub-file of zone_survival, §4.2)
 --
 -- Satiety is engine-owned (CActorCondition); thirst and sleep have no engine
--- backing — GAMMA models them in actor_status_thirst/actor_status_sleep script
--- closures. ZONE keeps that split: this file reads engine satiety and owns the
--- thirst/sleep model. Rates live in zone_balance.ltx [survival_needs]; defaults
--- mirror GAMMA's tuning (SURVEY_13 §13.4/§13.5) so flipping active changes
--- ownership, not feel.
+-- backing. ZONE models them on GAMMA's native 0..10000 scale with GAMMA's
+-- exact mechanics (actor_status_thirst / actor_status_sleep, SURVEY_13
+-- §13.4/§13.5) so the shadow model can be validated value-for-value against
+-- the live scripts before ownership flips:
+--   accrual: +step per chk game-seconds (30 per 300 for both)
+--   items:   thirst += eat_thirstiness * 1000; sleep += eat_sleepiness * 2000
+--   sleep:   sleep -= recover_per_hour * hours; thirst += accrue_per_hour * hours
+-- All constants live in zone_balance.ltx [survival_needs].
 
 zone_survival_needs = zone_survival_needs or {}
 
 local cfg = {}
 
--- Model state: 0 = fully rested/hydrated, 1 = critical.
+-- GAMMA-native scale: 0 = sated/rested, 10000 = critical.
 zone_survival_needs.thirst = 0
 zone_survival_needs.sleep = 0
 
-local accum = 0
+local game_sec_accum_thirst = 0
+local game_sec_accum_sleep = 0
+local pwr_chk = 0
 
 function zone_survival_needs.init()
-    cfg.thirst_per_hour = zone_config.get_float("balance", "survival_needs", "thirst_per_hour", 600) / 60000
-    cfg.sleep_per_hour  = zone_config.get_float("balance", "survival_needs", "sleep_per_hour", 750) / 60000
-    cfg.drink_restore   = zone_config.get_float("balance", "survival_needs", "drink_restore", 0.30)
-    cfg.sleep_restore   = zone_config.get_float("balance", "survival_needs", "sleep_restore", 0.30)
-    cfg.tick_seconds    = zone_config.get_float("balance", "survival_needs", "tick_seconds", 1.0)
+    cfg.thirst_step          = zone_config.get_float("balance", "survival_needs", "thirst_step", 30)
+    cfg.thirst_chk_gsec      = zone_config.get_float("balance", "survival_needs", "thirst_chk_gsec", 300)
+    cfg.thirst_item_mul      = zone_config.get_float("balance", "survival_needs", "thirst_item_mul", 1000)
+    cfg.thirst_sleep_per_hour = zone_config.get_float("balance", "survival_needs", "thirst_sleep_per_hour", 600)
+    cfg.sleep_step           = zone_config.get_float("balance", "survival_needs", "sleep_step", 30)
+    cfg.sleep_chk_gsec       = zone_config.get_float("balance", "survival_needs", "sleep_chk_gsec", 300)
+    cfg.sleep_item_mul       = zone_config.get_float("balance", "survival_needs", "sleep_item_mul", 2000)
+    cfg.sleep_recover_per_hour = zone_config.get_float("balance", "survival_needs", "sleep_recover_per_hour", 750)
+    -- Active-mode penalty (GAMMA: drains past the yellow threshold, 100 ms cadence)
+    cfg.penalty_threshold    = zone_config.get_float("balance", "survival_needs", "penalty_threshold", 4000)
+    cfg.penalty_floor        = zone_config.get_float("balance", "survival_needs", "penalty_floor", 2000)
+    cfg.penalty_pwr_rate     = zone_config.get_float("balance", "survival_needs", "penalty_pwr_rate", -0.0001)
+    cfg.penalty_rng_factor   = zone_config.get_float("balance", "survival_needs", "penalty_rng_factor", 0.08)
+end
+
+local function clamp_need(v)
+    return zone_utils.clamp(v, 0, 10000)
 end
 
 function zone_survival_needs.get_satiety()
@@ -30,28 +47,59 @@ function zone_survival_needs.get_satiety()
     return c and c:GetSatiety() or 0
 end
 
+function zone_survival_needs.on_item_use(item, sec)
+    sec = sec or (item and item:section())
+    if not sec then return end
+    local thirsty = ini_sys:r_float_ex(sec, "eat_thirstiness") or 0
+    if thirsty ~= 0 then
+        zone_survival_needs.thirst = clamp_need(zone_survival_needs.thirst + thirsty * cfg.thirst_item_mul)
+    end
+    local sleepy = ini_sys:r_float_ex(sec, "eat_sleepiness") or 0
+    if sleepy ~= 0 then
+        zone_survival_needs.sleep = clamp_need(zone_survival_needs.sleep + sleepy * cfg.sleep_item_mul)
+    end
+end
+
+function zone_survival_needs.on_sleep(hours)
+    hours = hours or 0
+    zone_survival_needs.sleep  = clamp_need(zone_survival_needs.sleep - cfg.sleep_recover_per_hour * hours)
+    zone_survival_needs.thirst = clamp_need(zone_survival_needs.thirst + cfg.thirst_sleep_per_hour * hours)
+end
+
 function zone_survival_needs.update(dt, actor)
-    accum = accum + dt
-    if accum < cfg.tick_seconds then return end
-    local tick = accum
-    accum = 0
+    -- Needs advance with world time, mirroring GAMMA's game-time checks.
+    local game_sec = dt * (level.get_time_factor and level.get_time_factor() or 1)
 
-    -- Game-time accrual: needs advance with world time, not wall time.
-    local game_seconds = tick * (level.get_time_factor and level.get_time_factor() or 1)
-    local game_hours = game_seconds / 3600
+    game_sec_accum_thirst = game_sec_accum_thirst + game_sec
+    if game_sec_accum_thirst >= cfg.thirst_chk_gsec then
+        game_sec_accum_thirst = game_sec_accum_thirst - cfg.thirst_chk_gsec
+        zone_survival_needs.thirst = clamp_need(zone_survival_needs.thirst + cfg.thirst_step)
+    end
 
-    zone_survival_needs.thirst = zone_utils.clamp(zone_survival_needs.thirst + cfg.thirst_per_hour * game_hours, 0, 1)
-    zone_survival_needs.sleep  = zone_utils.clamp(zone_survival_needs.sleep + cfg.sleep_per_hour * game_hours, 0, 1)
+    game_sec_accum_sleep = game_sec_accum_sleep + game_sec
+    if game_sec_accum_sleep >= cfg.sleep_chk_gsec then
+        game_sec_accum_sleep = game_sec_accum_sleep - cfg.sleep_chk_gsec
+        zone_survival_needs.sleep = clamp_need(zone_survival_needs.sleep + cfg.sleep_step)
+    end
 
     if zone_survival.is_active() then
         zone_survival_needs.apply(actor)
     end
 end
 
--- Effects only run in active mode — shadow mode never touches the actor.
+-- Active mode only — GAMMA's deprivation drain (actor_status_thirst lines
+-- 177-186): past the yellow threshold, power and health drain every 100 ms,
+-- scaled by how far past the grey threshold the need sits.
 function zone_survival_needs.apply(actor)
-    -- Phase 3 scope ends at the model; penalties (power drain, damage at max)
-    -- land here when ZONE owns the stack. Deliberately empty, not forgotten.
+    if zone_survival_needs.thirst <= cfg.penalty_threshold then return end
+    local tg = time_global()
+    if tg <= pwr_chk then return end
+    pwr_chk = tg + 100
+    if actor.power > 0 then
+        local scale = (zone_survival_needs.thirst - cfg.penalty_floor) * cfg.penalty_rng_factor
+        actor:change_power(cfg.penalty_pwr_rate * scale / 10)
+        actor:change_health(cfg.penalty_pwr_rate * scale / 100)
+    end
 end
 
 function zone_survival_needs.save(envelope)

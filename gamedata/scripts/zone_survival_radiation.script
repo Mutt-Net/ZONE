@@ -37,9 +37,14 @@ function zone_survival_radiation.update(dt, actor)
     end
 end
 
+-- Active mode only — GAMMA's progressive curve as continuous health drain.
+-- Cough/stamina-cap effects join at ownership flip (they need the effects
+-- pipeline, not just conditions math).
 function zone_survival_radiation.apply(actor, dt)
-    -- Lands when ZONE owns the stack: health drain by model_damage() * dt,
-    -- cough trigger past cough_threshold. Deliberately empty in Phase 3.
+    local dmg = zone_survival_radiation.model_damage()
+    if dmg > 0 then
+        actor:change_health(-dmg * dt)
+    end
 end
 
 function zone_survival_radiation.save(envelope)
