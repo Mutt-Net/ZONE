@@ -166,7 +166,17 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
-## Phase 4 — zone_economy (started 2026-06-10)
+## Phase 4 — zone_economy — CLOSED (2026-06-10)
+
+§11 deliverable — "Unified crafting/economy (zone_crafting, zone_economy)" — built and validated in shadow inside GAMMA (final boot: `zone_economy ready (5 sub-modules)`, `5/5 modules initialised`):
+
+- **Registry** (§4.3 single source of truth): GAMMA's craft.ltx parsed live — **424 recipes across 9 tiers** (survey expected 6; GAMMA outgrew its own docs) — plus weapon-parts lookup off the system ini.
+- **Crafting core**: `can_craft` (live inventory checks) + `craft` (consume/spawn via verified `_g` helpers), shadow-inert mutator — replaces itms_manager's craft flow with ~70 lines over the registry.
+- **Loot/money flow**: live-verified money-delta capture with session totals; NPC-death and pickup counters on bridged events.
+- **Trade finding**: GAMMA's UI performs trades via script-side `transfer_item`, bypassing the engine's `eTradeSellBuyItem` (engine path verified intact) — money-delta tracking carries the pricing data instead.
+- **Ownership flip** scoped to fork assembly, same reasoning as Phase 3: the fork omits GAMMA's economy scripts rather than disabling them in place; itms_manager's item-routing entanglement was the §3.2 reason a live flip is impossible. Still owed at assembly: death-loot spawner (`zone_economy.death_loot` replacing the 5-mod patch chain), despawner loot-loss integration, stash population, trader config.
+
+### Phase 4 work log (superseded by the close above)
 
 First cut shipped (`8c261f9`) and partially verified in-game (23:01 session): façade + 4 sub-files (registry/loot/trader/stash), shadow mode, 10 events bridged, 5/5 modules. **Registry parsed 424 recipes across 9 tiers** from GAMMA's craft.ltx (survey expected 6 tiers — GAMMA grew). **Money-flow tracking verified live** (−1404/+819 captured with session totals). Trade-event bridge (`actor_on_trade`, verified base sender, no overriding mod) did **not** fire for player-confirmed buy+sell at a trader. Engine path verified intact (`UIActorMenuTrade.cpp::TransferItems` → `CTrade::TransferItem` → `eTradeSellBuyItem` cb) — conclusion: GAMMA's UI scripts perform trades via script-side `transfer_item`/money calls, bypassing the engine trade path. Not chased further: **money-delta tracking already captures per-trade amount and timing**, which is what zone_economy pricing needs. The `actor_on_trade` bridge stays (correct for vanilla flows); item-level trade detail, if ever needed, hooks `ActorMenu_on_trade_started` + delta correlation instead.
 
