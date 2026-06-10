@@ -1,0 +1,49 @@
+-- zone_weapons.script — weapons module (ZONE_architecture.md §4.5, §11 Phase 6)
+-- Manifest module id: "zone_weapons", deps: zone_config, zone_events
+--
+-- Phase 6 is a config pass: ballistics.ltx / degradation.ltx as single
+-- sources of truth. Shadow mode runs the capture tools that author them:
+-- the registry snapshots the live ballistics row of every weapon the actor
+-- touches, degradation measures real wear-per-shot and jam conditions —
+-- empirical data instead of hand-copying 138 upgrade configs (SURVEY_14).
+
+zone_weapons = zone_weapons or {}
+
+local SUBMODULE_NAMES = {
+    "zone_weapons_registry",
+    "zone_weapons_degradation",
+}
+
+zone_weapons._submodules = {}
+zone_weapons._active = false
+
+function zone_weapons.is_active()
+    return zone_weapons._active
+end
+
+function zone_weapons.init()
+    zone_weapons._active = zone_config.get_bool("weapons", "weapons", "active", false)
+
+    for _, name in ipairs(SUBMODULE_NAMES) do
+        local m = _G[name]
+        if m and type(m.init) == "function" then
+            m.init()
+            zone_weapons._submodules[#zone_weapons._submodules + 1] = m
+        else
+            zone_utils.log_error("zone_weapons", "sub-module '%s' missing or has no init()", name)
+        end
+    end
+
+    zone_events.subscribe("weapon_fired",  "zone_weapons", function(obj, wpn, ...) zone_weapons.on_fired(wpn) end, 80)
+    zone_events.subscribe("weapon_jammed", "zone_weapons", function(wpn) zone_weapons_degradation.on_jam(wpn) end, 80)
+    zone_events.subscribe("item_take",     "zone_weapons", function(item) zone_weapons_registry.observe(item) end, 80)
+
+    zone_utils.log("zone_weapons ready (%s sub-modules, mode=%s)",
+        tostring(#zone_weapons._submodules),
+        zone_weapons._active and "ACTIVE" or "shadow")
+end
+
+function zone_weapons.on_fired(wpn)
+    zone_weapons_registry.observe(wpn)
+    zone_weapons_degradation.on_fired(wpn)
+end

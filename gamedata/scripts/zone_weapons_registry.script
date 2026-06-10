@@ -1,0 +1,43 @@
+-- zone_weapons_registry.script — live ballistics capture (sub-file of zone_weapons, §4.5)
+--
+-- Authoring tool for the future ballistics.ltx: every weapon the actor
+-- touches (pickup or firing) gets its ballistics row read from the live
+-- system ini and logged once. Over normal play this accumulates the real
+-- per-weapon table — the single-source-of-truth seed, captured instead of
+-- hand-copied.
+
+zone_weapons_registry = zone_weapons_registry or {}
+
+zone_weapons_registry.seen = {}
+zone_weapons_registry.count = 0
+
+local FIELDS = {
+    "bullet_speed", "hit_power", "rpm", "fire_dispersion_base",
+    "condition_shot_dec", "ammo_class", "inv_weight", "cost",
+}
+
+local function is_weapon(sec)
+    return ini_sys:r_float_ex(sec, "bullet_speed") ~= nil
+end
+
+function zone_weapons_registry.init()
+end
+
+function zone_weapons_registry.observe(item)
+    if not item then return end
+    local sec = item:section()
+    if not sec or zone_weapons_registry.seen[sec] then return end
+    if not is_weapon(sec) then
+        zone_weapons_registry.seen[sec] = false  -- cache the negative too
+        return
+    end
+
+    local parts = {}
+    for _, key in ipairs(FIELDS) do
+        local v = ini_sys:r_string_ex(sec, key)
+        parts[#parts + 1] = string.format("%s=%s", key, tostring(v))
+    end
+    zone_weapons_registry.seen[sec] = true
+    zone_weapons_registry.count = zone_weapons_registry.count + 1
+    zone_utils.log("ballistics [%s] %s", sec, table.concat(parts, " "))
+end

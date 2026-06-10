@@ -1,0 +1,55 @@
+-- zone_weapons_degradation.script — measured wear & jam data (sub-file of zone_weapons, §4.5)
+--
+-- Authoring tool for the future degradation.ltx: counts real shots per
+-- weapon section and samples condition, logging measured wear-per-shot
+-- every report interval — the empirical check on each weapon's configured
+-- condition_shot_dec (GAMMA layers multipliers on it; the measurement is
+-- the truth). Jams log the condition they occurred at, accumulating the
+-- jam-probability curve (SURVEY_14 §14.8: barrel condition driven).
+
+zone_weapons_degradation = zone_weapons_degradation or {}
+
+local cfg = {}
+
+-- per section: { shots, cond_first, cond_last, jams }
+zone_weapons_degradation.stats = {}
+
+function zone_weapons_degradation.init()
+    cfg.report_every = zone_config.get_float("weapons", "weapons_degradation", "report_every_shots", 25)
+end
+
+local function stat_for(sec)
+    local s = zone_weapons_degradation.stats[sec]
+    if not s then
+        s = { shots = 0, cond_first = nil, cond_last = nil, jams = 0 }
+        zone_weapons_degradation.stats[sec] = s
+    end
+    return s
+end
+
+function zone_weapons_degradation.on_fired(wpn)
+    if not wpn then return end
+    local sec = wpn:section()
+    local cond = wpn:condition()
+    local s = stat_for(sec)
+    s.shots = s.shots + 1
+    if s.cond_first == nil then s.cond_first = cond end
+    s.cond_last = cond
+
+    if s.shots % cfg.report_every == 0 and s.shots > 0 then
+        local wear = (s.cond_first - s.cond_last) / s.shots
+        zone_utils.log("degradation [%s] %s shots, cond %s->%s, measured wear/shot %s, jams %s",
+            sec, tostring(s.shots),
+            string.format("%.3f", s.cond_first), string.format("%.3f", s.cond_last),
+            string.format("%.5f", wear), tostring(s.jams))
+    end
+end
+
+function zone_weapons_degradation.on_jam(wpn)
+    if not wpn then return end
+    local sec = wpn:section()
+    local s = stat_for(sec)
+    s.jams = s.jams + 1
+    zone_utils.log("jam [%s] at condition %s (shot %s, jam %s)",
+        sec, string.format("%.3f", wpn:condition()), tostring(s.shots), tostring(s.jams))
+end

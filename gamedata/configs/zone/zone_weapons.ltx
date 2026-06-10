@@ -1,2 +1,13 @@
 ; zone_weapons.ltx - all weapon stat overrides (ZONE_architecture.md 5.4)
-; Authoritative file - no DLTX override stacking. Values land here as modules are consolidated (Phases 3+).
+; Authoritative file - no DLTX override stacking. The ballistics/degradation
+; tables are authored from zone_weapons shadow-capture data (live ballistics
+; rows + measured wear-per-shot), not hand-copied from GAMMA's 138 configs.
+
+[weapons]
+; Master switch for zone_weapons applying overrides. Shadow (capture only)
+; while GAMMA's weapon configs are live.
+active = false
+
+[weapons_degradation]
+; Log measured wear stats every N shots per weapon.
+report_every_shots = 25
