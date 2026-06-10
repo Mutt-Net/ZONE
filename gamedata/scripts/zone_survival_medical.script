@@ -61,7 +61,10 @@ function zone_survival_medical.on_hit(amount, bone_index)
     local limb = attribute_bone(bone_index or -1)
     if not limb then return end  -- unmapped bone: BHS rerolls; ZONE just skips
     local pool = zone_survival_medical.limbs
-    pool[limb] = zone_utils.clamp(pool[limb] - (amount or 0) * cfg.damage_scale, 0, LIMB_MAX[limb])
+    local old = pool[limb]
+    pool[limb] = zone_utils.clamp(old - (amount or 0) * cfg.damage_scale, 0, LIMB_MAX[limb])
+    zone_utils.log("survival hit: %s (bone %s) %s->%s hp", limb, tostring(bone_index),
+        string.format("%.1f", old), string.format("%.1f", pool[limb]))
 end
 
 function zone_survival_medical.update(dt, actor)
