@@ -20,10 +20,14 @@ function zone_survival_hud.update(dt, actor)
     accum = 0
 
     local c = zone_survival.actor_conditions()
-    local worst_limb, worst_hp = "-", 999
+    -- Worst limb by missing fraction, "-" when undamaged (raw hp misleads:
+    -- a full 50-hp arm would always "lose" to a full 100-hp torso).
+    local worst_limb, worst_frac = "-", 1
     for limb, hp in pairs(zone_survival_medical.limbs) do
-        if hp < worst_hp then worst_limb, worst_hp = limb, hp end
+        local frac = hp / zone_survival_medical.limb_max(limb)
+        if frac < worst_frac then worst_limb, worst_frac = limb, frac end
     end
+    local worst_hp = worst_frac * 100
     zone_utils.log("survival %s | satiety %s rad %s bleed %s | thirst %s sleep %s wet %s | worst limb %s",
         zone_survival.is_active() and "ACTIVE" or "shadow",
         c and string.format("%.2f", c:GetSatiety()) or "?",
@@ -32,5 +36,5 @@ function zone_survival_hud.update(dt, actor)
         string.format("%.0f", zone_survival_needs.thirst),
         string.format("%.0f", zone_survival_needs.sleep),
         string.format("%.2f", zone_survival_environment.wetness),
-        string.format("%s=%.0f", worst_limb, worst_hp))
+        worst_limb == "-" and "-" or string.format("%s=%.0f%%", worst_limb, worst_hp))
 end
