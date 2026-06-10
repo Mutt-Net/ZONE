@@ -132,7 +132,10 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 **Band: avg 35.0–37.8 · 1% low 13.9–15.1 · 0.1% low 9.1–10.9 · σ 12.0–13.4 ms** — the tightest, longest band of the series; this is the anchor for all Phase 2+ comparisons. Log sweep after the session: pre-existing error classes only (swm_legs etc.) — the deferred-trio cut (AI tweak reverts included) produced no new errors over ~90 s × 3 of Bar traffic.
 
-**Open minor issue:** "zoom flicker during conversations" (player report, this session) — dialog camera; unattributed, low severity, watch during Phase 2.
+**Open minor issues (player reports, post-cull profile, engine territory):**
+- Dialog zoom flicker — narrowed to **camera proximity to the NPC** (close-range dialog camera fighting collision/zoom). Engine camera code, low severity.
+- Engine DoF auto-unblurs at the ADS aim point — concept liked, execution rough. Candidate for deliberate tuning in ZONE's native pipeline (§3.3) rather than a bugfix now.
+- 3D PDA on the DX12 exe: CTD fixed (`5d3946fd`), black screen root-caused to `GetBuffer` `E_NOINTERFACE` on the 11on12 swapchain, proper fix copies from the offline RT (`febf6b37`).
 
 ### Phase 1 final state
 - **54 of 746 MO2 entries disabled** (3 shaders, 24 asset packs, 12+3 config addons, GAMMA Weathers, 11 gameplay-tier scripts), every §10.3 tier executed, deferred list empty.
