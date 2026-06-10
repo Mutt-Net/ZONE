@@ -38,5 +38,21 @@ Deliberately callback-dense: an active emission drives the surge/weather pipelin
 - **3 runs per measurement point** (baseline, and after each cull step). Compare with `/frametime` — 1% / 0.1% lows and frametime stddev are the verdict; average FPS is not (§10.4).
 - **Warm-up rule**: after every game boot, do one *unrecorded* pass of the run first (cold shader/asset caches contaminate the first run — observed 2026-06-10: first run after boot read 40 avg FPS with 165 ms stddev vs ~17.5 FPS / ~27 ms on the two runs after it). Start the capture at the same beat every run: the moment player control is gained.
 - Captures are CapFrameX **JSON** files (default `CaptureFileMode: Json`) in `Documents\CapFrameX\Captures\` — `/frametime` reads them directly.
+- **Trim rule**: discard the first 10 seconds of every capture before computing stats. Hotkey timing jitters relative to the load settling; a fixed trim makes runs comparable without depending on perfect F11 timing. Applies identically to baseline and post-cull captures.
+- Valid captures for each measurement point are archived in `measurements/` — comparisons run against the repo copies, not the live Captures folder.
+
+---
+
+## Baseline Results (2026-06-10)
+
+Four runs captured; first discarded (cold boot after install, no warm-up — 28 avg FPS / 208 ms stddev even after trim, not the same experiment). The three valid runs, 10s-trimmed, archived in `measurements/baseline/`:
+
+| Run | Avg FPS | 1% low | 0.1% low | Frametime σ |
+|---|---|---|---|---|
+| T167 | 17.9 | 4.6 | 4.2 | 22.6 ms |
+| T1727 | 18.1 | 4.8 | 3.8 | 21.9 ms |
+| T11312 | 16.8 | 13.0 | 3.8 | 16.6 ms |
+
+**Baseline band: avg 16.8–18.1 FPS; 1% low median 4.8; worst frames ~250 ms in every run.** The 1% low spread (4.6–13) is hitch-count sensitivity on ~45 s captures — a couple of 200 ms hitches either fire or don't. Verdicts are therefore band-vs-band: a real improvement means all three post-cull runs clear the baseline band, not one median beating another.
 - A-Life nondeterminism is reduced by the fixed save but not eliminated — if a run diverges wildly (dogs flee instead of engage, extra squad wanders in), discard and re-run rather than averaging in an incomparable capture.
 - On any crash: the tail of `appdata\logs\xray_<user>.log` carries the script stack — attribute before re-running (§10.4).
