@@ -33,6 +33,23 @@ Disabled (§10.3 step 1, post-process/shader injectors): `290- Atmospherics Shad
 
 ---
 
-## Next: Step 2 — redundant asset packs (§10.3 step 2 / §3.1)
+## Step 2 — redundant asset packs off (2026-06-10, commit 0e0ce6b)
 
-Duplicate weapon sound packs, weapon model packs, NPC texture packs, icon/reticle packs. Asset overrides only; worst case missing-texture/invisible-model, no save risk. Candidate list to be enumerated from the modlist before toggling.
+Disabled (§10.3 step 2): 24 pure asset overrides — 12 audio packs, 12 model/texture/anim packs. Selection method: swept 140 keyword candidates, classified each mod's `gamedata` on disk; only packs containing nothing but `textures/sounds/meshes/anims` qualified. Fix packs (31/32 FVM, 96) kept; all config/script-bearing "asset" mods (weapon reanimation fleet, Oleh's/Dark Signal systems, icon config packs, EFT Reposition) deferred to later steps. Captures: `measurements/cull02_asset_packs/`.
+
+| Run | Frames | Dur (s) | Avg FPS | 1% low | 0.1% low | σ (ms) |
+|---|---|---|---|---|---|---|
+| T14357 | 1870 | 32.4 | 57.8 | 14.7 | 8.0 | 14.5 |
+| T1454 | 982 | 24.4 | 40.2 | 25.2 | 9.7 | 5.6 |
+
+**Band: avg 40.2–57.8 · 1% low 14.7–25.2 · 0.1% low 8.0–9.7 · σ 5.6–14.5 ms** (n=2 — third run failed to capture)
+
+**Verdict: KEEP CUT — null on throughput (band sits on step 1's), no regression.** The 0.1% low clears entirely above the step-1 band (suggestive of reduced texture-streaming hitches; n=2, not proven). The cut's value is legibility: 24 mods gone at zero performance cost. Confirms §3.1's thesis that the asset-pack pile was never the frametime problem — the scripts and shaders were.
+
+**Process caveat:** two steps in a row with a missed capture; run durations shrinking (46s → 32s → 24s). Acceptable for null-result steps; steps 3–4 need the full 3 comparable runs — their effects will be subtler than the shader cut.
+
+---
+
+## Next: Step 3 — config-only addons (§10.3 step 3 / §5.4)
+
+The ~40 DLTX `.ltx`-override addons (ammo descriptions, balance tweaks). Cutting reverts values to base — risk is balance weirdness, not crashes. **Hard caveat from §10.3: number tweaks are safe; removing an item *section* a save references crashes on load — candidates must be checked for section definitions before toggling.**
