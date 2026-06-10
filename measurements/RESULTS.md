@@ -78,6 +78,25 @@ Runs at max brightness compensation (`r__gamma 2.2`, `r2_tonemap_middlegray 2.0`
 
 ---
 
+## Clean remeasure — stale shader cache discovered (2026-06-10, commits d4442fc, this)
+
+**All step 1–3 bands above were measured on a poisoned render pipeline.** `appdata\shaders_cache` (last built June 3) kept serving shader binaries compiled for the full GAMMA stack; after the step-1 cut those binaries sampled textures the cull had removed (`shaders\lut_atlas`, `fx\lens_colors`), blacking out the final image — the "severe darkness" was never a lighting regression. Baseline is unaffected (its mod set matched the cache). After clearing the cache: world fully visible at default brightness; max-gamma compensation reverted.
+
+Also cut here: **`G.A.M.M.A. Weathers`** — its sky configs reference cloud/sky textures shipped inside the disabled Atmospherics mod (cyan/magenta placeholder blobs after the cache rebuild). Vanilla weather fallback renders correctly. This deepens the step-1 finding: GAMMA's weather layer and shader stack are one inseparable unit — ZONE's §3.3 authored weather config must own sky textures, lighting values, and tonemapping together.
+
+Profile: step-3 state + GAMMA Weathers off (40 disabled vs baseline). Runs at default brightness, save reloaded per run, rebuilt cache. Captures: `measurements/remeasure_clean/`.
+
+| Run | Frames | Dur (s) | Avg FPS | 1% low | 0.1% low | σ (ms) |
+|---|---|---|---|---|---|---|
+| T145111 | 882 | 22.3 | 39.6 | 23.0 | 7.0 | 8.1 |
+| T145218 | 775 | 21.3 | 36.3 | 18.2 | 7.7 | 9.5 |
+
+**Band: avg 36.3–39.6 · 1% low 18.2–23.0 · 0.1% low 7.0–7.7 · σ 8.1–9.5 ms** (n=2, short runs ~21 s usable; a 55 s pre-weathers-cut run at max gamma corroborates: 43.0 / 16.8 / 10.0 / 8.0)
+
+**Verdict: cumulative cut CONFIRMED on a clean pipeline — every run clears the valid baseline band on every metric.** Avg +110–120%, 1% lows 4–5×, frametime σ less than half. This supersedes the step 1–3 bands as the true measured effect of the 40-mod cull; the per-step attribution above stands directionally but its absolute numbers carry the stale-cache contamination.
+
+---
+
 ## Next: Step 4 — gameplay systems (not started)
 
 Warfare, companions, MagsRedux, Combine-all-items per §10.3 step 4. **Fresh saves only — never `dembe - quicksave_1`** (script-persisted state). Requires its own scenario design before any toggling.
