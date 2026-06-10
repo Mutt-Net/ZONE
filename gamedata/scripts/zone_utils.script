@@ -1,0 +1,49 @@
+-- zone_utils.script — core utilities, no dependencies (ZONE_architecture.md §5.2)
+-- Manifest module id: "zone_utils"
+
+zone_utils = zone_utils or {}
+
+local LOG_PREFIX = "ZONE"
+
+-- Logging -------------------------------------------------------------------
+
+function zone_utils.log(fmt, ...)
+    printf("%s: " .. fmt, LOG_PREFIX, ...)
+end
+
+function zone_utils.log_error(module_id, fmt, ...)
+    printf("!%s ERROR [%s]: " .. fmt, LOG_PREFIX, module_id, ...)
+end
+
+-- Tables --------------------------------------------------------------------
+
+function zone_utils.shallow_copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = v end
+    return out
+end
+
+-- Deterministic iteration over a table's keys (sorted). Use wherever handler
+-- or config order matters — never bare pairs() in order-sensitive paths (§5.3).
+function zone_utils.sorted_keys(t)
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys)
+    return keys
+end
+
+-- Numbers -------------------------------------------------------------------
+
+function zone_utils.clamp(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
+
+function zone_utils.round(v)
+    return math.floor(v + 0.5)
+end
+
+function zone_utils.init()
+    zone_utils.log("zone_utils ready")
+end

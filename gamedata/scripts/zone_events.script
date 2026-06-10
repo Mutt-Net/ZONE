@@ -1,0 +1,65 @@
+-- zone_events.script — owns ALL engine callback registrations (§5.3)
+-- Manifest module id: "zone_events", deps: zone_utils
+--
+-- No other script calls RegisterScriptCallback directly (script_linter
+-- enforces this; DXML on_xml_read registrations are the one exemption).
+-- Modules subscribe here with an explicit priority; dispatch order is
+-- deterministic: priority ascending, stable tiebreak on subscriber id.
+
+zone_events = zone_events or {}
+zone_events._handlers = {}
+
+-- Engine event -> ZONE event name. Extended as modules need them; every
+-- engine-facing registration lives in this one table.
+local ENGINE_EVENTS = {
+    { engine = "actor_on_update",       zone = "actor_update" },
+    { engine = "actor_on_item_take",    zone = "item_take" },
+    { engine = "actor_on_before_hit",   zone = "actor_before_hit" },   -- order-sensitive: can cancel the hit
+    { engine = "npc_on_before_death",   zone = "npc_death" },
+    { engine = "save_state",            zone = "save_state" },
+    { engine = "load_state",            zone = "load_state" },
+}
+
+-- subscribe(event, id, fn, priority) — lower priority runs earlier (default 100).
+function zone_events.subscribe(event, id, fn, priority)
+    local list = zone_events._handlers[event] or {}
+    zone_events._handlers[event] = list
+    list[#list + 1] = { id = id, fn = fn, priority = priority or 100 }
+    table.sort(list, function(a, b)
+        if a.priority == b.priority then return a.id < b.id end
+        return a.priority < b.priority
+    end)
+end
+
+function zone_events.unsubscribe(event, id)
+    local list = zone_events._handlers[event]
+    if not list then return end
+    for i = #list, 1, -1 do
+        if list[i].id == id then table.remove(list, i) end
+    end
+end
+
+function zone_events.dispatch(event, ...)
+    local list = zone_events._handlers[event]
+    if not list then return end
+    for _, h in ipairs(list) do  -- deterministic, priority-ordered (§5.3)
+        local ok, err = pcall(h.fn, ...)
+        if not ok then
+            zone_utils.log_error(h.id, "event '%s' handler failed: %s", event, tostring(err))
+        end
+    end
+end
+
+function zone_events.init()
+    zone_utils.log("zone_events ready (%s engine events bridged)", tostring(#ENGINE_EVENTS))
+end
+
+-- The single point where ZONE touches the engine callback table.
+function on_game_start()
+    for _, e in ipairs(ENGINE_EVENTS) do
+        local zone_name = e.zone
+        RegisterScriptCallback(e.engine, function(...)
+            zone_events.dispatch(zone_name, ...)
+        end)
+    end
+end

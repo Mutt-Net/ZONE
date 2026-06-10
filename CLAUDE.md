@@ -4,9 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Z.O.N.E (Zone Optimised Native Engine) — a planned fork of S.T.A.L.K.E.R. Anomaly / xray-monolith that distills the GAMMA modpack (746 MO2 entries) down to ~10–12 owned modules. `ZONE_architecture.md` is the design source of truth — read the relevant section before architectural work; the phase table is §11. The project sits between Phase 0 (surveys + repo skeleton, done) and Phase 1 (cull & measure).
+Z.O.N.E (Zone Optimised Native Engine) — a planned fork of S.T.A.L.K.E.R. Anomaly / xray-monolith that distills the GAMMA modpack (746 MO2 entries) down to ~10–12 owned modules. `ZONE_architecture.md` is the design source of truth — read the relevant section before architectural work; the phase table is §11. Phase 1 (cull & measure) closed 2026-06-10 — see `measurements/RESULTS.md`; the project is in Phase 2 (core script triad + linter).
 
-**There are no build, test, or lint commands yet.** `gamedata/` and `tools/` are empty skeletons; the `engine/` submodule and Rust tools arrive in Phase 2. Don't invent cargo/cmake invocations before they exist.
+## Commands
+
+- **Lint scripts**: `tools\script_linter\target\release\script_linter.exe gamedata\scripts` (build it with `cargo build --release --manifest-path tools\script_linter\Cargo.toml`; std-only, no crate deps by design). Run it after touching anything under `gamedata/scripts/`. Exit 0 clean, 1 violations.
+- `engine/` is a git submodule → `http://192.168.0.12:30008/JCM/xray-update.git` (branch `dev`, the local working copy lives at `\\ARDOUGNE\...\xray-monolith`). `git submodule update --init` after clone. There is no wired engine build command from this repo yet — the deployed exes are built from the ARDOUGNE working copy.
+- No game/test harness exists yet beyond the measurement protocol in `TEST_SCENARIO.md`.
 
 ## External reference dirs (read-only)
 
