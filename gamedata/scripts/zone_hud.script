@@ -1,0 +1,68 @@
+-- zone_hud.script — owned HUD module (ZONE_architecture.md §4.6, §11 Phase 7)
+-- Manifest module id: "zone_hud", deps: zone_survival (§5.2)
+--
+-- First piece of the Phase 7 UI rewrite: a ZONE-owned on-screen status line
+-- rendering the zone_survival shadow model live (replacing log-digest-only
+-- observability). Layout lives in the owned ui\zone_hud.xml — no GAMMA XML
+-- is touched or overridden. Grows into the full §4.6 hud as the rewrite
+-- proceeds.
+
+zone_hud = zone_hud or {}
+
+local cfg = {}
+local wnd = nil
+local text_wnd = nil
+local accum = 0
+
+class "UIZoneHud" (CUIScriptWnd)
+
+function UIZoneHud:__init() super()
+    local xml = CScriptXmlInit()
+    xml:ParseFile("zone_hud.xml")
+    xml:InitWindow("zone_hud", 0, self)
+    self.status_line = xml:InitTextWnd("zone_hud:status_line", self)
+end
+
+local function ensure_window()
+    if wnd then return true end
+    local hud = get_hud()
+    if not hud then return false end
+    wnd = UIZoneHud()
+    text_wnd = wnd.status_line
+    hud:AddDialogToRender(wnd)
+    return true
+end
+
+local function status_text()
+    local c = zone_survival.actor_conditions()
+    local worst_limb, worst_frac = nil, 1
+    for limb, hp in pairs(zone_survival_medical.limbs) do
+        local frac = hp / zone_survival_medical.limb_max(limb)
+        if frac < worst_frac then worst_limb, worst_frac = limb, frac end
+    end
+    local limb_part = worst_limb and string.format("  %s %d%%", worst_limb, worst_frac * 100) or ""
+    return string.format("ZONE  sat %.2f  thirst %d  sleep %d  rad %.2f  wet %.2f%s",
+        c and c:GetSatiety() or 0,
+        zone_survival_needs.thirst,
+        zone_survival_needs.sleep,
+        zone_survival_radiation.exposure,
+        zone_survival_environment.wetness,
+        limb_part)
+end
+
+function zone_hud.on_update(binder, delta_ms)
+    if not cfg.enabled then return end
+    if not db.actor then return end
+    accum = accum + (delta_ms or 0) / 1000
+    if accum < cfg.update_period then return end
+    accum = 0
+    if not ensure_window() then return end
+    text_wnd:SetText(status_text())
+end
+
+function zone_hud.init()
+    cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
+    cfg.update_period = zone_config.get_float("ui", "hud", "update_period", 0.5)
+    zone_events.subscribe("actor_update", "zone_hud", zone_hud.on_update, 200)
+    zone_utils.log("zone_hud ready (%s)", cfg.enabled and "enabled" or "disabled")
+end
