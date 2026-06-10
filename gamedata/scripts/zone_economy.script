@@ -15,6 +15,7 @@ zone_economy = zone_economy or {}
 
 local SUBMODULE_NAMES = {
     "zone_economy_registry",
+    "zone_economy_crafting",
     "zone_economy_loot",
     "zone_economy_trader",
     "zone_economy_stash",

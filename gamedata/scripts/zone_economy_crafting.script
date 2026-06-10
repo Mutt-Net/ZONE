@@ -1,0 +1,77 @@
+-- zone_economy_crafting.script — crafting core (sub-file of zone_economy, §4.3)
+--
+-- The unified replacement for GAMMA's craft execution (itms_manager
+-- ConsumeIngredients flow, SURVEY_15 §15.7), running entirely over the
+-- zone_economy_registry recipe table. Pure functions + one gated mutator:
+-- can_craft() is always available (it only reads inventory); craft() refuses
+-- to run outside active mode so shadow operation can never duplicate items
+-- alongside GAMMA's own crafting.
+
+zone_economy_crafting = zone_economy_crafting or {}
+
+function zone_economy_crafting.init()
+end
+
+-- Count of a section in the actor's inventory (ruck + belt + slots).
+function zone_economy_crafting.count_in_inventory(sec)
+    local n = 0
+    db.actor:iterate_inventory(function(owner, item)
+        if item and item:section() == sec then n = n + 1 end
+    end, db.actor)
+    return n
+end
+
+-- Returns recipe, missing — recipe is the first craftable variant for the
+-- result (or the last checked one), missing is nil when craftable or a list
+-- of { sec, need, have } shortfalls.
+function zone_economy_crafting.can_craft(result_section)
+    local variants = zone_economy_registry.recipes_for(result_section)
+    if not variants then return nil, nil end
+    local last_recipe, last_missing
+    for _, recipe in ipairs(variants) do
+        local missing = {}
+        for _, ing in ipairs(recipe.ingredients) do
+            local have = zone_economy_crafting.count_in_inventory(ing.sec)
+            if have < ing.qty then
+                missing[#missing + 1] = { sec = ing.sec, need = ing.qty, have = have }
+            end
+        end
+        if #missing == 0 then return recipe, nil end
+        last_recipe, last_missing = recipe, missing
+    end
+    return last_recipe, last_missing
+end
+
+-- Active-mode only: consume ingredients, spawn the result. Shadow mode logs
+-- the would-be craft and refuses, so GAMMA's own crafting stays authoritative.
+function zone_economy_crafting.craft(result_section)
+    local recipe, missing = zone_economy_crafting.can_craft(result_section)
+    if not recipe then
+        zone_utils.log_error("zone_economy_crafting", "no recipe for '%s'", tostring(result_section))
+        return false
+    end
+    if missing then
+        zone_utils.log("craft '%s' blocked: missing %s of '%s'", result_section,
+            tostring(missing[1].need - missing[1].have), missing[1].sec)
+        return false
+    end
+    if not zone_economy.is_active() then
+        zone_utils.log("craft '%s' valid but inert (shadow mode)", result_section)
+        return false
+    end
+
+    for _, ing in ipairs(recipe.ingredients) do
+        local left = ing.qty
+        db.actor:iterate_inventory(function(owner, item)
+            if left > 0 and item and item:section() == ing.sec then
+                alife_release(item)
+                left = left - 1
+            end
+        end, db.actor)
+    end
+    for _ = 1, (recipe.count or 1) do
+        alife_create_item(result_section, db.actor)
+    end
+    zone_utils.log("crafted %s x '%s' (tier %s)", tostring(recipe.count or 1), result_section, tostring(recipe.tier))
+    return true
+end
