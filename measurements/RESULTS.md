@@ -178,6 +178,18 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ### Phase 4 work log (superseded by the close above)
 
+---
+
+## Phase 5 — zone_alife — CLOSED (2026-06-10)
+
+§11 deliverable — "A-Life config + zone_alife script" — shadow form built and verified (`22db5bd`; boot 23:20): façade + 4 sub-files per §4.4, **6/6 modules**, 21 scripts lint-clean.
+
+- **Relations matrix dumped live** (13×13 from `relation_registry`) — the seed for the single authoritative `faction_relations.ltx`. Notables captured: monolith/greh/zombied mutual 300s, ISG↔killer −4000 feud.
+- **ZCP `bind_anomaly_field` confirmed present** — consolidation source for `anomaly_fields.script` verified; kept distinct from the future `zone_anomalies`/DAO module per §4.4.
+- **Faction census** (sim_board walk, 5-min period) and online-stalker pressure tracking shipped; census tick unsampled (57 s session) — same timer mechanism as the verified survival digest, self-confirms next long session.
+- **Bonus verification:** the Phase 3 limb-hit hook got its first live samples this boot — bone 65535 (anomaly/rad) attribution ticking head/torso exactly per BHS semantics. Phase 3's last open edge is closed.
+- Ownership flip scoped to fork assembly as with Phases 3–4. Owed at assembly: population control rewrite (ZCP consolidation), spawn_config from census data, combat_ai sub-schemes, Pulse/field placement port.
+
 First cut shipped (`8c261f9`) and partially verified in-game (23:01 session): façade + 4 sub-files (registry/loot/trader/stash), shadow mode, 10 events bridged, 5/5 modules. **Registry parsed 424 recipes across 9 tiers** from GAMMA's craft.ltx (survey expected 6 tiers — GAMMA grew). **Money-flow tracking verified live** (−1404/+819 captured with session totals). Trade-event bridge (`actor_on_trade`, verified base sender, no overriding mod) did **not** fire for player-confirmed buy+sell at a trader. Engine path verified intact (`UIActorMenuTrade.cpp::TransferItems` → `CTrade::TransferItem` → `eTradeSellBuyItem` cb) — conclusion: GAMMA's UI scripts perform trades via script-side `transfer_item`/money calls, bypassing the engine trade path. Not chased further: **money-delta tracking already captures per-trade amount and timing**, which is what zone_economy pricing needs. The `actor_on_trade` bridge stays (correct for vanilla flows); item-level trade detail, if ever needed, hooks `ActorMenu_on_trade_started` + delta correlation instead.
 
 ---
