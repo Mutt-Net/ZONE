@@ -36,5 +36,7 @@ Deliberately callback-dense: an active emission drives the surge/weather pipelin
 ## Measurement Protocol
 
 - **3 runs per measurement point** (baseline, and after each cull step). Compare with `/frametime` — 1% / 0.1% lows and frametime stddev are the verdict; average FPS is not (§10.4).
+- **Warm-up rule**: after every game boot, do one *unrecorded* pass of the run first (cold shader/asset caches contaminate the first run — observed 2026-06-10: first run after boot read 40 avg FPS with 165 ms stddev vs ~17.5 FPS / ~27 ms on the two runs after it). Start the capture at the same beat every run: the moment player control is gained.
+- Captures are CapFrameX **JSON** files (default `CaptureFileMode: Json`) in `Documents\CapFrameX\Captures\` — `/frametime` reads them directly.
 - A-Life nondeterminism is reduced by the fixed save but not eliminated — if a run diverges wildly (dogs flee instead of engage, extra squad wanders in), discard and re-run rather than averaging in an incomparable capture.
 - On any crash: the tail of `appdata\logs\xray_<user>.log` carries the script stack — attribute before re-running (§10.4).
