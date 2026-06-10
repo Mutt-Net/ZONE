@@ -25,6 +25,8 @@ local ENGINE_EVENTS = {
     { engine = "actor_on_hit_callback",  zone = "actor_hit" },         -- (obj, amount, local_direction, who, bone_index)
     { engine = "actor_on_sleep",         zone = "actor_sleep" },       -- (hours)
     { engine = "actor_on_trade",         zone = "actor_trade" },       -- (item, sell_bye, money)
+    { engine = "actor_on_weapon_fired",  zone = "weapon_fired" },      -- (obj, wpn, ammo_elapsed, grenade_elapsed, ammo_type, grenade_type)
+    { engine = "actor_on_weapon_jammed", zone = "weapon_jammed" },     -- (wpn)
     { engine = "npc_on_death_callback",  zone = "npc_death" },
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },

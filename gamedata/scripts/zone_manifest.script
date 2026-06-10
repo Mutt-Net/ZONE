@@ -21,9 +21,10 @@ ZONE_MODULES = {
     { id = "zone_survival",   deps = { "zone_config", "zone_events" } },  -- needs, medical, radiation, environment, hud
     { id = "zone_economy",    deps = { "zone_config", "zone_events" } },  -- registry, crafting, loot, trader, stash
     { id = "zone_alife",      deps = { "zone_config", "zone_events" } },  -- simulation, combat, anomaly_fields, relations
+    { id = "zone_weapons",    deps = { "zone_config", "zone_events" } },  -- registry, degradation
 
-    -- Remaining domains arrive in Phase 6+ (zone_anomalies, zone_weapons,
-    -- zone_skills); UI (zone_hud, zone_inventory) and co-op (zone_net,
+    -- Remaining domains: zone_anomalies (DAO, pending §4.4 re-verification),
+    -- zone_skills; UI (zone_hud, zone_inventory) and co-op (zone_net,
     -- zone_net_sync) follow per §5.2.
 }
 
