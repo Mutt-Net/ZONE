@@ -17,7 +17,11 @@
 | Location | `C:\S.T.A.L.K.E.R Anomaly\appdata\savedgames\` |
 | Situation | Rostok, fresh game started on the step-4 profile (51 mods disabled) |
 
-Created *after* the step-4 cuts, so nothing in it references removed systems. Protect and back it up like its predecessor. The step-4 run path is pinned once the first measured band is taken at this save.
+Created *after* the step-4 cuts, so nothing in it references removed systems. Protect and back it up like its predecessor (backup: `Documents\ZONE_save_backup\`).
+
+**The run (pinned 2026-06-10):** load `test-rostok-hardsave` → F11 on control → walk the Bar, through to the Arena → F11. ~90 s. Reload the save fresh for every run; all other protocol rules (warm-up, 10s trim, 3 runs) unchanged.
+
+**Reference band (2026-06-10, 54 mods disabled, default brightness, rebuilt shader cache):** avg 35.0–37.8 · 1% low 13.9–15.1 · 0.1% low 9.1–10.9 · σ 12.0–13.4 ms. Captures: `measurements/rostok_reference/`. All future work (Phase 2 script changes, engine work) measures against this band.
 
 ## The Engine
 

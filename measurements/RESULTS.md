@@ -117,3 +117,26 @@ What was actually cut (11, all requiring the fresh-save tier): 7 enabled compani
 ### Deferred list resolution (2026-06-10, commit a4f2d07)
 
 Coupling analysis cleared three of the four: every config they ship falls back to a still-active provider when disabled — `LSZ AI Tweaks` and `Grizzy's Guns Inertia` revert to base Anomaly's db-archived `ai_tweaks\*.ltx` / `defines.ltx` (the base scheme scripts load these unconditionally, so the archives must carry them), and `63- Stash Overhaul BAS` reverts to `G.A.M.M.A. Rare Stashes Balance`'s copy of `grok_treasure_manager.ltx`. All three **cut** → **54 mods disabled**. `Veerserif's Hideout Furniture Craft and Trade` **kept by owner decision** (content, not redundancy). Deferred list now empty.
+
+---
+
+## Rostok reference band — PHASE 1 CLOSED (2026-06-10)
+
+Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run. 54 mods disabled, default brightness, rebuilt cache. Captures: `measurements/rostok_reference/`.
+
+| Run | Frames | Dur (s) | Avg FPS | 1% low | 0.1% low | σ (ms) |
+|---|---|---|---|---|---|---|
+| T154935 | 3438 | 93.5 | 36.8 | 15.1 | 9.4 | 13.4 |
+| T155141 | 3339 | 88.4 | 37.8 | 13.9 | 10.9 | 12.2 |
+| T155334 | 2771 | 79.3 | 35.0 | 14.3 | 9.1 | 12.0 |
+
+**Band: avg 35.0–37.8 · 1% low 13.9–15.1 · 0.1% low 9.1–10.9 · σ 12.0–13.4 ms** — the tightest, longest band of the series; this is the anchor for all Phase 2+ comparisons. Log sweep after the session: pre-existing error classes only (swm_legs etc.) — the deferred-trio cut (AI tweak reverts included) produced no new errors over ~90 s × 3 of Bar traffic.
+
+**Open minor issue:** "zoom flicker during conversations" (player report, this session) — dialog camera; unattributed, low severity, watch during Phase 2.
+
+### Phase 1 final state
+- **54 of 746 MO2 entries disabled** (3 shaders, 24 asset packs, 12+3 config addons, GAMMA Weathers, 11 gameplay-tier scripts), every §10.3 tier executed, deferred list empty.
+- True cumulative effect (Pripyat scenario, clean pipeline): **avg +110–120%, 1% lows 4–5×, frametime σ halved** vs baseline.
+- Scenario continuity: dembe (Pripyat) retired at step 4; `test-rostok-hardsave` + Bar→Arena run is the live instrument.
+- Process rules learned the hard way, all in TEST_SCENARIO.md: warm-up pass, 10 s trim, fresh load per run, UTF-8-safe modlist edits, restart MO2 after external edits, **clear `shaders_cache` after shader-mod changes**.
+- Engine leads for Phase 2: `r4_R_render.cpp:721` 3D-PDA crash (repro'd, workaround `g_3d_pda off`), Input CPUPROF 80–100 ms/frame anomaly, new-game menu selection bug, dialog zoom flicker.
