@@ -50,6 +50,12 @@ Disabled (§10.3 step 2): 24 pure asset overrides — 12 audio packs, 12 model/t
 
 ---
 
-## Next: Step 3 — config-only addons (§10.3 step 3 / §5.4)
+## Next: Step 3 — config-only addons (analyzed 2026-06-10, not yet toggled)
 
-The ~40 DLTX `.ltx`-override addons (ammo descriptions, balance tweaks). Cutting reverts values to base — risk is balance weirdness, not crashes. **Hard caveat from §10.3: number tweaks are safe; removing an item *section* a save references crashes on load — candidates must be checked for section definitions before toggling.**
+61 config-only mods found; excluded up front: GAMMA's own balance layer (the §5.4 consolidation *source*, not redundancy), patches of still-enabled mods, fixes, optimizations. The remaining 20 third-party tweak addons were section-scanned (`.ltx` new-section definitions vs base Anomaly).
+
+**Cut list (12, safe on live save):**
+`Frosty's NPC Weapons Reposition` (189 pure DLTX tweaks) · `Darkasleif's Text Edits` · `302- Minimalist companion UI` · `291- Configurable Balanced Mutants` · `No Weapon Jam Chance at Full Condition` · `164- Hunger Thirst Sleep UI` · `122- Zone Tales in Loading Screens` · `106- Remove (BAS) label` · `Ayra's Better Glowsticks Position` + `120- Glowsticks position` (duplicate pair; both only redefine base sections) · `50- Disable Burnt Fuzz` (redefines base zone sections; GAMMA's Burnt Fuzz Balance stays) · `Solarint's New Piano Songs` (inert sheet data)
+
+**Deferred (8, with reasons):**
+`153- More Dynamic Tasks` (169 new sections; active tasks in save reference them — §10.3 crash trap) · `334- Defended Lab X10` (alife mob logic likely persisted in save) · `395- Pripyat Department Store Open Doors` (object logic on the test level — don't perturb the instrument) · `63- Stash Overhaul BAS` + `LSZ AI Tweaks` (script-config coupling; crash risk if reading script lacks defaults) · `Blackgrowl's Extra Guns Replacers` (weapon section provenance unproven) · `Grizzy's Guns Inertia` (redefines base HUD include sections) · `Veerserif's Hideout Furniture Craft and Trade` (content choice, not redundancy)
