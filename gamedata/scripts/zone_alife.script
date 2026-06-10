@@ -1,0 +1,57 @@
+-- zone_alife.script — A-Life module (ZONE_architecture.md §4.4, §11 Phase 5)
+-- Manifest module id: "zone_alife", deps: zone_config, zone_events
+--
+-- Sub-files per §4.4: simulation (faction population/territory), combat
+-- (threat response observation), anomaly_fields (ZCP field placement + Pulse
+-- — distinct from the future zone_anomalies/DAO module, do not conflate),
+-- relations (single authoritative relations table seed).
+--
+-- SHADOW MODE: A-Life stays GAMMA's; this module runs a census over the live
+-- simulation — squad/faction population, online NPC pressure, the relations
+-- matrix — producing the baseline data zone_alife.ltx tuning is derived from.
+
+zone_alife = zone_alife or {}
+
+local SUBMODULE_NAMES = {
+    "zone_alife_simulation",
+    "zone_alife_combat",
+    "zone_alife_anomaly_fields",
+    "zone_alife_relations",
+}
+
+zone_alife._submodules = {}
+zone_alife._active = false
+
+function zone_alife.is_active()
+    return zone_alife._active
+end
+
+function zone_alife.on_update(binder, delta_ms)
+    local actor = db.actor
+    if not actor then return end
+    local dt = (delta_ms or 0) / 1000
+    for _, m in ipairs(zone_alife._submodules) do
+        if m.update then m.update(dt, actor) end
+    end
+end
+
+function zone_alife.init()
+    zone_alife._active = zone_config.get_bool("alife", "alife", "active", false)
+
+    for _, name in ipairs(SUBMODULE_NAMES) do
+        local m = _G[name]
+        if m and type(m.init) == "function" then
+            m.init()
+            zone_alife._submodules[#zone_alife._submodules + 1] = m
+        else
+            zone_utils.log_error("zone_alife", "sub-module '%s' missing or has no init()", name)
+        end
+    end
+
+    zone_events.subscribe("actor_update", "zone_alife", zone_alife.on_update, 70)
+    zone_events.subscribe("npc_death",    "zone_alife", function(victim, who) zone_alife_simulation.on_npc_death(victim, who) end, 70)
+
+    zone_utils.log("zone_alife ready (%s sub-modules, mode=%s)",
+        tostring(#zone_alife._submodules),
+        zone_alife._active and "ACTIVE" or "shadow")
+end
