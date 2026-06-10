@@ -1,0 +1,21 @@
+-- zone_economy_trader.script — trade observation (sub-file of zone_economy, §4.3)
+--
+-- §4.3 end state: stripped trader, consumables/ammo only, single economy
+-- config. Shadow mode logs every trade through the verified actor_on_trade
+-- callback (item, sell_bye, money) so real GAMMA price flows become the
+-- baseline data for zone_economy.ltx pricing.
+
+zone_economy_trader = zone_economy_trader or {}
+
+zone_economy_trader.session = { sold = 0, bought = 0 }
+
+function zone_economy_trader.init()
+end
+
+function zone_economy_trader.on_trade(item, sell_bye, money)
+    local sec = item and item:section() or "?"
+    local s = zone_economy_trader.session
+    if sell_bye then s.sold = s.sold + 1 else s.bought = s.bought + 1 end
+    zone_utils.log("economy trade %s '%s' money %s (session sold %s bought %s)",
+        sell_bye and "SELL" or "BUY", sec, tostring(money), tostring(s.sold), tostring(s.bought))
+end

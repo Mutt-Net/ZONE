@@ -1,0 +1,56 @@
+-- zone_economy_loot.script — loot & money flow observation (sub-file of zone_economy, §4.3)
+--
+-- Shadow counterpart of death_manager.create_release_item and its 5-mod
+-- patch chain (SURVEY_07): tracks NPC deaths, pickups and actor money flow so
+-- the economy can be characterised before ZONE owns it. The known despawner
+-- loot-loss bug (grok_dynamic_despawner bypasses death_manager, §7.6) is the
+-- first thing this data will quantify.
+
+zone_economy_loot = zone_economy_loot or {}
+
+local cfg = {}
+
+zone_economy_loot.session = {
+    npc_deaths = 0,
+    pickups = 0,
+    money_gained = 0,
+    money_spent = 0,
+}
+
+local last_money = nil
+local accum = 0
+
+function zone_economy_loot.init()
+    cfg.money_tick = zone_config.get_float("balance", "economy_loot", "money_tick_seconds", 1.0)
+end
+
+function zone_economy_loot.on_npc_death(victim, who)
+    zone_economy_loot.session.npc_deaths = zone_economy_loot.session.npc_deaths + 1
+end
+
+function zone_economy_loot.on_item_take(item)
+    zone_economy_loot.session.pickups = zone_economy_loot.session.pickups + 1
+end
+
+function zone_economy_loot.update(dt, actor)
+    accum = accum + dt
+    if accum < cfg.money_tick then return end
+    accum = 0
+
+    local money = actor:money()
+    if last_money == nil then
+        last_money = money
+        return
+    end
+    local delta = money - last_money
+    if delta ~= 0 then
+        last_money = money
+        local s = zone_economy_loot.session
+        if delta > 0 then s.money_gained = s.money_gained + delta else s.money_spent = s.money_spent - delta end
+        zone_utils.log("economy money %s%s -> %s (session +%s/-%s)",
+            delta > 0 and "+" or "", tostring(delta), tostring(money),
+            tostring(s.money_gained), tostring(s.money_spent))
+    end
+end
+
+-- Session counters are diagnostics, not state — deliberately not persisted.

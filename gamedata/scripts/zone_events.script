@@ -24,6 +24,7 @@ local ENGINE_EVENTS = {
     { engine = "actor_on_before_hit",    zone = "actor_before_hit" },  -- order-sensitive: can cancel the hit
     { engine = "actor_on_hit_callback",  zone = "actor_hit" },         -- (obj, amount, local_direction, who, bone_index)
     { engine = "actor_on_sleep",         zone = "actor_sleep" },       -- (hours)
+    { engine = "actor_on_trade",         zone = "actor_trade" },       -- (item, sell_bye, money)
     { engine = "npc_on_death_callback",  zone = "npc_death" },
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },
