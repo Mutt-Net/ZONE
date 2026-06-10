@@ -109,7 +109,7 @@ What was actually cut (11, all requiring the fresh-save tier): 7 enabled compani
 
 **Engine findings (Phase 2 leads, custom xray-monolith build 2026-06-08):**
 - **3D PDA crash:** opening the PDA with `g_3d_pda on` → unhandled native exception in `CRender::RenderToTarget` (`r4_R_render.cpp:721`). Workaround applied: `g_3d_pda off` (2D PDA). Not script-related; reproducible lead for the DX12 render-to-target path.
-- **CPUPROF Input anomaly:** the build's profiler reports the Input subsystem at 80–100 ms/frame (entire frame budget) — accounting bug or real input-path stall; check when `engine/` lands.
+- **CPUPROF Input anomaly — RESOLVED (2026-06-10): profiler semantics, not a stall.** `CStatTimer::FrameEnd` (xrCore/FTimer.cpp) is peak-hold with 1%/frame decay — one spike (PDA-open UI init runs inside the input dispatch) pins `result` and takes ~10 s to decay. Verified against the log: 100.66→79.19 ms over 1.08 s matches 0.99^25 exactly. The CPUPROF instrumentation (uncommitted WIP in the ARDOUGNE tree) reads these as steady per-frame costs; when next touched it should report raw per-frame `accum` instead of (or alongside) the peak-hold `result`. No engine change made — the peak-hold is stock X-Ray behaviour and the stats overlay depends on it.
 - Pre-existing "new game menu item selection" UI bug noted by player — predates the cull, engine/UI territory.
 
 **Cumulative: 51 mods disabled vs baseline.** **Outstanding:** 3-run reference band at `test-rostok-hardsave` to anchor future comparisons (new scenario — not comparable to the Pripyat bands).
