@@ -97,6 +97,19 @@ Profile: step-3 state + GAMMA Weathers off (40 disabled vs baseline). Runs at de
 
 ---
 
-## Next: Step 4 — gameplay systems (not started)
+## Step 4 — gameplay-system tier (2026-06-10, commit c89a7d9)
 
-Warfare, companions, MagsRedux, Combine-all-items per §10.3 step 4. **Fresh saves only — never `dembe - quicksave_1`** (script-persisted state). Requires its own scenario design before any toggling.
+**Finding first: the §3.2 monsters were never on.** Warfare, Fluid Relations, MagsRedux (all 3 variants), Combine-all-items, Trader Overhaul, and Companions Rework are disabled in GAMMA's stock profile — every band above already excludes them. ZONE's "cut Warfare" is a statement about what not to rebuild, not a Phase 1 action.
+
+What was actually cut (11, all requiring the fresh-save tier): 7 enabled companion/NPC **script** tweaks (G_FLAT's Individually Recruitable Companions, Custom Companions Squad Size, Increased Companions Distance, Companion anti-awol, Companions no headlamps in Stealth, Improved ranks, Tougher important NPCs) + 4 step-3 deferrals whose only blocker was save-referenced state (`153- More Dynamic Tasks`, `334- Defended Lab X10`, `395- Pripyat Open Doors`, `Blackgrowl's Extra Guns Replacers`).
+
+**Method:** fresh game started *after* the cuts → `test-rostok-hardsave` (now the pinned scenario save; dembe retired — it references cut task sections). Verdict for this tier is stability, not frametime.
+
+**Verdict: KEEP CUT — stability soak passed.** Free play in Rostok, PDA/tasks/combat exercised, FPS 20–60 observed, "minimal bugs" (player report). Log sweep: every error class present (swm_legs, xr_logic switch syntax, smart-terrain respawn sections) also occurs in pre-step-4 session logs — no new errors attributable to the cuts.
+
+**Engine findings (Phase 2 leads, custom xray-monolith build 2026-06-08):**
+- **3D PDA crash:** opening the PDA with `g_3d_pda on` → unhandled native exception in `CRender::RenderToTarget` (`r4_R_render.cpp:721`). Workaround applied: `g_3d_pda off` (2D PDA). Not script-related; reproducible lead for the DX12 render-to-target path.
+- **CPUPROF Input anomaly:** the build's profiler reports the Input subsystem at 80–100 ms/frame (entire frame budget) — accounting bug or real input-path stall; check when `engine/` lands.
+- Pre-existing "new game menu item selection" UI bug noted by player — predates the cull, engine/UI territory.
+
+**Cumulative: 51 mods disabled vs baseline. Still deferred (4):** `63- Stash Overhaul BAS` + `LSZ AI Tweaks` (config↔script coupling with enabled scripts), `Grizzy's Guns Inertia` (HUD include structure), `Veerserif's Hideout Furniture` (content decision — owner's call). **Outstanding:** 3-run reference band at `test-rostok-hardsave` to anchor future comparisons (new scenario — not comparable to the Pripyat bands).
