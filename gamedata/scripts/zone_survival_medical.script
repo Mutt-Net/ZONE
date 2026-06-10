@@ -36,6 +36,10 @@ function zone_survival_medical.init()
     reset_limbs()
 end
 
+function zone_survival_medical.limb_max(limb)
+    return LIMB_MAX[limb] or 100
+end
+
 function zone_survival_medical.get_bleeding()
     local c = zone_survival.actor_conditions()
     return c and c:BleedingSpeed() or 0
