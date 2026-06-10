@@ -51,13 +51,19 @@ function zone_survival_needs.on_item_use(item, sec)
     sec = sec or (item and item:section())
     if not sec then return end
     local thirsty = ini_sys:r_float_ex(sec, "eat_thirstiness") or 0
+    local sleepy = ini_sys:r_float_ex(sec, "eat_sleepiness") or 0
+    if thirsty == 0 and sleepy == 0 then return end
+    local old_thirst, old_sleep = zone_survival_needs.thirst, zone_survival_needs.sleep
     if thirsty ~= 0 then
         zone_survival_needs.thirst = clamp_need(zone_survival_needs.thirst + thirsty * cfg.thirst_item_mul)
     end
-    local sleepy = ini_sys:r_float_ex(sec, "eat_sleepiness") or 0
     if sleepy ~= 0 then
         zone_survival_needs.sleep = clamp_need(zone_survival_needs.sleep + sleepy * cfg.sleep_item_mul)
     end
+    -- Event-level observability: digests are 60 s apart and miss the moment.
+    zone_utils.log("survival item '%s': thirst %s->%s sleep %s->%s", sec,
+        string.format("%.0f", old_thirst), string.format("%.0f", zone_survival_needs.thirst),
+        string.format("%.0f", old_sleep), string.format("%.0f", zone_survival_needs.sleep))
 end
 
 function zone_survival_needs.on_sleep(hours)
