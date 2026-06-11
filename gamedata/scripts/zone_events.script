@@ -30,6 +30,7 @@ local ENGINE_EVENTS = {
     { engine = "npc_on_death_callback",  zone = "npc_death" },
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },
+    { engine = "on_key_release",         zone = "key_release" },        -- (dik) — sender verified: base ui_pda_radio_tab.script:717 registers it
 }
 
 -- subscribe(event, id, fn, priority) — lower priority runs earlier (default 100).

@@ -188,7 +188,9 @@ Multi-session arc (§4.6: hud/inventory/map/pda/main_menu as a single owned defi
 
 **Engine findings kept (for a future option C — true wrist/handheld readout):** the credible mechanism is the elite-detector world-space UI (`CUIArtefactDetectorElite`, `ArtefactDetectorUI.h` — live UI drawn on a raiseable device's screen via locator bone, no render target). Not the PDA RT path: a single `$user$ui` RT exists, copied only while the PDA window is shown (`Level.cpp:1173`). The blocker is assets — no raiseable watch model exists anywhere in GAMMA (its "watch" is a painted-on hand mesh + the Read Watch text message), so C costs a hand animation + screen mesh, not engine work.
 
-**Remaining in this phase:** inventory definition (now also the status surface — the priority UI), map, main menu, the MCM aggregator, and the structural fix for the taskboard synchronous-UI-work stutter family. PDA tab registry (`zone_ui.register_tab` per SURVEY_18) stays a fork-assembly item.
+**zone_inventory opened (awaiting player verification):** first owned inventory definition — `UIZoneInventory` over owned `ui\zone_inventory.xml`, 9/9 manifest modules. Three panels: STATUS (survival needs/limbs/weight/money — the status-surface duty lands here per the HUD decision), EQUIPMENT (13 slots), BAG (real item cells via `utils_ui.UICellContainer`, the engine-stable class SURVEY_18 keeps; read-only — drag/info/highlight disabled). Dev stage: parallel to GAMMA's inventory, toggled on `dev_key` (`DIK_HOME`, `[inventory]` in zone_ui.ltx), ESC closes; replaces `ui_inventory` at fork assembly. `on_key_release` became the 13th bridged event in `zone_events` (sender verified: base `ui_pda_radio_tab.script:717`).
+
+**Remaining in this phase:** grow zone_inventory to interactive (drag/drop, use, context menu, tooltips) toward replacing `ui_inventory`; map, main menu, the MCM aggregator, and the structural fix for the taskboard synchronous-UI-work stutter family. PDA tab registry (`zone_ui.register_tab` per SURVEY_18) stays a fork-assembly item.
 
 ---
 

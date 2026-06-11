@@ -1,0 +1,193 @@
+-- zone_inventory.script — owned inventory definition (ZONE_architecture.md §4.6, §11 Phase 7)
+-- Manifest module id: "zone_inventory", deps: zone_config, zone_events, zone_survival
+--
+-- The priority Phase 7 UI: per the settled HUD direction (2026-06-11, no
+-- bars/overlays) the inventory screen is also the status surface, so this
+-- window carries the survival status panel alongside equipment and the bag.
+--
+-- DEV STAGE: opened on a dev key ([inventory] in zone_ui.ltx), parallel to
+-- GAMMA's inventory — read-only, touches nothing. It grows interaction
+-- (drag/drop, use, context menus) until it can replace ui_inventory at fork
+-- assembly. The bag grid reuses utils_ui.UICellContainer (SURVEY_18 §18.9:
+-- the cell/container classes are stable and stay).
+
+zone_inventory = zone_inventory or {}
+
+local cfg = {}
+local GUI = nil
+
+local SLOT_NAMES = {
+    [1]  = "knife",
+    [2]  = "sidearm",
+    [3]  = "primary",
+    [4]  = "grenade",
+    [5]  = "binoculars",
+    [6]  = "bolt",
+    [7]  = "outfit",
+    [8]  = "pda",
+    [9]  = "detector",
+    [10] = "torch",
+    [11] = "artefact",
+    [12] = "helmet",
+    [13] = "backpack",
+}
+
+local function fmt(...)
+    return string.format(...)
+end
+
+local function status_text()
+    local c = zone_survival.actor_conditions()
+    local t = {}
+    t[#t + 1] = fmt("Satiety      %.2f", c and c:GetSatiety() or 0)
+    t[#t + 1] = fmt("Thirst       %s / 10000", tostring(math.floor(zone_survival_needs.thirst)))
+    t[#t + 1] = fmt("Sleep        %s / 10000", tostring(math.floor(zone_survival_needs.sleep)))
+    t[#t + 1] = fmt("Radiation    %.3f", zone_survival_radiation.exposure)
+    t[#t + 1] = fmt("Wetness      %.2f", zone_survival_environment.wetness)
+    t[#t + 1] = ""
+    t[#t + 1] = "Limbs"
+    for _, limb in ipairs(zone_utils.sorted_keys(zone_survival_medical.limbs)) do
+        local hp = zone_survival_medical.limbs[limb]
+        local max = zone_survival_medical.limb_max(limb)
+        t[#t + 1] = fmt("  %-10s %s / %s", limb, tostring(math.floor(hp)), tostring(max))
+    end
+    t[#t + 1] = ""
+    if db.actor then
+        t[#t + 1] = fmt("Weight       %.1f / %.1f kg",
+            db.actor:get_total_weight(), db.actor:get_actor_max_weight())
+        t[#t + 1] = fmt("Money        %s RU", tostring(db.actor:money()))
+    end
+    return table.concat(t, "\n")
+end
+
+local function equipment_text()
+    local t = {}
+    for slot = 1, 13 do
+        local item = db.actor and db.actor:item_in_slot(slot)
+        t[#t + 1] = fmt("%-10s %s", SLOT_NAMES[slot] or tostring(slot),
+            item and item:section() or "-")
+    end
+    return table.concat(t, "\n")
+end
+
+-- Bag = everything carried that is not sitting in an equipment slot.
+local function bag_items()
+    if not db.actor then return {} end
+    local equipped = {}
+    for slot = 1, 13 do
+        local item = db.actor:item_in_slot(slot)
+        if item then equipped[item:id()] = true end
+    end
+    local t = {}
+    db.actor:iterate_inventory(function(temp, item)
+        if item and not equipped[item:id()] then
+            t[#t + 1] = item
+        end
+    end, nil)
+    return t
+end
+
+class "UIZoneInventory" (CUIScriptWnd)
+
+function UIZoneInventory:__init() super()
+    self:SetWndRect(Frect():set(0, 0, 1024, 768))
+    self.xml = CScriptXmlInit()
+    self.xml:ParseFile("zone_inventory.xml")
+
+    self.background = self.xml:InitStatic("zone_inventory:background", self)
+    self.background:InitTexture("ui_inGame2_white_rect")
+    self.background:SetTextureColor(GetARGB(235, 12, 14, 12))
+
+    self.title = self.xml:InitTextWnd("zone_inventory:title", self)
+    self.hint  = self.xml:InitTextWnd("zone_inventory:hint", self)
+    self.captions = {
+        self.xml:InitTextWnd("zone_inventory:status_caption", self),
+        self.xml:InitTextWnd("zone_inventory:equip_caption", self),
+        self.xml:InitTextWnd("zone_inventory:bag_caption", self),
+    }
+    self.status_body = self.xml:InitTextWnd("zone_inventory:status_body", self)
+    self.equip_body  = self.xml:InitTextWnd("zone_inventory:equip_body", self)
+    self.footer      = self.xml:InitTextWnd("zone_inventory:footer", self)
+
+    self.title:SetText("Z.O.N.E  //  INVENTORY")
+    self.hint:SetText("read-only dev window - ESC closes")
+    self.captions[1]:SetText("STATUS")
+    self.captions[2]:SetText("EQUIPMENT")
+    self.captions[3]:SetText("BAG")
+    self.footer:SetText("owned definition, parallel to GAMMA's inventory - replaces it at fork assembly")
+
+    -- Read-only first pass: render cells, no drag/select/tooltips yet.
+    self.bag = utils_ui.UICellContainer("zone_bag", self, nil, "zone_inventory:bag", self)
+    self.bag.disable_drag = true
+    self.bag.disable_info = true
+    self.bag.disable_highlight = true
+
+    self._next_refresh = 0
+end
+
+function UIZoneInventory:Refresh()
+    self.status_body:SetText(status_text())
+    self.equip_body:SetText(equipment_text())
+    self.bag:Reinit(bag_items())
+end
+
+function UIZoneInventory:Update()
+    CUIScriptWnd.Update(self)
+    local now = time_global() / 1000
+    if now >= self._next_refresh then
+        self._next_refresh = now + cfg.refresh_period
+        self.status_body:SetText(status_text())
+        self.equip_body:SetText(equipment_text())
+    end
+end
+
+function UIZoneInventory:OnKeyboard(dik, keyboard_action)
+    local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+    if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED then
+        if dik == DIK_keys.DIK_ESCAPE or dik == cfg.dev_key then
+            zone_inventory.close()
+            return true
+        end
+    end
+    return res
+end
+
+function zone_inventory.is_open()
+    return GUI ~= nil and GUI:IsShown()
+end
+
+function zone_inventory.open()
+    if not db.actor then return end
+    if zone_inventory.is_open() then return end
+    GUI = GUI or UIZoneInventory()
+    GUI:Refresh()
+    GUI:ShowDialog(true)
+    Register_UI("UIZoneInventory", "zone_inventory")
+end
+
+function zone_inventory.close()
+    if not zone_inventory.is_open() then return end
+    GUI:HideDialog()
+    Unregister_UI("UIZoneInventory")
+end
+
+function zone_inventory.on_key_release(dik)
+    if not cfg.enabled then return end
+    if dik ~= cfg.dev_key then return end
+    if zone_inventory.is_open() then
+        zone_inventory.close()
+    else
+        zone_inventory.open()
+    end
+end
+
+function zone_inventory.init()
+    cfg.enabled        = zone_config.get_bool("ui", "inventory", "enabled", true)
+    cfg.refresh_period = zone_config.get_float("ui", "inventory", "refresh_period", 1.0)
+    local key_name     = zone_config.get_string("ui", "inventory", "dev_key", "DIK_HOME")
+    cfg.dev_key        = DIK_keys[key_name] or DIK_keys.DIK_HOME
+
+    zone_events.subscribe("key_release", "zone_inventory", zone_inventory.on_key_release, 100)
+    zone_utils.log("zone_inventory ready (%s, dev key %s)",
+        cfg.enabled and "enabled" or "disabled", key_name)
+end
