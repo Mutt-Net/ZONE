@@ -37,10 +37,14 @@ function zone_economy.on_update(binder, delta_ms)
     end
 end
 
+-- Hook lookup must be rawget: script namespace tables fall through to _G,
+-- where `load` is the Lua builtin — m.load on a hookless sub-module would
+-- resolve to it and abort the whole loop (seen live 2026-06-11).
 function zone_economy.on_save(m_data)
     local envelope = {}
     for _, m in ipairs(zone_economy._submodules) do
-        if m.save then m.save(envelope) end
+        local fn = rawget(m, "save")
+        if fn then fn(envelope) end
     end
     m_data.zone_economy = envelope
 end
@@ -48,7 +52,8 @@ end
 function zone_economy.on_load(m_data)
     local envelope = m_data.zone_economy or {}
     for _, m in ipairs(zone_economy._submodules) do
-        if m.load then m.load(envelope) end
+        local fn = rawget(m, "load")
+        if fn then fn(envelope) end
     end
 end
 

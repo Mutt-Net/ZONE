@@ -159,10 +159,12 @@ end
 function zone_inventory.open()
     if not db.actor then return end
     if zone_inventory.is_open() then return end
+    zone_utils.log("inventory window opening")
     GUI = GUI or UIZoneInventory()
     GUI:Refresh()
     GUI:ShowDialog(true)
     Register_UI("UIZoneInventory", "zone_inventory")
+    zone_utils.log("inventory window shown")
 end
 
 function zone_inventory.close()
@@ -184,8 +186,8 @@ end
 function zone_inventory.init()
     cfg.enabled        = zone_config.get_bool("ui", "inventory", "enabled", true)
     cfg.refresh_period = zone_config.get_float("ui", "inventory", "refresh_period", 1.0)
-    local key_name     = zone_config.get_string("ui", "inventory", "dev_key", "DIK_HOME")
-    cfg.dev_key        = DIK_keys[key_name] or DIK_keys.DIK_HOME
+    local key_name     = zone_config.get_string("ui", "inventory", "dev_key", "DIK_NUMPAD7")
+    cfg.dev_key        = DIK_keys[key_name] or DIK_keys.DIK_NUMPAD7
 
     zone_events.subscribe("key_release", "zone_inventory", zone_inventory.on_key_release, 100)
     zone_utils.log("zone_inventory ready (%s, dev key %s)",
