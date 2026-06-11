@@ -3,14 +3,9 @@
 ; configs\ui\zone_*.xml - the owned UI definition set (4.6).
 
 [hud]
-; ZONE status line (zone_hud module). Additive overlay - touches no GAMMA UI.
-enabled = true
+; ZONE dev status line (zone_hud module). Default OFF per the Phase 7 HUD
+; decision (2026-06-11): no persistent bars/stat overlays - status detail
+; lives on the inventory screen, ambient signals stay audio. Flip on for
+; shadow-model debugging.
+enabled = false
 update_period = 0.5
-
-[pda_tab]
-; Z.O.N.E status page in the 3D PDA (zone_hud_pda). Button injected into
-; pda.xml via DXML (modxml_zone_pda) - additive, no GAMMA XML overridden.
-enabled = true
-refresh_period = 1.0
-; the a-life census walks the whole sim_board - refreshed on its own period
-census_period = 10.0
