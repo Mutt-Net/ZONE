@@ -1,13 +1,13 @@
 -- zone_hud.script — owned HUD module (ZONE_architecture.md §4.6, §11 Phase 7)
--- Manifest module id: "zone_hud", deps: zone_survival, zone_economy,
--- zone_alife, zone_weapons (§5.2)
+-- Manifest module id: "zone_hud", deps: zone_survival (§5.2)
 --
--- Phase 7 design (decided 2026-06-11): minimal screen HUD, rich status lives
--- diegetically on the 3D PDA. Two pieces so far:
---   * this file — the on-screen status line (ui\zone_hud.xml), to be slimmed
---     toward alert-only as the PDA page takes over detail duty
---   * zone_hud_pda — the Z.O.N.E PDA tab (sub-file, loaded below), with
---     modxml_zone_pda.script as its DXML button shim
+-- Phase 7 design (settled 2026-06-11): NO persistent bars or stat overlays.
+-- Status detail belongs on the inventory screen (GAMMA's does this today;
+-- the owned zone_inventory definition will carry it); ambient signals stay
+-- audio (stomach grumble, dry mouth, yawn). A PDA status tab was built and
+-- withdrawn same day (1c1ed65) — the player prefers the inventory surface.
+-- This module keeps the dev status line (ui\zone_hud.xml), now default-OFF
+-- ([hud] enabled in zone_ui.ltx) — flip it on for shadow-model debugging.
 -- No GAMMA XML is touched or overridden.
 
 zone_hud = zone_hud or {}
@@ -67,6 +67,5 @@ function zone_hud.init()
     cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
     cfg.update_period = zone_config.get_float("ui", "hud", "update_period", 0.5)
     zone_events.subscribe("actor_update", "zone_hud", zone_hud.on_update, 200)
-    zone_hud_pda.init()
     zone_utils.log("zone_hud ready (%s)", cfg.enabled and "enabled" or "disabled")
 end

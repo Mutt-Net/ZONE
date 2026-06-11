@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="windows-1251"?>
-<string_table>
-    <!-- zone_strings.xml - owned ZONE string table (auto-loaded: the engine
-         globs every xml under text\<lang>\, string_table.cpp FS.file_list). -->
-    <string id="pda_btn_zone">
-        <text>Z.O.N.E</text>
-    </string>
-</string_table>
