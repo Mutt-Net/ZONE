@@ -1,0 +1,59 @@
+-- modxml_zone_pda.script — DXML shim: inject the Z.O.N.E tab button into pda.xml
+--
+-- DXML core only gathers scripts named modxml_*.script (dxml_core.script
+-- file mask), so this shim lives outside the zone_* namespace prefix; it is
+-- still owned ZONE code and follows §5 otherwise. It is the one place ZONE
+-- touches GAMMA's PDA layout — additively, via DXML, never by file override.
+--
+-- The engine builds PDA tab buttons from the <tab> control in pda.xml and
+-- routes any unknown button id to pda.set_active_subdialog (UIPdaWnd.cpp),
+-- which zone_hud_pda wraps to serve "eptZone". Geometry note: the tab row is
+-- 550 wide with the battery bar (x=703 abs) and clock (x=754 abs) to its
+-- right, so a 10th button cannot be appended at the old 68px stride without
+-- overlapping them — instead all buttons are restrided to 55px/66 wide
+-- (same ~1.2 width/stride overlap ratio GAMMA already uses).
+
+modxml_zone_pda = modxml_zone_pda or {}
+
+local STRIDE = 55
+local BTN_W = 66
+
+local ZONE_BUTTON = [[
+<button x="495" y="0" width="66" height="27" id="eptZone" frame_mode="0">
+    <text align="c" vert_align="c" x="0" y="0" font="letterica16">pda_btn_zone</text>
+    <texture>ui_inGame2_pda_button</texture>
+    <text_color>
+        <t r="180" g="210" b="180"/>
+        <d r="180" g="210" b="180"/>
+        <e r="150" g="180" b="150"/>
+        <h r="130" g="160" b="130"/>
+    </text_color>
+</button>
+]]
+
+function modxml_zone_pda.inject(xml_file_name, xml_obj)
+    if xml_file_name ~= [[ui\pda.xml]] and xml_file_name ~= [[ui\pda_16.xml]] then
+        return
+    end
+
+    local tab = xml_obj:query("w > tab")[1]
+    if not tab then return end
+
+    -- Idempotence guard: the callback can fire once per resolved name.
+    if xml_obj:query("tab > button[id=eptZone]")[1] then return end
+
+    local buttons = xml_obj:query("tab > button")
+    for i, btn in ipairs(buttons) do
+        xml_obj:setElementAttr(btn, {
+            x = tostring((i - 1) * STRIDE),
+            width = tostring(BTN_W),
+        })
+    end
+
+    xml_obj:setElementAttr(tab, { width = "565" })
+    xml_obj:insertFromXMLString(ZONE_BUTTON, tab, #tab.kids)
+end
+
+function on_xml_read()
+    RegisterScriptCallback("on_xml_read", modxml_zone_pda.inject)
+end

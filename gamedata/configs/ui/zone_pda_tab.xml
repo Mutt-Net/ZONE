@@ -1,0 +1,47 @@
+<w>
+    <!-- zone_pda_tab.xml - Z.O.N.E status page inside the 3D PDA (4.6, Phase 7).
+         Owned layout; rendered by zone_hud_pda.script as a PDA subdialog.
+         Content envelope follows the PDA work area convention: x 28..792,
+         y 41..714 inside the 1024x768 virtual screen (cf. pda_taskboard_16). -->
+    <zone_tab x="0" y="0" width="1024" height="768">
+
+        <header x="28" y="45" width="764" height="26">
+            <text font="graffiti22" r="180" g="210" b="180" align="l"/>
+        </header>
+
+        <!-- left column -->
+        <survival_caption x="28" y="86" width="370" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </survival_caption>
+        <survival_body x="28" y="110" width="370" height="280">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </survival_body>
+
+        <economy_caption x="28" y="400" width="370" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </economy_caption>
+        <economy_body x="28" y="424" width="370" height="160">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </economy_body>
+
+        <!-- right column -->
+        <alife_caption x="422" y="86" width="370" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </alife_caption>
+        <alife_body x="422" y="110" width="370" height="280">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </alife_body>
+
+        <weapons_caption x="422" y="400" width="370" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </weapons_caption>
+        <weapons_body x="422" y="424" width="370" height="160">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </weapons_body>
+
+        <footer x="28" y="690" width="764" height="20">
+            <text font="letterica16" r="110" g="110" b="110" align="l"/>
+        </footer>
+
+    </zone_tab>
+</w>
