@@ -25,9 +25,10 @@ ZONE_MODULES = {
 
     -- UI — depends on the domain modules it reads from (§5.2)
     { id = "zone_hud",        deps = { "zone_survival" } },
+    { id = "zone_inventory",  deps = { "zone_config", "zone_events", "zone_survival" } },  -- owned inventory + status surface
 
     -- Remaining: zone_anomalies (DAO, pending §4.4 re-verification),
-    -- zone_skills, zone_inventory; co-op (zone_net, zone_net_sync) per §5.2.
+    -- zone_skills; co-op (zone_net, zone_net_sync) per §5.2.
 }
 
 zone_manifest._initialised = {}

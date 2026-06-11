@@ -1,0 +1,42 @@
+<w>
+    <!-- zone_inventory.xml - first owned inventory definition (4.6, Phase 7).
+         Per the settled HUD direction this window is also the status surface:
+         left column status, middle equipment, right the bag cell grid
+         (utils_ui.UICellContainer renders into the bag element; its internal
+         templates come from the engine-stable utils.xml, kept per SURVEY_18). -->
+    <zone_inventory x="0" y="0" width="1024" height="768">
+
+        <background x="80" y="60" width="864" height="648" stretch="1"/>
+
+        <title x="104" y="74" width="500" height="28">
+            <text font="graffiti22" r="180" g="210" b="180" align="l"/>
+        </title>
+        <hint x="520" y="80" width="400" height="20">
+            <text font="letterica16" r="110" g="110" b="110" align="r"/>
+        </hint>
+
+        <status_caption x="104" y="116" width="240" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </status_caption>
+        <status_body x="104" y="140" width="240" height="520">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </status_body>
+
+        <equip_caption x="364" y="116" width="240" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </equip_caption>
+        <equip_body x="364" y="140" width="240" height="520">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </equip_body>
+
+        <bag_caption x="624" y="116" width="296" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </bag_caption>
+        <bag x="624" y="140" width="296" height="520"/>
+
+        <footer x="104" y="672" width="816" height="20">
+            <text font="letterica16" r="110" g="110" b="110" align="l"/>
+        </footer>
+
+    </zone_inventory>
+</w>

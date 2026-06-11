@@ -9,3 +9,11 @@
 ; shadow-model debugging.
 enabled = false
 update_period = 0.5
+
+[inventory]
+; Owned inventory definition (zone_inventory) - also the status surface per
+; the Phase 7 HUD decision. Dev stage: opened on dev_key, read-only,
+; parallel to GAMMA's inventory; replaces it at fork assembly.
+enabled = true
+dev_key = DIK_HOME
+refresh_period = 1.0
