@@ -15,6 +15,10 @@ xml:ParseFile("pda_taskboard.xml")
 local SINGLETON = nil
 function get_ui()
 	SINGLETON = SINGLETON or pda_taskboard_tab()
+	-- Populate on open. The original mod only filled the board via the
+	-- refresh button (it opened empty); with generation budget-sliced
+	-- this is cheap enough to just do every time the tab is selected.
+	reset_taskboard(SINGLETON)
 	return SINGLETON
 end
 -- Constructor.
