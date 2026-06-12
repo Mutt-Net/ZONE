@@ -9,6 +9,8 @@ ui_inventory_repair = ui_inventory_repair or {}
 
 local UIInventory = ui_inventory.UIInventory
 
+local snd_open         = sound_object([[interface\inv_open]])
+
 
 -- Repair/Upgrade mode
 function UIInventory:RMode_Init(npc)
