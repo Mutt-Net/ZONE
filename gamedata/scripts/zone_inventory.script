@@ -236,6 +236,13 @@ function zone_inventory.init()
     cfg.dev_key        = DIK_keys[key_name] or DIK_keys.DIK_NUMPAD7
 
     zone_events.subscribe("key_release", "zone_inventory", zone_inventory.on_key_release, 100)
+    -- Keep the bag live while open: external inventory changes (pickups,
+    -- drops outside this window) re-sync the cells immediately.
+    local function refresh_if_open()
+        if zone_inventory.is_open() then GUI:Refresh() end
+    end
+    zone_events.subscribe("item_take", "zone_inventory", refresh_if_open, 100)
+    zone_events.subscribe("item_drop", "zone_inventory", refresh_if_open, 100)
     zone_utils.log("zone_inventory ready (%s, dev key %s)",
         cfg.enabled and "enabled" or "disabled", key_name)
 end
