@@ -7,7 +7,10 @@
 //!             entry point `on_game_start`.
 //!   R2 (§5.3) only `zone_events.script` calls `RegisterScriptCallback`.
 //!             DXML exemption: `on_xml_read` registrations are allowed
-//!             anywhere (dxml dispatch is separate).
+//!             anywhere (dxml dispatch is separate). Adopted-legacy
+//!             exemption: files in ADOPTED keep their engine callback
+//!             registrations until normalised through zone_events
+//!             (adopt-and-trim track, Phase 7 re-scope 2026-06-11).
 //!   R3 (§5.2) every `zone_*` script (except `zone_manifest` itself) is
 //!             registered as a module id in `zone_manifest.script`'s
 //!             ZONE_MODULES table — unless it is a sub-file of a module
@@ -20,6 +23,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+
+/// Adopted legacy files (each carries a provenance header). R2 does not
+/// apply until their callbacks are normalised through zone_events.
+const ADOPTED: &[&str] = &["ui_inventory"];
 
 struct Violation {
     file: String,
@@ -139,6 +146,7 @@ fn check_file(path: &Path, manifest_ids: &[String], violations: &mut Vec<Violati
     let is_zone_script = stem.starts_with("zone_");
     let is_events = stem == "zone_events";
     let is_manifest = stem == "zone_manifest";
+    let is_adopted = ADOPTED.contains(&stem.as_str());
 
     let mut declares_namespace = false;
     let namespace_decl = format!("{stem} = {stem} or {{}}");
@@ -152,7 +160,7 @@ fn check_file(path: &Path, manifest_ids: &[String], violations: &mut Vec<Violati
         }
 
         // R2: engine callback registration only inside zone_events.script.
-        if line.contains("RegisterScriptCallback") && !is_events {
+        if line.contains("RegisterScriptCallback") && !is_events && !is_adopted {
             let dxml_exempt = line.contains("on_xml_read");
             if !dxml_exempt {
                 violations.push(Violation {
