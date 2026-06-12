@@ -110,19 +110,57 @@ function UIZoneInventory:__init() super()
     self.footer      = self.xml:InitTextWnd("zone_inventory:footer", self)
 
     self.title:SetText("Z.O.N.E  //  INVENTORY")
-    self.hint:SetText("read-only dev window - ESC closes")
+    self.hint:SetText("hover info - dbl-click use - right-click drop - ESC closes")
     self.captions[1]:SetText("STATUS")
     self.captions[2]:SetText("EQUIPMENT")
     self.captions[3]:SetText("BAG")
     self.footer:SetText("owned definition, parallel to GAMMA's inventory - replaces it at fork assembly")
 
-    -- Read-only first pass: render cells, no drag/select/tooltips yet.
+    -- Interaction ladder rung 2: tooltips/highlight + use (double-click)
+    -- and drop (right-click). Drag stays off until the window owns transfer.
     self.bag = utils_ui.UICellContainer("zone_bag", self, nil, "zone_inventory:bag", self)
     self.bag.disable_drag = true
-    self.bag.disable_info = true
-    self.bag.disable_highlight = true
+    self.item_info = utils_ui.UIInfoItem(self, 500)
 
     self._next_refresh = 0
+end
+
+local function cell_object(container, idx)
+    local ci = container.cell[idx]
+    return ci and ci.ID and level.object_by_id(ci.ID)
+end
+
+local CONSUMABLE_FIELDS = { "eat_satiety", "eat_thirstiness", "eat_sleepiness", "eat_health", "boosters" }
+
+local function is_consumable(sec)
+    for _, field in ipairs(CONSUMABLE_FIELDS) do
+        if ini_sys:r_string_ex(sec, field) then return true end
+    end
+    return false
+end
+
+-- Container callbacks (utils_ui.UICellContainer:Callback dispatches to owner methods)
+
+function UIZoneInventory:On_CC_Mouse1_DB(cc_id, idx)
+    local obj = cell_object(self.bag, idx)
+    if not obj then return false end
+    local sec = obj:section()
+    if not is_consumable(sec) then return false end
+    -- Same path as base ui_inventory Action_Use: the CInventory__eat hook
+    -- runs script-side use effects and can veto; only then the engine eat.
+    if CInventory__eat and CInventory__eat(obj) == false then return false end
+    db.actor:eat(obj)
+    zone_utils.log("inventory use: %s", sec)
+    self:Refresh()
+    return false
+end
+
+function UIZoneInventory:On_CC_Mouse2(cc_id, idx)
+    local obj = cell_object(self.bag, idx)
+    if not obj then return end
+    zone_utils.log("inventory drop: %s", obj:section())
+    db.actor:drop_item(obj)
+    self:Refresh()
 end
 
 function UIZoneInventory:Refresh()
@@ -133,6 +171,9 @@ end
 
 function UIZoneInventory:Update()
     CUIScriptWnd.Update(self)
+    -- Drives cell hover/highlight and feeds the hovered item into the
+    -- tooltip box (utils_ui.UICellContainer:Update clears it when idle).
+    self.bag:Update(self.item_info)
     local now = time_global() / 1000
     if now >= self._next_refresh then
         self._next_refresh = now + cfg.refresh_period
