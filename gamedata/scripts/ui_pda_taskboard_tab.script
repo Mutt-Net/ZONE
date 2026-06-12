@@ -79,22 +79,43 @@ end
 local prepared_tasks_data = {}
 local current_board_state = {}
 function reset_taskboard(pda_tab)
-	local prof_t0 = time_global()
 	clear_taskboard_ui(pda_tab)
 	local npc_list = get_nearby_npcs()
-	local prof_t1 = time_global()
-	trigger_generate_available_tasks(npc_list)
-	local prof_t2 = time_global()
-	prepared_tasks_data = get_prepared_task_data(npc_list)
-	local prof_t3 = time_global()
 
+	-- ZONE structural fix (measured 2026-06-11 at the Bar, 21 NPCs):
+	-- generating every nearby NPC's tasks in one frame froze the game
+	-- ~330ms (3-4 NPCs cost ~100ms each). Generation is now time-sliced,
+	-- one NPC per time-event tick; the board renders when the last one
+	-- completes.
+	RemoveTimeEvent("zone_taskboard_gen", "zone_taskboard_gen")
+	local idx = 0
+	local prof_t0 = time_global()
+	CreateTimeEvent("zone_taskboard_gen", "zone_taskboard_gen", 0, function()
+		idx = idx + 1
+		local npc = npc_list[idx]
+		if npc then
+			local prof_tn = time_global()
+			generate_for_npc(npc)
+			printf("[taskboard-prof]   gen %s = %sms", npc:section(), tostring(time_global()-prof_tn))
+			return false
+		end
+		prepared_tasks_data = get_prepared_task_data(npc_list)
+		printf("[taskboard-prof] sliced gen done: npcs=%s wall=%sms", tostring(#npc_list), tostring(time_global()-prof_t0))
+		render_board(pda_tab)
+		return true
+	end)
+end
+
+-- Render the board from prepared_tasks_data, no generation. Row-local
+-- operations (accept) re-enter here directly.
+function render_board(pda_tab)
+	clear_taskboard_ui(pda_tab)
 	local sorted_keys = get_sorted_keys(prepared_tasks_data)
 	-- Basically let XRay do its stuff with setting up logic
 	for _, task_effect in ipairs(sorted_keys) do
 		local task_data = prepared_tasks_data[task_effect][1]
 		if task_data then prepare_task( task_data ) end
 	end
-	printf("[taskboard-prof] npcs=%s | scan=%sms gen=%sms data=%sms prep=%sms | total=%sms", tostring(#npc_list), tostring(prof_t1-prof_t0), tostring(prof_t2-prof_t1), tostring(prof_t3-prof_t2), tostring(time_global()-prof_t3), tostring(time_global()-prof_t0))
 
 	-- Delay required for task details from actor message to be properly collected
 	CreateTimeEvent("taskboard_delay_render", "taskboard_delay_render", 0.05, function ()
@@ -177,14 +198,18 @@ end
 function accept_task(pda_tab, row_index)
 	local prof_a0 = time_global()
 	local entry_info = current_board_state[row_index]
-	local task_details = prepared_tasks_data[entry_info.task_effect][entry_info.current_index]
+	local cat = prepared_tasks_data[entry_info.task_effect]
+	local task_details = cat[entry_info.current_index]
 	currently_processed_npc_id = task_details.npc_id
 	task_manager.get_task_manager():give_task(task_details.task_id, task_details.npc_id)
 	currently_processed_npc_id = nil
-	local prof_a1 = time_global()
-	clear_cached_data()
-	reset_taskboard(pda_tab)
-	printf("[taskboard-prof] accept: give=%sms reset=%sms", tostring(prof_a1-prof_a0), tostring(time_global()-prof_a1))
+	-- ZONE structural fix: the accepted task just leaves its category —
+	-- everything else on the board is still valid. Re-render from cache
+	-- instead of clearing every cache and regenerating all nearby NPCs
+	-- (the measured ~330ms single-frame freeze).
+	table.remove(cat, entry_info.current_index)
+	render_board(pda_tab)
+	printf("[taskboard-prof] accept row-local: %sms", tostring(time_global()-prof_a0))
 end
 
 function next_task_in_category_callback_factory(pda_tab, row_index)
@@ -324,19 +349,23 @@ local actually_is_sim = {
 	"mil_smart_terrain_7_7_freedom_bodyguard2_stalker"	-- Lukash's bodyguards
 } 
 
-function trigger_generate_available_tasks(npc_list) 
-	for _,npc in pairs(npc_list) do 
-		-- Sim npcs are random roaming stalkers. Non sims are traders, mechanics, etc.
-		local is_sim = string.find(npc:section(), "sim_")
-		local prof_tn = time_global()
-		currently_processed_npc_id = npc:id()
-		if has_value(actually_is_sim, npc:section()) then
-			axr_task_manager.generate_available_tasks(npc, not is_sim)
-		else
-			axr_task_manager.generate_available_tasks(npc, is_sim)
-		end
-		currently_processed_npc_id = nil
-		printf("[taskboard-prof]   gen %s = %sms", npc:section(), tostring(time_global()-prof_tn))
+function generate_for_npc(npc)
+	-- Sim npcs are random roaming stalkers. Non sims are traders, mechanics, etc.
+	local is_sim = string.find(npc:section(), "sim_")
+	currently_processed_npc_id = npc:id()
+	if has_value(actually_is_sim, npc:section()) then
+		axr_task_manager.generate_available_tasks(npc, not is_sim)
+	else
+		axr_task_manager.generate_available_tasks(npc, is_sim)
+	end
+	currently_processed_npc_id = nil
+end
+
+-- Kept for API compatibility; the time-sliced reset path calls
+-- generate_for_npc directly, one NPC per tick.
+function trigger_generate_available_tasks(npc_list)
+	for _,npc in pairs(npc_list) do
+		generate_for_npc(npc)
 	end
 end
 
