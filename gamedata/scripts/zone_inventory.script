@@ -184,10 +184,15 @@ end
 
 function UIZoneInventory:OnKeyboard(dik, keyboard_action)
     local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
-    if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED then
-        if dik == DIK_keys.DIK_ESCAPE or dik == cfg.dev_key then
-            zone_inventory.close()
-            return true
+    if res == false then
+        -- Mouse buttons arrive as keyboard events; the cell container only
+        -- sees clicks if the owner forwards them (cf. ui_workshop:885).
+        self.bag:OnKeyboard(dik, keyboard_action)
+        if keyboard_action == ui_events.WINDOW_KEY_PRESSED then
+            if dik == DIK_keys.DIK_ESCAPE or dik == cfg.dev_key then
+                zone_inventory.close()
+                return true
+            end
         end
     end
     return res
