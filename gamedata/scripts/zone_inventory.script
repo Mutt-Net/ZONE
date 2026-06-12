@@ -170,17 +170,24 @@ end
 
 -- Container callbacks (utils_ui.UICellContainer:Callback dispatches to owner methods)
 
+-- Double-click: consumables are used (base Action_Use path: the
+-- CInventory__eat hook runs script-side effects and can veto, then the
+-- engine eat); loaded weapons are unloaded (base Action_Unload:1260).
 function UIZoneInventory:On_CC_Mouse1_DB(cc_id, idx)
     local obj = cell_object(container_by_id(self, cc_id), idx)
     if not obj then return false end
     local sec = obj:section()
-    if not is_consumable(sec) then return false end
-    -- Same path as base ui_inventory Action_Use: the CInventory__eat hook
-    -- runs script-side use effects and can veto; only then the engine eat.
-    if CInventory__eat and CInventory__eat(obj) == false then return false end
-    db.actor:eat(obj)
-    zone_utils.log("inventory use: %s", sec)
-    self:MarkDirty()
+    if is_consumable(sec) then
+        if CInventory__eat and CInventory__eat(obj) == false then return false end
+        db.actor:eat(obj)
+        zone_utils.log("inventory use: %s", sec)
+        self:MarkDirty()
+    elseif IsWeapon(obj) and not IsItem("fake_ammo_wpn", sec)
+        and obj:get_ammo_in_magazine() > 0 then
+        obj:force_unload_magazine(true)
+        zone_utils.log("inventory unload: %s", sec)
+        self:MarkDirty()
+    end
     return false
 end
 
