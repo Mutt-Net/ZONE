@@ -155,7 +155,7 @@ function UIZoneInventory:On_CC_Mouse1_DB(cc_id, idx)
     if CInventory__eat and CInventory__eat(obj) == false then return false end
     db.actor:eat(obj)
     zone_utils.log("inventory use: %s", sec)
-    self:Refresh()
+    self:MarkDirty()
     return false
 end
 
@@ -164,7 +164,7 @@ function UIZoneInventory:On_CC_Mouse2(cc_id, idx)
     if not obj then return end
     zone_utils.log("inventory drop: %s", obj:section())
     db.actor:drop_item(obj)
-    self:Refresh()
+    self:MarkDirty()
 end
 
 -- Drag-and-drop: bag -> equipment equips into the section's own slot
@@ -194,7 +194,7 @@ function UIZoneInventory:On_CC_DragDrop(cc_id, idx_from)
         db.actor:move_to_ruck(obj)
         zone_utils.log("inventory unequip: %s", obj:section())
     end
-    self:Refresh()
+    self:MarkDirty()
 end
 
 function UIZoneInventory:Refresh()
@@ -203,8 +203,19 @@ function UIZoneInventory:Refresh()
     self.equ:Reinit(equipped_items())
 end
 
+-- Cell Reinit is the expensive operation; one equip/unequip fires several
+-- inventory events (move_to_slot/move_to_ruck each raise take/drop), so
+-- callers mark dirty and Update collapses them into one rebuild per frame.
+function UIZoneInventory:MarkDirty()
+    self._dirty = true
+end
+
 function UIZoneInventory:Update()
     CUIScriptWnd.Update(self)
+    if self._dirty then
+        self._dirty = false
+        self:Refresh()
+    end
     -- Drives cell hover/highlight/drag and feeds the hovered item into the
     -- tooltip box; the cursor is only ever over one container, so both can
     -- share the info box safely.
@@ -275,7 +286,7 @@ function zone_inventory.init()
     -- Keep the bag live while open: external inventory changes (pickups,
     -- drops outside this window) re-sync the cells immediately.
     local function refresh_if_open()
-        if zone_inventory.is_open() then GUI:Refresh() end
+        if zone_inventory.is_open() then GUI:MarkDirty() end
     end
     zone_events.subscribe("item_take", "zone_inventory", refresh_if_open, 100)
     zone_events.subscribe("item_drop", "zone_inventory", refresh_if_open, 100)
