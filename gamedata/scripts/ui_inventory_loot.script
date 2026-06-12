@@ -9,6 +9,8 @@ ui_inventory_loot = ui_inventory_loot or {}
 
 local UIInventory = ui_inventory.UIInventory
 
+local snd_open         = sound_object([[interface\inv_open]])
+
 
 -- Loot mode
 function UIInventory:LMode_Init(obj)

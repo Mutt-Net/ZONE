@@ -9,6 +9,12 @@ ui_inventory_trade = ui_inventory_trade or {}
 
 local UIInventory = ui_inventory.UIInventory
 
+local snd_open         = sound_object([[interface\inv_open]])
+local snd_trade        = sound_object([[interface\inv_trade]])
+
+local in_actor_inv = utils_item.in_actor_inv
+local in_npc_inv = utils_item.in_npc_inv
+
 
 
 
