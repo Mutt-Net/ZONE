@@ -92,30 +92,31 @@ function reset_taskboard(pda_tab)
 	-- one NPC per time-event tick; the board renders when the last one
 	-- completes.
 	RemoveTimeEvent("zone_taskboard_gen", "zone_taskboard_gen")
-	local idx = 0
 	local prof_t0 = time_global()
+	local prof_ticks = 0
+	-- v3: generation runs in a coroutine that yields whenever the 6ms
+	-- per-tick budget is spent — even mid-NPC, between task-config
+	-- entries (profile_timer advances within a frame; time_global does
+	-- not). No NPC can claim a whole frame any more.
+	local pt
+	local function budget_spent() return pt:time() > 6000 end
+	local co = generation_coroutine(npc_list, budget_spent)
 	CreateTimeEvent("zone_taskboard_gen", "zone_taskboard_gen", 0, function()
-		-- Budget-batched: each tick processes as many NPCs as fit in ~6ms
-		-- of real work (profile_timer advances within a frame; time_global
-		-- does not). Warm NPCs (~2ms) finish in a tick or two; only the
-		-- genuinely cold heavy ones claim a frame of their own.
-		local pt = profile_timer()
+		pt = profile_timer()
 		pt:start()
-		while true do
-			idx = idx + 1
-			local npc = npc_list[idx]
-			if not npc then
-				prepared_tasks_data = get_prepared_task_data(npc_list)
-				printf("[taskboard-prof] sliced gen done: npcs=%s wall=%sms", tostring(#npc_list), tostring(time_global()-prof_t0))
-				render_board(pda_tab)
-				return true
-			end
-			generate_for_npc(npc)
-			if pt:time() > 6000 then
-				printf("[taskboard-prof]   tick budget spent at npc %s/%s (%s, %sus)", tostring(idx), tostring(#npc_list), npc:section(), tostring(pt:time()))
-				return false
-			end
+		prof_ticks = prof_ticks + 1
+		local ok, err = coroutine.resume(co)
+		if not ok then
+			printf("![taskboard-prof] generation coroutine failed: %s", tostring(err))
+			return true
 		end
+		if coroutine.status(co) == "dead" then
+			prepared_tasks_data = get_prepared_task_data(npc_list)
+			printf("[taskboard-prof] sliced gen done: npcs=%s ticks=%s wall=%sms", tostring(#npc_list), tostring(prof_ticks), tostring(time_global()-prof_t0))
+			render_board(pda_tab)
+			return true
+		end
+		return false
 	end)
 end
 
@@ -374,12 +375,98 @@ function generate_for_npc(npc)
 	currently_processed_npc_id = nil
 end
 
--- Kept for API compatibility; the time-sliced reset path calls
--- generate_for_npc directly, one NPC per tick.
+-- Kept for API compatibility; the time-sliced reset path uses the
+-- coroutine generator below instead.
 function trigger_generate_available_tasks(npc_list)
 	for _,npc in pairs(npc_list) do
 		generate_for_npc(npc)
 	end
+end
+
+-- v3 sliced generator: faithful replica of axr_task_manager.
+-- generate_available_tasks (base Anomaly, verified unpatched in GAMMA)
+-- as a coroutine that yields on budget between task-config entries.
+-- The per-NPC atom was a full CFG_CACHE scan with condlist evaluation
+-- (~100ms cold on heavy NPCs); the atom is now one task section.
+-- NB: defined after the actually_is_sim local so it captures it as an
+-- upvalue (defined earlier it would silently read a nil global).
+function generation_coroutine(npc_list, budget_spent)
+	return coroutine.create(function()
+		for _, npc in ipairs(npc_list) do
+			local raw_sim = string.find(npc:section(), "sim_")
+			local is_sim
+			if has_value(actually_is_sim, npc:section()) then is_sim = not raw_sim else is_sim = raw_sim end
+
+			local id = npc:id()
+			local available_tasks = axr_task_manager.available_tasks
+			if not (available_tasks[id]) then available_tasks[id] = {} else empty_table(available_tasks[id]) end
+
+			local tm = task_manager.get_task_manager()
+			local task_info = tm.task_info
+			local st = db.storage[id]
+			local proceed = st ~= nil
+
+			-- Randomly not offer any quests at all for sim npcs
+			if (proceed and is_sim and st.dyn_quest_rand == nil) then
+				if ((math.random(1,100)/100) < 0.3) then
+					st.dyn_quest_rand = "nil"
+					proceed = false
+				end
+			end
+
+			if proceed then
+				local sec
+				if (st and st.ini and st.section_logic) then
+					sec = st.ini:r_string_ex(st.section_logic,"task_section")
+					if (sec) then sec = sec .. "_task_" end
+				end
+				if not (sec) then
+					sec = is_sim and "simulation_task_" or npc:section() ~= "m_trader" and npc:section().."_task_" or npc:name().."_task_"
+				end
+
+				local t
+				local size_t = 0
+				local done = false
+				currently_processed_npc_id = id
+				for task_id in pairs(axr_task_manager.CFG_CACHE) do
+					if done then break end
+					if starts_with(task_id, sec) then
+						if (task_info[task_id] == nil and xr_conditions.has_completed_task_prerequisites(nil,nil,{task_id})) then
+							if (is_sim) then
+								local p = parse_list(task_manager.task_ini,task_id,"sim_communities",true)
+								if (p[character_community(npc)] == true) then
+									if not (t) then t = {} end
+									if (st.dyn_quest_rand == task_id) then
+										size_t = size_t + 1
+										available_tasks[id][size_t] = task_id
+										done = true
+									elseif (st.dyn_quest_rand == nil) then
+										t[#t+1] = task_id
+									end
+								end
+							else
+								size_t = size_t + 1
+								available_tasks[id][size_t] = task_id
+							end
+						end
+					end
+					if budget_spent() then
+						currently_processed_npc_id = nil
+						coroutine.yield()
+						currently_processed_npc_id = id
+					end
+				end
+				currently_processed_npc_id = nil
+
+				-- randomize available tasks from sim npcs and only offer 1 job
+				if (not done) and t and #t > 0 then
+					st.dyn_quest_rand = t[math.random(#t)]
+					size_t = size_t + 1
+					available_tasks[id][size_t] = st.dyn_quest_rand
+				end
+			end
+		end
+	end)
 end
 
 -- Tasks that should not be picked by the taskboard (e. g. ones that are not accessible without it)
