@@ -1,0 +1,221 @@
+-- ui_inventory_loot.script — loot mode of the adopted inventory (split 2026-06-11)
+--
+-- ADOPTED legacy code, moved verbatim from ui_inventory.script (adopt-
+-- and-trim step 2: mode split). Methods attach to the shared UIInventory
+-- class; the core force-loads this file at its end. Provenance and trim
+-- plan: ui_inventory.script header.
+
+ui_inventory_loot = ui_inventory_loot or {}
+
+local UIInventory = ui_inventory.UIInventory
+
+
+-- Loot mode
+function UIInventory:LMode_Init(obj)
+	self:Print(nil, "LMode_Init | obj: %s", obj and obj:name())
+
+	self.mode = "loot"
+	
+	-- Show/Hide needed elements
+	self:Reset(obj)
+
+	-- We need this because box can spawn items after opening, so they don't update those instantly
+	if self.npc_is_box and (not self.box_init_update.state) then
+		self.box_init_update.tg = time_global()
+		self.box_init_update.state = true
+		self:LMode_ResetInventories(true)
+		return
+	end
+	self.box_init_update.state = false
+
+	-- Update inventories
+	self:LMode_ResetInventories()
+	
+	-- Update info
+	self:UpdateInfo(true)
+	
+	-- Known info (Special case for corpses)
+	self:LMode_TransferInfo(obj)
+	
+	-- Sound effect
+	self:PlaySND(snd_open)
+end
+
+function UIInventory:LMode_ResetInventories(reset_only)
+	if reset_only then
+		self.CC["actor_bag"]:Reset()
+		self.CC["npc_bag"]:Reset()
+		return
+	end
+
+	local npc = self:GetPartner()
+	local is_box = npc and IsInvbox(npc)
+
+	self:Picker_Toggle()
+	self.CC["actor_bag"]:Reinit( self:ParseInventory(db.actor) )
+	
+	if self.npc_is_companion then
+		self.CC["npc_bag"]:Reinit( self:ParseInventory_Companion(npc) )
+	else
+		local all = (not is_box) and (npc and (not npc:alive()))
+		self.CC["npc_bag"]:Reinit( self:ParseInventory(npc, all) )
+	end
+end
+
+function UIInventory:LMode_ResetNPCInventory()
+	local npc = self:GetPartner()
+	local is_box = npc and IsInvbox(npc)
+
+	self:Picker_Toggle()
+
+	if self.npc_is_companion then
+		self.CC["npc_bag"]:Reinit( self:ParseInventory_Companion(npc) )
+	else
+		local all = (not is_box) and (npc and (not npc:alive()))
+		self.CC["npc_bag"]:Reinit( self:ParseInventory(npc, all) )
+	end
+end
+
+function UIInventory:LMode_RefreshInventories()
+	-- Actor
+	local added, removed = {}, {}
+	local cc_a = self.CC["actor_bag"]
+	local list_a = cc_a.indx_id
+	local inv_a = self:ParseInventory(db.actor, nil, true)
+	
+	for id,obj in pairs(inv_a) do
+		if (not list_a[id]) then
+			cc_a:AddItem(obj, obj:section())
+			added[id] = true
+		end
+	end
+	for id,idx in pairs(list_a) do
+		if (not inv_a[id]) then
+			cc_a:RemoveItem_byID(id)
+			removed[id] = true
+		end
+	end
+	
+	-- NPC
+	local npc = self:GetPartner()
+	local is_box = npc and IsInvbox(npc)
+	local all = (not is_box) and (npc and (not npc:alive()))
+	
+	local cc_b = self.CC["npc_bag"]
+	local list_b = cc_b.indx_id
+	local inv_b = self.npc_is_companion and self:ParseInventory_Companion(npc, true) or self:ParseInventory(npc, all, true)
+	for id,obj in pairs(inv_b) do
+		if (not list_b[id]) then
+			cc_b:AddItem(obj, obj:section())
+			if is_box and removed[id] then
+				SendScriptCallback("actor_on_item_put_in_box", npc, obj)
+			end
+		end
+	end
+	for id,idx in pairs(list_b) do
+		if (not inv_b[id]) then
+			cc_b:RemoveItem_byID(id)
+			if is_box and added[id] then
+				SendScriptCallback("actor_on_item_take_from_box", npc, level.object_by_id(id))
+			end
+		end
+	end
+end
+
+function UIInventory:LMode_PutAll()
+	self:Print(nil, "LMode_PutAll")
+	
+	local npc = self:GetPartner()
+	if (not npc) then
+		return
+	end
+	
+	local cc = self.CC["actor_bag"]
+	if (not cc) then
+		return
+	end
+	
+	-- We need to make sure that the other NPC has enough carry weight
+	if IsStalker(npc) and npc:alive() then
+		local tot_weight = 0
+		for id,idx in pairs(cc.indx_id) do
+			local ci = cc:GetCell_ID(id)
+			if ci then
+				-- Transfer item
+				local obj = level.object_by_id(id)
+				if self:Cond_Move(obj, "actor_bag") then
+					tot_weight = tot_weight + obj:weight()
+				end
+			end
+		end
+		
+		if utils_item.is_overweight(npc, nil, tot_weight) then
+			return
+		end
+	end
+	
+	-- Move all possible items
+	for id,idx in pairs(cc.indx_id) do
+		local ci = cc:GetCell_ID(id)
+		if ci then
+			local obj = level.object_by_id(id)
+			if self:Cond_Move(obj, "actor_bag") then
+				self:Action_Move(obj, "actor_bag")
+			end
+		end
+	end
+	
+	-- Update info
+	self.update_info = true
+end
+
+function UIInventory:LMode_TakeAll()
+	self:Print(nil, "LMode_TakeAll")
+	
+	local npc = self:GetPartner()
+	if (not npc) then
+		return
+	end
+	
+	local cc = self.CC["npc_bag"]
+	if (not cc) then
+		return
+	end
+	
+	for id,idx in pairs(cc.indx_id) do
+		local ci = cc:GetCell_ID(id)
+		if ci then
+			-- Transfer item
+			local obj = level.object_by_id(id)
+			if self:Cond_Move(obj, "npc_bag") then
+				self:Action_Move(obj, "npc_bag")
+			end
+		end
+	end
+	
+	-- Update info
+	self.update_info = true
+end
+
+function UIInventory:LMode_TransferInfo(npc)
+	-- Only for dead stalkers
+	if not (npc and IsStalker(npc) and (not npc:alive())) then
+		return
+	end
+	
+	local custom_data = ini_sys:r_string_ex(npc:section(),"custom_data")
+	local char_ini = custom_data and ini_file(custom_data)
+	local known_info = char_ini and char_ini:r_string_ex("logic","known_info")
+	if known_info and char_ini:section_exist(known_info) then
+		local n = char_ini:line_count(known_info)
+		for i=0,n-1 do
+			local result, id, value = char_ini:r_line(known_info,i,"","")
+			
+			-- Transfer info portion from corpse to actor
+			if id and npc:has_info(id) then
+				npc:disable_info_portion(id)
+				give_info(id)
+			end
+		end
+	end
+end

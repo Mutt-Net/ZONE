@@ -1,0 +1,276 @@
+-- ui_inventory_trade.script — trade mode of the adopted inventory (split 2026-06-11)
+--
+-- ADOPTED legacy code, moved verbatim from ui_inventory.script (adopt-
+-- and-trim step 2: mode split). Methods attach to the shared UIInventory
+-- class; the core force-loads this file at its end. Provenance and trim
+-- plan: ui_inventory.script header.
+
+ui_inventory_trade = ui_inventory_trade or {}
+
+local UIInventory = ui_inventory.UIInventory
+
+
+
+
+-- Trade mode
+function UIInventory:TMode_Init(npc)
+	self:Print(nil, "TMode_Init | npc: %s", npc and npc:name())
+	
+	self.mode = "trade"
+	
+	-- Show/Hide needed elements
+	self:Reset(npc)
+
+	-- Update inventories
+	self:TMode_InitProfile(npc)
+	self:TMode_ResetInventories()
+	
+	-- Update info
+	self:UpdateInfo(true)
+
+	-- Sound effect
+	self:PlaySND(snd_open)
+end
+
+function UIInventory:TMode_ResetInventories(only_bags)
+	local npc = self:GetPartner()
+	
+	self:Picker_Toggle()
+	if (not only_bags) then
+		self.CC["actor_trade"]:Reinit()
+		self.CC["npc_trade"]:Reinit()
+	end
+	self.CC["actor_trade_bag"]:Reinit( self:ParseInventory(db.actor) )
+	self.CC["npc_trade_bag"]:Reinit( self:ParseInventory(npc) )
+end
+
+function UIInventory:TMode_RefreshInventories()
+	
+	-- Actor
+	local cc_a = self.CC["actor_trade_bag"]
+	local cc_at = self.CC["actor_trade"]
+	local list_a = cc_a.indx_id
+	local list_at = cc_at.indx_id
+	local inv_a = self:ParseInventory(db.actor, nil, true)
+	for id,obj in pairs(inv_a) do
+		if (not list_a[id]) and (not list_at[id]) then
+			cc_a:AddItem(obj, obj:section())
+		end
+	end
+	for id,idx in pairs(list_a) do
+		if (not inv_a[id]) then
+			cc_a:RemoveItem_byID(id)
+		end
+	end
+	for id,idx in pairs(list_at) do
+		if (not inv_a[id]) then
+			local obj = level.object_by_id(id)
+			if obj and (not in_actor_inv(obj)) then -- Important because trade bag is proccessed differently
+				cc_at:RemoveItem_byID(id)
+			end
+		end
+	end
+	
+	-- NPC
+	local npc = self:GetPartner()
+
+	local cc_b = self.CC["npc_trade_bag"]
+	local cc_bt = self.CC["npc_trade"]
+	local list_b = cc_b.indx_id
+	local list_bt = cc_bt.indx_id
+	local inv_b = self:ParseInventory(npc, nil, true)
+	for id,obj in pairs(inv_b) do
+		if (not list_b[id]) and (not list_bt[id]) then
+			cc_b:AddItem(obj, obj:section())
+		end
+	end
+	for id,idx in pairs(list_b) do
+		if (not inv_b[id]) then
+			cc_b:RemoveItem_byID(id)
+		end
+	end
+	--
+	for id,idx in pairs(list_bt) do
+		if (not inv_b[id]) then
+			local obj = level.object_by_id(id)
+			if obj and (not in_npc_inv(npc, obj)) then -- Important because trade bag is proccessed differently
+				cc_bt:RemoveItem_byID(id)
+			end
+		end
+	end
+	--
+end
+
+function UIInventory:TMode_InitProfile(npc)
+	self:Print(nil, "TMode_InitProfile | npc: %s", npc and npc:name())
+
+	local id = npc:id()
+	
+	-- Actor
+	local actor_trade_profile = {
+		mode          = 1,
+		cfg           = trade_manager.get_trade_profile(id, "cfg_ltx"),
+		list          = trade_manager.get_trade_profile(id, "current_buy_condition"), -- list of all items that npc can buy
+		cond_factor   = trade_manager.get_trade_profile(id, "current_buy_item_condition_factor"), -- no buy below this condition
+		cond_exponent = trade_manager.get_trade_profile(id, "current_buy_item_exponent"), -- multiplier for condition
+		discount      = trade_manager.get_buy_discount(id), -- cost factor for items in player side
+	}
+	
+	local actor_trade_bags = {"actor_trade","actor_trade_bag","actor_equ","actor_belt"}
+	for i,bag in ipairs(actor_trade_bags) do
+		self.CC[bag].trade_profile = dup_table(actor_trade_profile)
+	end
+	
+	-- NPC
+	local npc_trade_profile = {
+		mode            = 2,
+		cfg             = trade_manager.get_trade_profile(id, "cfg_ltx"),
+		list            = trade_manager.get_trade_profile(id, "current_sell_condition"), -- list of all items that npc can sell
+--		cond_factor     = 1,
+		cond_exponent   = trade_manager.get_trade_profile(id, "current_sell_item_exponent"), -- multiplier for condition
+		discount        = trade_manager.get_sell_discount(id), -- cost factor for items in npc side
+	}
+	
+	local npc_trade_bags = {"npc_trade","npc_trade_bag"}
+	for i,bag in ipairs(npc_trade_bags) do
+		self.CC[bag].trade_profile = dup_table(npc_trade_profile)
+	end
+
+	--[[
+		['current_sell_item_exponent'] = 0.75,
+		['cfg_ltx'] = 'items\trade\trade_mercenary.ltx',
+		['current_buy_item_condition_factor'] = 0.6,
+		['resupply_time'] = {
+			['M'] = 10,
+			['s'] = 58,
+			['ms'] = 674,
+			['Y'] = 2018,
+			['h'] = 9,
+			['m'] = 40,
+			['D'] = 25
+		},
+		['current_sell_condition'] = 'trade_generic_sell',
+		['current_buy_condition'] = 'trade_generic_buy',
+		['checked'] = true,
+		['current_buy_item_exponent'] = 2.25,
+		['current_buy_supplies'] = 'supplies_1'
+		
+	--]]
+	
+end
+
+function UIInventory:TMode_UpdatePrice(ele_txt, ele_btn, bag)
+	self:Print(nil, "TMode_UpdatePrice | bag: %s", bag)
+	
+	local tot_cost = 0
+	local cc = self.CC[bag]
+	if (not cc) then
+		return
+	end
+	
+	for idx,ci in pairs(cc.cell) do
+		tot_cost = tot_cost + cc:GetCellCost(ci)
+	end
+	tot_cost = math.floor(tot_cost)
+
+	ele_txt:SetText(tot_cost .. " RU")
+	ele_btn:Enable( tot_cost > 0 )
+end
+
+function UIInventory:TMode_Sell()
+	self:Print(nil, "TMode_Sell")
+	
+	local npc = self:GetPartner()
+	if (not npc) then
+		return
+	end
+	
+	local cc = self.CC["actor_trade"]
+	if (not cc) then
+		return
+	end
+	
+	if not npc:alive() then
+		return
+	end
+	
+	-- Calculate full price
+	local tot_cost = 0
+	for idx,ci in pairs(cc.cell) do
+		tot_cost = tot_cost + cc:GetCellCost(ci)
+	end
+	tot_cost = math.floor(tot_cost)
+	
+	-- Don't processed if NPC doesn't have enough money
+	if npc:money() < tot_cost then
+		self.message_box:InitMessageBox("message_box_ok")
+		self.message_box:SetText( game.translate_string("not_enough_money_partner") )
+		self.message_box:ShowDialog(true)
+		return
+	end
+	
+	-- Transfer items
+	for id,idx in pairs(cc.indx_id) do
+		local ci = cc:GetCell_ID(id)
+		if ci then
+			self:On_Item_Exchange(db.actor, npc, level.object_by_id(id))
+		end
+	end
+	
+	-- Transfer money
+	db.actor:give_money(tot_cost)
+	npc:give_money(-tot_cost)
+
+	-- Sound effect
+	self:PlaySND(snd_trade)
+	
+	-- Update UI
+	self.update_info = true
+end
+
+function UIInventory:TMode_Buy()
+	self:Print(nil, "TMode_Buy")
+	
+	local npc = self:GetPartner()
+	if (not npc) then
+		return
+	end
+	
+	local cc = self.CC["npc_trade"]
+	if (not cc) then
+		return
+	end
+	
+	-- Calculate full price
+	local tot_cost = 0
+	for idx,ci in pairs(cc.cell) do
+		tot_cost = tot_cost + cc:GetCellCost(ci)
+	end
+	tot_cost = math.floor(tot_cost)
+	
+	-- Don't processed if player doesn't have enough money
+	if db.actor:money() < tot_cost then
+		self.message_box:InitMessageBox("message_box_ok")
+		self.message_box:SetText( game.translate_string("not_enough_money_actor") )
+		self.message_box:ShowDialog(true)
+		return
+	end
+	
+	-- Transfer items
+	for id,idx in pairs(cc.indx_id) do
+		local ci = cc:GetCell_ID(id)
+		if ci then
+			self:On_Item_Exchange(npc, db.actor, level.object_by_id(id))
+		end
+	end
+	
+	-- Transfer money
+	npc:give_money(tot_cost)
+	db.actor:give_money(-tot_cost)
+
+	-- Sound effect
+	self:PlaySND(snd_trade)
+	
+	-- Update UI
+	self.update_info = true
+end
