@@ -91,18 +91,27 @@ function reset_taskboard(pda_tab)
 	local idx = 0
 	local prof_t0 = time_global()
 	CreateTimeEvent("zone_taskboard_gen", "zone_taskboard_gen", 0, function()
-		idx = idx + 1
-		local npc = npc_list[idx]
-		if npc then
-			local prof_tn = time_global()
+		-- Budget-batched: each tick processes as many NPCs as fit in ~6ms
+		-- of real work (profile_timer advances within a frame; time_global
+		-- does not). Warm NPCs (~2ms) finish in a tick or two; only the
+		-- genuinely cold heavy ones claim a frame of their own.
+		local pt = profile_timer()
+		pt:start()
+		while true do
+			idx = idx + 1
+			local npc = npc_list[idx]
+			if not npc then
+				prepared_tasks_data = get_prepared_task_data(npc_list)
+				printf("[taskboard-prof] sliced gen done: npcs=%s wall=%sms", tostring(#npc_list), tostring(time_global()-prof_t0))
+				render_board(pda_tab)
+				return true
+			end
 			generate_for_npc(npc)
-			printf("[taskboard-prof]   gen %s = %sms", npc:section(), tostring(time_global()-prof_tn))
-			return false
+			if pt:time() > 6000 then
+				printf("[taskboard-prof]   tick budget spent at npc %s/%s (%s, %sus)", tostring(idx), tostring(#npc_list), npc:section(), tostring(pt:time()))
+				return false
+			end
 		end
-		prepared_tasks_data = get_prepared_task_data(npc_list)
-		printf("[taskboard-prof] sliced gen done: npcs=%s wall=%sms", tostring(#npc_list), tostring(time_global()-prof_t0))
-		render_board(pda_tab)
-		return true
 	end)
 end
 
