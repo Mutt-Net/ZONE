@@ -102,14 +102,12 @@ end
 local function on_key_press(key)
 	if (key == DIK_keys.DIK_LSHIFT) or (key == DIK_keys.DIK_RSHIFT) then
 		is_shift_pressed = true
-		--printf( "shift pressed" )
 	end
 end
 
 local function on_key_release(key)
 	if (key == DIK_keys.DIK_LSHIFT) or (key == DIK_keys.DIK_RSHIFT) then
 		is_shift_pressed = false
-		--printf( "shift released" )
 	end
 end
 
@@ -372,8 +370,6 @@ function UIInventory:InitControls()
 	self.CC["actor_bag"].stack_all              = enable_item_picker and true or false
 	self.CC["actor_trade"].stack_all            = enable_item_picker and true or false
 	self.CC["actor_trade_bag"].stack_all        = enable_item_picker and true or false
---	self.CC["actor_bag"].sort_method       = "kind"
---	self.CC["actor_trade_bag"].sort_method = "kind"
 
 	-- Community Player
 	self.player_community_icon    = xml:InitStatic("player:community_icon", self.player_dialog)
@@ -406,8 +402,6 @@ function UIInventory:InitControls()
 	self.CC["npc_bag"].stack_all              = enable_item_picker and true or false
 	self.CC["npc_trade"].stack_all            = enable_item_picker and true or false
 	self.CC["npc_trade_bag"].stack_all        = enable_item_picker and true or false
---	self.CC["npc_bag"].sort_method       = "kind"
---	self.CC["npc_trade_bag"].sort_method = "kind"
 	
 	-- Upgrade/Repair
 	self.npc_up_dialog	          = xml:InitStatic("upgrade", self)
@@ -458,7 +452,6 @@ function UIInventory:InitControls()
 	self.CC["actor_quick"].showcase = true
 	self.quick_txt = {}
 	for i=1,4 do
-		--self.CC["actor_quick"]:AddItemManual(nil, "bread", i)
 		self.CC["actor_quick"]:AddItemManual(nil, nil, i)
 		self.quick_txt[i] = xml:InitStatic("equipment:cont_quick:cell_" .. i .. ":txt", self.CC["actor_quick"].cell[i].cell)
 	end
@@ -524,8 +517,6 @@ function UIInventory:InitControls()
 	self.CC["picker"].disable_callback["On_CC_Add"] = true -- needed to prevent update loop
 	self.CC["picker"].disable_callback["On_CC_Remove"] = true
 	self.CC["picker"].scroll:SetWndPos(vector2():set( 10 , 0 ))
---	self.CC["picker"].scroll:SetWndSize(vector2():set( self.CC["picker"].scroll:GetWidth() - 7.5 , self.CC["picker"].scroll:GetHeight() ))
---	self.CC["picker"]:SetGridSpecs()
 	self.CC["picker"]:Show(false)
 	
 	-- Message box
@@ -576,7 +567,6 @@ function UIInventory:Reset(obj)
 
 	self.haruka_trader_supply_level:Show(mT and display_supply_level)
 
-	--printdbg("# UIInventory:Reset")
 	local to_show = obj and self:IsInvOwner(obj)
 	local mode = self.mode
 	local mI = mode == "inventory"
@@ -1224,7 +1214,6 @@ function UIInventory:Action_UnEquip(obj, bag)
 
 	db.actor:move_to_ruck(obj)
 	
-	--self:UpdateInfo(true)
 	self:PlaySND(snd_item_to_ruck)
 	itms_manager.play_item_sound(obj)
 	self:On_Item_Update()
@@ -1236,7 +1225,6 @@ function UIInventory:Action_Equip(obj, bag)
 	-- Belt
 	if IsArtefact(obj) then
 		db.actor:move_to_belt(obj)
-		--self:PlaySND(snd_item_to_belt)
 		itms_manager.play_item_sound(obj)
 		
 	-- Slots
@@ -1269,7 +1257,6 @@ function UIInventory:Action_Equip(obj, bag)
 			db.actor:move_to_slot(obj, slot_new)
 		end
 		
-		--self:PlaySND(snd_item_to_slot)
 		itms_manager.play_item_sound(obj)
 	end
 	
@@ -1351,7 +1338,6 @@ function UIInventory:Action_Unload(obj, bag)
 	
 	self:On_Item_Update()
 	if self.mode == "loot" and bag == "npc_bag" then
-		--self:LMode_ResetNPCInventory()
 	end
 end
 
@@ -1431,7 +1417,6 @@ function UIInventory:ShowFaction(v, view)
 	if not self:ArrayHasValue(arr, texture) then texture = "neutral" end
 	texture = "ui_inGame2_" .. texture
 	
-	--printdbg("# UIInventory:ShowFaction | %s", texture)
 	if(view == "player") then
 		self.player_community_overlay:InitTexture(texture) 
 	elseif (view == "npc") then
@@ -1479,7 +1464,6 @@ end
 
 function UIInventory:ShowRank(v, view)
 	local texture = "ui_rank_0"
-	--printdbg("# UIInventory:ShowRank | Rank Number %s", v)
 	if v < 4000 		then 	texture = "ui_rank_0"	-- novice
 	elseif v < 6000		then 	texture = "ui_rank_1"	-- trainee
 	elseif v < 10000 	then 	texture = "ui_rank_2"	-- experienced
@@ -1490,7 +1474,6 @@ function UIInventory:ShowRank(v, view)
 	elseif v >= 50000 	then 	texture = "ui_rank_7"	-- legend
 	end
 	
-	--printdbg("# UIInventory:ShowRank | Rank Texture %s", texture)
 
 	if(view == "player") then
 		self.player_rank_icon:InitTexture(texture) 
@@ -1505,7 +1488,6 @@ end
 
 function supply_level(npc, as_number)
     local profile = trade_manager.get_trade_profile(npc:id(), "cfg_ltx")
-    --printf("Profile is %s", profile)
     local config = trade_manager.get_trade_cfg(profile)    
     if not config then return end
 	local str = config:r_string_ex("trader", "buy_supplies")
@@ -1541,7 +1523,6 @@ function UIInventory:UpdateCharacter()
 	self.player_icon:InitTexture( actor:character_icon() )
 	self.player_money:SetText( actor:money() )
 	self:ShowRank(actor:character_rank(), "player")
-	-- self.player_rank:SetText(actor:character_rank())
 	
 	-- NPC
 	local npc = self:GetPartner()
@@ -1563,7 +1544,6 @@ function UIInventory:UpdateCharacter()
 			self.npc_community:SetText( game.translate_string(npc:character_community()) )
 			self.npc_icon:InitTexture( npc:character_icon() )
 			self.npc_money:SetText( npc_money )
-			-- self.npc_rank:SetText(npc:character_rank())
 			self:ShowRank(npc:character_rank(), "npc")
 		end
 	end
@@ -1721,7 +1701,6 @@ function UIInventory:UpdateQuick()
 		if quick_item and ini_sys:section_exist(quick_item) then
 			if (cc.cell[i].sec ~= quick_item) then
 				cc:AddItemManual(nil, quick_item, i)
-				--itms_manager.play_item_sound(quick_item)
 			end
 			cc.cell[i]:Colorize( db.actor:object(quick_item) and "def" or "hide" )
 		end
@@ -1729,7 +1708,6 @@ function UIInventory:UpdateQuick()
 end
 
 function UIInventory:UpdateStats()
-	--self:Print(nil, "UpdateStats")
 	local actor = db.actor
 	
 -- Outfit
@@ -1813,8 +1791,6 @@ function UIInventory:UpdateStats()
 		self.stat_arty["shock"]      = self.stat_arty["shock"]      + ( cond * SYS_GetParam(2, immunities_sec, "shock_immunity", 0) )
 		self.stat_arty["fire"]       = self.stat_arty["fire"]       + ( cond * SYS_GetParam(2, immunities_sec, "burn_immunity", 0) )
 		self.stat_arty["psi"]        = self.stat_arty["psi"]        + ( cond * SYS_GetParam(2, immunities_sec, "telepatic_immunity", 0) )
---		self.stat_arty["wound"]      = self.stat_arty["wound"]      + ( cond * SYS_GetParam(2, immunities_sec, "wound_immunity", 0) )
---		self.stat_arty["fire_wound"] = self.stat_arty["fire_wound"] + ( cond * SYS_GetParam(2, immunities_sec, "fire_wound_immunity", 0) )
 	end)
 	
 -- Boosters
@@ -1826,7 +1802,6 @@ function UIInventory:UpdateStats()
 
 	actor:cast_Actor():conditions():BoosterForEach( function(booster_type, booster_time, booster_value)
 		local boost_id = self.boost_id[booster_type]
-		--printf("!Booster: %s - %s - %s - %s", self.boost_id_inv[booster_type], booster_type, booster_time, booster_value)
 		if boost_id then
 			self.stat_boost[boost_id] = booster_value
 		end
@@ -1947,7 +1922,6 @@ function UIInventory:UpdateStats()
 	-- Satiety Bar
 	local satiety = actor:cast_Actor():conditions():GetSatiety()
 	satiety = (satiety - 0.1)		-- 5.7
---	self.stat["power"].bar:SetProgressPos( clamp( satiety , 0, 0.2) )
 	self.stat["power"].text:SetText(strformat("%s%s", math.floor(clamp( satiety , 0, 1) * 1.123  * 100), perc))
 
 	-- Thirst Bar
@@ -1955,7 +1929,6 @@ function UIInventory:UpdateStats()
 	local thirst_red_icon = actor_status_thirst.get_thirst_blur_4()
 	thirst = thirst_red_icon - thirst
 	thirst = (thirst / thirst_red_icon)
---	self.stat["thirst"].bar:SetProgressPos( clamp( thirst, 0, 0.185))
 	self.stat["thirst"].text:SetText(strformat("%s%s", math.floor(clamp( thirst, 0, 1) * 100), perc))
 
 	-- Sleep bar
@@ -1963,7 +1936,6 @@ function UIInventory:UpdateStats()
 	local sleep_red_icon = actor_status_sleep.get_sleep_blur_4()
 	sleep = sleep_red_icon - sleep
 	sleep = (sleep / sleep_red_icon)
---	self.stat["sleep"].bar:SetProgressPos( clamp( sleep, 0, 0.185))
 	self.stat["sleep"].text:SetText(strformat("%s%s", math.floor(clamp( sleep, 0, 1) * 100), perc))
 
 
@@ -2060,7 +2032,6 @@ function UIInventory:On_Sort(ii, ignore)
 		for id,_ in pairs(actor_trade_ids) do
 			local obj = level.object_by_id(id)
 			if obj then
-				--cc_a1:AddItem(obj)
 				cc_a2:RemoveItem(obj)
 			end
 		end
@@ -2068,7 +2039,6 @@ function UIInventory:On_Sort(ii, ignore)
 		for id,_ in pairs(npc_trade_ids) do
 			local obj = level.object_by_id(id)
 			if obj then
-				--cc_b1:AddItem(obj)
 				cc_b2:RemoveItem(obj)
 			end
 		end
@@ -2558,7 +2528,6 @@ function UIInventory:On_CC_DragDrop(bag_from, idx_from)
 
 					db.actor:move_to_slot(obj_from, idx_to)
 					
-					--self:PlaySND(snd_item_to_slot)
 					itms_manager.play_item_sound(obj_from)
 					break
 				end
@@ -2620,7 +2589,6 @@ function UIInventory:On_CC_DragDrop(bag_from, idx_from)
 end
 
 function UIInventory:On_CC_Hover(bag, idx)
---	self:Print(nil, "Callback On_CC_Hover | bag: %s - idx: %s", bag, idx)
 
 	local prev_idx = self.hover.idx
 	local prev_bag = self.hover.bag
@@ -2749,8 +2717,6 @@ function UIInventory:On_CC_Mouse1_DB(bag, idx)
 
 	-- Fix for quick-slot double clicking crash the game
 	if (bag == "actor_quick") then 
-		--self.CC["actor_quick"]:AddItemManual(nil, nil, idx)
-		--exec_console_cmd("slot_"..(idx - 1).." (NULL)")
 		return
 	end
 	
@@ -3144,7 +3110,6 @@ function UIInventory:OnKeyboard(dik, keyboard_action)
 
 					if (dik == DIK_keys["DIK_" .. i]) or (dik == DIK_keys["DIK_NUMPAD" .. i]) or i==10 and ((dik == DIK_keys["DIK_0" ]) or (dik == DIK_keys["DIK_NUMPAD0"])) then
 --[[Bartoche70 for my addon Bart's New Sorting Tabs --> To add a quick access for the tenth tab, 0 or keypad 0
-					--if (dik == DIK_keys["DIK_" .. i]) or (dik == DIK_keys["DIK_NUMPAD" .. i]) then
 --]]						
 						self:On_Sort(i,true)
 						self:On_Sort(i)
@@ -3172,7 +3137,6 @@ function UIInventory:Close()
 end
 
 function UIInventory:Print(mark,fmt,...)
-	--printf( (mark or "/") .. " UIInventory | " .. fmt, ...)
 end
 
 
