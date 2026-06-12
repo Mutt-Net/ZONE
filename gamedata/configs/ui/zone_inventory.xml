@@ -25,9 +25,7 @@
         <equip_caption x="364" y="116" width="240" height="20">
             <text font="letterica18" r="150" g="150" b="150" align="l"/>
         </equip_caption>
-        <equip_body x="364" y="140" width="240" height="520">
-            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
-        </equip_body>
+        <equip x="364" y="140" width="240" height="520"/>
 
         <bag_caption x="624" y="116" width="296" height="20">
             <text font="letterica18" r="150" g="150" b="150" align="l"/>
