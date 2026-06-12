@@ -9,6 +9,7 @@ Z.O.N.E (Zone Optimised Native Engine) — a planned fork of S.T.A.L.K.E.R. Anom
 ## Commands
 
 - **Lint scripts**: `tools\script_linter\target\release\script_linter.exe gamedata\scripts` (build it with `cargo build --release --manifest-path tools\script_linter\Cargo.toml`; std-only, no crate deps by design). Run it after touching anything under `gamedata/scripts/`. Exit 0 clean, 1 violations.
+- **Check scripts**: `tools\script_check.ps1` — syntax (parse via `tools\luajit.exe`, built from the engine's LuaJIT) + global-read regression against `tools\globals_baseline.txt`. Run it together with the linter before every deploy; legitimate new globals are accepted with `-UpdateBaseline` in the same commit. Catches refactor-orphaned upvalues (the `snd_open` class of bug).
 - `engine/` is a git submodule → `http://192.168.0.12:30008/JCM/xray-update.git` (branch `dev`, the local working copy lives at `\\ARDOUGNE\...\xray-monolith`). `git submodule update --init` after clone. There is no wired engine build command from this repo yet — the deployed exes are built from the ARDOUGNE working copy.
 - No game/test harness exists yet beyond the measurement protocol in `TEST_SCENARIO.md`.
 
