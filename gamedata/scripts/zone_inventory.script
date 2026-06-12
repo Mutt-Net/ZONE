@@ -170,14 +170,17 @@ end
 -- Drag-and-drop: bag -> equipment equips into the section's own slot
 -- (displacing the occupant to the bag, same as base ui_inventory:3082);
 -- equipment -> bag unequips. Belt/artefacts are a later rung.
+-- NB: branch on cc_id strings — Anomaly class instances define no ==
+-- operator, comparing two containers is a luabind fatal (seen live).
 function UIZoneInventory:On_CC_DragDrop(cc_id, idx_from)
-    local src = container_by_id(self, cc_id)
-    local dst = (src == self.bag) and self.equ or self.bag
+    local from_bag = (cc_id == "zone_bag")
+    local src = from_bag and self.bag or self.equ
+    local dst = from_bag and self.equ or self.bag
     local obj = src:GetObj(idx_from)
     if not obj then return end
     if not (dst:IsCursorOverWindow() or dst.prof:IsCursorOverWindow()) then return end
 
-    if dst == self.equ then
+    if from_bag then
         local slot = SYS_GetParam(2, obj:section(), "slot") or -1
         if slot < 0 then return end
         slot = slot + 1
