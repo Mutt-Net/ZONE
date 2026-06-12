@@ -71,17 +71,38 @@ local function equipped_items()
     return t
 end
 
--- Bag = everything carried that is not sitting in an equipment slot.
+local function belt_items()
+    local t = {}
+    if not db.actor then return t end
+    for i = 0, db.actor:belt_count() - 1 do
+        local item = db.actor:item_on_belt(i)
+        if item then t[#t + 1] = item end
+    end
+    return t
+end
+
+-- Belt capacity comes from the worn outfit's artefact rooms.
+local function belt_rooms()
+    local outfit = db.actor and db.actor:item_in_slot(7)
+    local c = outfit and outfit:cast_CustomOutfit()
+    return (c and c:get_artefact_count()) or 0
+end
+
+-- Bag = everything carried that is not in an equipment slot or on the belt.
 local function bag_items()
     if not db.actor then return {} end
-    local equipped = {}
+    local worn = {}
     for slot = 1, 13 do
         local item = db.actor:item_in_slot(slot)
-        if item then equipped[item:id()] = true end
+        if item then worn[item:id()] = true end
+    end
+    for i = 0, db.actor:belt_count() - 1 do
+        local item = db.actor:item_on_belt(i)
+        if item then worn[item:id()] = true end
     end
     local t = {}
     db.actor:iterate_inventory(function(temp, item)
-        if item and not equipped[item:id()] then
+        if item and not worn[item:id()] then
             t[#t + 1] = item
         end
     end, nil)
@@ -106,6 +127,7 @@ function UIZoneInventory:__init() super()
         self.xml:InitTextWnd("zone_inventory:equip_caption", self),
         self.xml:InitTextWnd("zone_inventory:bag_caption", self),
     }
+    self.belt_caption = self.xml:InitTextWnd("zone_inventory:belt_caption", self)
     self.status_body = self.xml:InitTextWnd("zone_inventory:status_body", self)
     self.footer      = self.xml:InitTextWnd("zone_inventory:footer", self)
 
@@ -116,17 +138,20 @@ function UIZoneInventory:__init() super()
     self.captions[3]:SetText("BAG")
     self.footer:SetText("owned definition, parallel to GAMMA's inventory - replaces it at fork assembly")
 
-    -- Interaction ladder rung 3: tooltips/highlight, use, drop, and
-    -- drag-and-drop between bag and equipment (both real cell containers).
-    self.bag = utils_ui.UICellContainer("zone_bag", self, nil, "zone_inventory:bag", self)
-    self.equ = utils_ui.UICellContainer("zone_equ", self, nil, "zone_inventory:equip", self)
+    -- Interaction ladder rungs 3+4: tooltips/highlight, use, drop, and
+    -- drag-and-drop between bag, equipment and belt (real cell containers).
+    self.bag  = utils_ui.UICellContainer("zone_bag", self, nil, "zone_inventory:bag", self)
+    self.equ  = utils_ui.UICellContainer("zone_equ", self, nil, "zone_inventory:equip", self)
+    self.belt = utils_ui.UICellContainer("zone_belt", self, nil, "zone_inventory:belt", self)
     self.item_info = utils_ui.UIInfoItem(self, 500)
 
     self._next_refresh = 0
 end
 
 local function container_by_id(self, cc_id)
-    return (cc_id == "zone_equ") and self.equ or self.bag
+    if cc_id == "zone_equ" then return self.equ end
+    if cc_id == "zone_belt" then return self.belt end
+    return self.bag
 end
 
 local function cell_object(container, idx)
@@ -167,20 +192,23 @@ function UIZoneInventory:On_CC_Mouse2(cc_id, idx)
     self:MarkDirty()
 end
 
--- Drag-and-drop: bag -> equipment equips into the section's own slot
--- (displacing the occupant to the bag, same as base ui_inventory:3082);
--- equipment -> bag unequips. Belt/artefacts are a later rung.
--- NB: branch on cc_id strings — Anomaly class instances define no ==
--- operator, comparing two containers is a luabind fatal (seen live).
+local function cursor_over(cc)
+    return cc:IsCursorOverWindow() or cc.prof:IsCursorOverWindow()
+end
+
+-- Drag-and-drop router. bag -> equipment equips into the section's own
+-- slot, displacing the occupant (base ui_inventory:3082 semantics);
+-- bag -> belt mounts artefacts, capacity-gated by the outfit's rooms
+-- (base Cond_Equip:1010); equipment/belt -> bag unequips via
+-- move_to_ruck. NB: branch on cc_id strings — Anomaly class instances
+-- define no == operator, comparing two containers is a luabind fatal.
 function UIZoneInventory:On_CC_DragDrop(cc_id, idx_from)
-    local from_bag = (cc_id == "zone_bag")
-    local src = from_bag and self.bag or self.equ
-    local dst = from_bag and self.equ or self.bag
+    local src = container_by_id(self, cc_id)
     local obj = src:GetObj(idx_from)
     if not obj then return end
-    if not (dst:IsCursorOverWindow() or dst.prof:IsCursorOverWindow()) then return end
 
-    if from_bag then
+    if cc_id == "zone_bag" and cursor_over(self.equ) then
+        if IsArtefact(obj) then return end  -- artefacts belong on the belt
         local slot = SYS_GetParam(2, obj:section(), "slot") or -1
         if slot < 0 then return end
         slot = slot + 1
@@ -190,9 +218,23 @@ function UIZoneInventory:On_CC_DragDrop(cc_id, idx_from)
         end
         db.actor:move_to_slot(obj, slot)
         zone_utils.log("inventory equip: %s -> %s", obj:section(), SLOT_NAMES[slot] or tostring(slot))
-    else
+
+    elseif cc_id == "zone_bag" and cursor_over(self.belt) then
+        if not IsArtefact(obj) then return end
+        local rooms = belt_rooms()
+        if db.actor:belt_count() >= rooms then
+            zone_utils.log("inventory belt full (%s/%s)", tostring(db.actor:belt_count()), tostring(rooms))
+            return
+        end
+        db.actor:move_to_belt(obj)
+        zone_utils.log("inventory belt mount: %s", obj:section())
+
+    elseif (cc_id == "zone_equ" or cc_id == "zone_belt") and cursor_over(self.bag) then
         db.actor:move_to_ruck(obj)
         zone_utils.log("inventory unequip: %s", obj:section())
+
+    else
+        return
     end
     self:MarkDirty()
 end
@@ -201,6 +243,9 @@ function UIZoneInventory:Refresh()
     self.status_body:SetText(status_text())
     self.bag:Reinit(bag_items())
     self.equ:Reinit(equipped_items())
+    self.belt:Reinit(belt_items())
+    self.belt_caption:SetText(fmt("BELT  %s / %s",
+        tostring(db.actor and db.actor:belt_count() or 0), tostring(belt_rooms())))
 end
 
 -- Cell Reinit is the expensive operation; one equip/unequip fires several
@@ -221,6 +266,7 @@ function UIZoneInventory:Update()
     -- share the info box safely.
     self.bag:Update(self.item_info)
     self.equ:Update(self.item_info)
+    self.belt:Update(self.item_info)
     local now = time_global() / 1000
     if now >= self._next_refresh then
         self._next_refresh = now + cfg.refresh_period
@@ -235,6 +281,7 @@ function UIZoneInventory:OnKeyboard(dik, keyboard_action)
         -- see clicks/drags if the owner forwards them (cf. ui_workshop:885).
         self.bag:OnKeyboard(dik, keyboard_action)
         self.equ:OnKeyboard(dik, keyboard_action)
+        self.belt:OnKeyboard(dik, keyboard_action)
         if keyboard_action == ui_events.WINDOW_KEY_PRESSED then
             if dik == DIK_keys.DIK_ESCAPE or dik == cfg.dev_key then
                 zone_inventory.close()

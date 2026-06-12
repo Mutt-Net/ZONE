@@ -25,7 +25,12 @@
         <equip_caption x="364" y="116" width="240" height="20">
             <text font="letterica18" r="150" g="150" b="150" align="l"/>
         </equip_caption>
-        <equip x="364" y="140" width="240" height="520"/>
+        <equip x="364" y="140" width="240" height="380"/>
+
+        <belt_caption x="364" y="532" width="240" height="20">
+            <text font="letterica18" r="150" g="150" b="150" align="l"/>
+        </belt_caption>
+        <belt x="364" y="556" width="240" height="104"/>
 
         <bag_caption x="624" y="116" width="296" height="20">
             <text font="letterica18" r="150" g="150" b="150" align="l"/>
