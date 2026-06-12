@@ -6,10 +6,12 @@
 -- window carries the survival status panel alongside equipment and the bag.
 --
 -- DEV STAGE: opened on a dev key ([inventory] in zone_ui.ltx), parallel to
--- GAMMA's inventory — read-only, touches nothing. It grows interaction
--- (drag/drop, use, context menus) until it can replace ui_inventory at fork
--- assembly. The bag grid reuses utils_ui.UICellContainer (SURVEY_18 §18.9:
--- the cell/container classes are stable and stay).
+-- GAMMA's inventory. Interaction ladder: rung 1 tooltips/highlight, rung 2
+-- use/drop, rung 3 drag-and-drop bag<->equipment — all through the same
+-- engine paths the base UI uses (eat/drop_item/move_to_slot/move_to_ruck),
+-- so both UIs stay consistent views of the same inventory. Belt/artefacts,
+-- quick slots and positional slot art are later rungs. Cell grids reuse
+-- utils_ui.UICellContainer (SURVEY_18 §18.9: stable, stays).
 
 zone_inventory = zone_inventory or {}
 
@@ -60,14 +62,13 @@ local function status_text()
     return table.concat(t, "\n")
 end
 
-local function equipment_text()
+local function equipped_items()
     local t = {}
     for slot = 1, 13 do
         local item = db.actor and db.actor:item_in_slot(slot)
-        t[#t + 1] = fmt("%-10s %s", SLOT_NAMES[slot] or tostring(slot),
-            item and item:section() or "-")
+        if item then t[#t + 1] = item end
     end
-    return table.concat(t, "\n")
+    return t
 end
 
 -- Bag = everything carried that is not sitting in an equipment slot.
@@ -106,23 +107,26 @@ function UIZoneInventory:__init() super()
         self.xml:InitTextWnd("zone_inventory:bag_caption", self),
     }
     self.status_body = self.xml:InitTextWnd("zone_inventory:status_body", self)
-    self.equip_body  = self.xml:InitTextWnd("zone_inventory:equip_body", self)
     self.footer      = self.xml:InitTextWnd("zone_inventory:footer", self)
 
     self.title:SetText("Z.O.N.E  //  INVENTORY")
-    self.hint:SetText("hover info - dbl-click use - right-click drop - ESC closes")
+    self.hint:SetText("drag bag<->gear - dbl-click use - r-click drop - ESC closes")
     self.captions[1]:SetText("STATUS")
     self.captions[2]:SetText("EQUIPMENT")
     self.captions[3]:SetText("BAG")
     self.footer:SetText("owned definition, parallel to GAMMA's inventory - replaces it at fork assembly")
 
-    -- Interaction ladder rung 2: tooltips/highlight + use (double-click)
-    -- and drop (right-click). Drag stays off until the window owns transfer.
+    -- Interaction ladder rung 3: tooltips/highlight, use, drop, and
+    -- drag-and-drop between bag and equipment (both real cell containers).
     self.bag = utils_ui.UICellContainer("zone_bag", self, nil, "zone_inventory:bag", self)
-    self.bag.disable_drag = true
+    self.equ = utils_ui.UICellContainer("zone_equ", self, nil, "zone_inventory:equip", self)
     self.item_info = utils_ui.UIInfoItem(self, 500)
 
     self._next_refresh = 0
+end
+
+local function container_by_id(self, cc_id)
+    return (cc_id == "zone_equ") and self.equ or self.bag
 end
 
 local function cell_object(container, idx)
@@ -142,7 +146,7 @@ end
 -- Container callbacks (utils_ui.UICellContainer:Callback dispatches to owner methods)
 
 function UIZoneInventory:On_CC_Mouse1_DB(cc_id, idx)
-    local obj = cell_object(self.bag, idx)
+    local obj = cell_object(container_by_id(self, cc_id), idx)
     if not obj then return false end
     local sec = obj:section()
     if not is_consumable(sec) then return false end
@@ -156,38 +160,67 @@ function UIZoneInventory:On_CC_Mouse1_DB(cc_id, idx)
 end
 
 function UIZoneInventory:On_CC_Mouse2(cc_id, idx)
-    local obj = cell_object(self.bag, idx)
+    local obj = cell_object(container_by_id(self, cc_id), idx)
     if not obj then return end
     zone_utils.log("inventory drop: %s", obj:section())
     db.actor:drop_item(obj)
     self:Refresh()
 end
 
+-- Drag-and-drop: bag -> equipment equips into the section's own slot
+-- (displacing the occupant to the bag, same as base ui_inventory:3082);
+-- equipment -> bag unequips. Belt/artefacts are a later rung.
+function UIZoneInventory:On_CC_DragDrop(cc_id, idx_from)
+    local src = container_by_id(self, cc_id)
+    local dst = (src == self.bag) and self.equ or self.bag
+    local obj = src:GetObj(idx_from)
+    if not obj then return end
+    if not (dst:IsCursorOverWindow() or dst.prof:IsCursorOverWindow()) then return end
+
+    if dst == self.equ then
+        local slot = SYS_GetParam(2, obj:section(), "slot") or -1
+        if slot < 0 then return end
+        slot = slot + 1
+        local occupant = db.actor:item_in_slot(slot)
+        if occupant and occupant:id() ~= obj:id() then
+            db.actor:move_to_ruck(occupant)
+        end
+        db.actor:move_to_slot(obj, slot)
+        zone_utils.log("inventory equip: %s -> %s", obj:section(), SLOT_NAMES[slot] or tostring(slot))
+    else
+        db.actor:move_to_ruck(obj)
+        zone_utils.log("inventory unequip: %s", obj:section())
+    end
+    self:Refresh()
+end
+
 function UIZoneInventory:Refresh()
     self.status_body:SetText(status_text())
-    self.equip_body:SetText(equipment_text())
     self.bag:Reinit(bag_items())
+    self.equ:Reinit(equipped_items())
 end
 
 function UIZoneInventory:Update()
     CUIScriptWnd.Update(self)
-    -- Drives cell hover/highlight and feeds the hovered item into the
-    -- tooltip box (utils_ui.UICellContainer:Update clears it when idle).
+    -- Drives cell hover/highlight/drag and feeds the hovered item into the
+    -- tooltip box; the cursor is only ever over one container, so both can
+    -- share the info box safely.
     self.bag:Update(self.item_info)
+    self.equ:Update(self.item_info)
     local now = time_global() / 1000
     if now >= self._next_refresh then
         self._next_refresh = now + cfg.refresh_period
         self.status_body:SetText(status_text())
-        self.equip_body:SetText(equipment_text())
     end
 end
 
 function UIZoneInventory:OnKeyboard(dik, keyboard_action)
     local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
     if res == false then
-        -- Mouse buttons arrive as keyboard events; the cell container only
-        -- sees clicks if the owner forwards them (cf. ui_workshop:885).
+        -- Mouse buttons arrive as keyboard events; the cell containers only
+        -- see clicks/drags if the owner forwards them (cf. ui_workshop:885).
         self.bag:OnKeyboard(dik, keyboard_action)
+        self.equ:OnKeyboard(dik, keyboard_action)
         if keyboard_action == ui_events.WINDOW_KEY_PRESSED then
             if dik == DIK_keys.DIK_ESCAPE or dik == cfg.dev_key then
                 zone_inventory.close()
