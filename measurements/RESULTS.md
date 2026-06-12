@@ -203,7 +203,9 @@ Multi-session arc (§4.6: hud/inventory/map/pda/main_menu as a single owned defi
 
 **Interaction rungs 1+2 player-verified (2026-06-11 late):** hover tooltips/highlight (`UIInfoItem`, 500 ms), double-click use (mirrors base `Action_Use`: `CInventory__eat` gate → `db.actor:eat`, consumables gated on `eat_*`/`boosters` ini fields), right-click drop, and live bag re-sync on external pickup/drop (`item_drop` bridged as the 15th `zone_events` engine event, sender `bind_stalker_ext.script:156`). Two findings worth keeping: mouse buttons arrive as `OnKeyboard` events and the owner window must forward them to the cell container (`ui_workshop:885` idiom), and cell objects resolve via `ci.ID` → `level.object_by_id`.
 
-**Remaining in this phase:** rung 3 — drag/drop between bag and equipment (equipment panel becomes real cells; the last structural piece before replacing `ui_inventory`); then map, main menu, the MCM aggregator, and the structural fix for the taskboard synchronous-UI-work stutter family. PDA tab registry (`zone_ui.register_tab` per SURVEY_18) stays a fork-assembly item.
+**Rung 3 player-verified (2026-06-11 night):** drag-and-drop bag↔equipment — equipment panel is a real cell grid; bag→equipment equips into the section's slot displacing the occupant (base `ui_inventory:3082` semantics, `move_to_slot`/`move_to_ruck`), equipment→bag unequips. Two findings: Anomaly class instances define no `==` operator (comparing two containers is a luabind fatal — branch on `cc_id` strings), and one equip raises several take/drop events so refreshes are debounced to one cell rebuild per frame (`MarkDirty`/`Update`, fixed the perceived lag). With rung 3 the window has every structural inventory capability; what remains before replacing `ui_inventory` is breadth — belt/artefacts, quick slots, ammo handling, positional slot art.
+
+**Remaining in this phase:** zone_inventory breadth (above); map, main menu, the MCM aggregator, and the structural fix for the taskboard synchronous-UI-work stutter family. PDA tab registry (`zone_ui.register_tab` per SURVEY_18) stays a fork-assembly item.
 
 ---
 
