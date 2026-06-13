@@ -1,0 +1,49 @@
+-- modxml_zone_pda_tabs.script — owned PDA tab strip (§4.6 "stripped PDA", Phase 7)
+--
+-- DXML core gathers modxml_*.script files, so this lives outside the zone_*
+-- namespace prefix (like the earlier tab shim); still owned ZONE code. It
+-- removes PDA tab buttons named in [pda] strip_tabs of zone_ui.ltx — the one
+-- owned, reversible place tab visibility is decided. Load-time structural
+-- choice, so .ltx (read at xml_read) is correct, not runtime MCM.
+--
+-- Removing the button removes only the UI affordance; the section dispatch
+-- (pda.set_active_subdialog) is only reached by a click, so a stripped tab is
+-- simply unreachable, not broken. Default strips eptRanking (the vestigial
+-- CoC Top-100 ranking); clear the line in zone_ui.ltx to restore any tab.
+
+modxml_zone_pda_tabs = modxml_zone_pda_tabs or {}
+
+local function strip_list()
+    local ini = ini_file("zone\\zone_ui.ltx")
+    if not (ini and ini:section_exist("pda") and ini:line_exist("pda", "strip_tabs")) then
+        return {}
+    end
+    local raw = ini:r_string("pda", "strip_tabs") or ""
+    local out = {}
+    for id in raw:gmatch("[%w_]+") do out[id] = true end
+    return out
+end
+
+function modxml_zone_pda_tabs.strip(xml_file_name, xml_obj)
+    if xml_file_name ~= [[ui\pda.xml]] and xml_file_name ~= [[ui\pda_16.xml]] then
+        return
+    end
+    local strip = strip_list()
+    if not next(strip) then return end
+
+    local removed = {}
+    for _, btn in ipairs(xml_obj:query("tab > button")) do
+        local attrs = xml_obj:getElementAttr(btn)
+        if attrs and attrs.id and strip[attrs.id] then
+            xml_obj:removeElement(btn)
+            removed[#removed + 1] = attrs.id
+        end
+    end
+    if #removed > 0 then
+        zone_utils.log("pda tabs stripped: %s", table.concat(removed, ", "))
+    end
+end
+
+function on_xml_read()
+    RegisterScriptCallback("on_xml_read", modxml_zone_pda_tabs.strip)
+end
