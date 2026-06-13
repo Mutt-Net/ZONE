@@ -27,6 +27,10 @@ ZONE_MODULES = {
     { id = "zone_hud",        deps = { "zone_survival" } },
     { id = "zone_inventory",  deps = { "zone_config", "zone_events", "zone_survival" } },  -- owned inventory + status surface
 
+    -- MCM aggregator — last, so its boot config seed reaches every
+    -- config_changed subscriber already initialised above (§18.9).
+    { id = "zone_mcm",        deps = { "zone_config", "zone_events" } },
+
     -- Remaining: zone_anomalies (DAO, pending §4.4 re-verification),
     -- zone_skills; co-op (zone_net, zone_net_sync) per §5.2.
 }

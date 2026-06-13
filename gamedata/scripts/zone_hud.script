@@ -67,5 +67,10 @@ function zone_hud.init()
     cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
     cfg.update_period = zone_config.get_float("ui", "hud", "update_period", 0.5)
     zone_events.subscribe("actor_update", "zone_hud", zone_hud.on_update, 200)
+    -- Live MCM re-read: toggling [ui]/hud/enabled shows/hides the dev line.
+    zone_events.subscribe("config_changed", "zone_hud", function()
+        cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
+        if wnd then wnd:Show(cfg.enabled) end
+    end, 100)
     zone_utils.log("zone_hud ready (%s)", cfg.enabled and "enabled" or "disabled")
 end

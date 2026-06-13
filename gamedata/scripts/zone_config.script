@@ -16,6 +16,26 @@ local FILES = {
 
 zone_config._ini = {}
 
+-- Runtime overrides (keyed "domain/section/key"). zone_mcm writes these when
+-- the player changes a ZONE option in MCM; the getters below consult them
+-- ahead of the .ltx, so the file stays the authoritative default while MCM
+-- is the live source of truth. A fresh get_* sees the new value immediately;
+-- modules that cached a value at init re-read on the zone "config_changed"
+-- event.
+zone_config._overrides = {}
+
+local function override_key(domain, section, key)
+    return domain .. "/" .. section .. "/" .. key
+end
+
+function zone_config.set_override(domain, section, key, value)
+    zone_config._overrides[override_key(domain, section, key)] = value
+end
+
+function zone_config.clear_overrides()
+    zone_config._overrides = {}
+end
+
 local function ini_for(domain)
     local cached = zone_config._ini[domain]
     if cached then return cached end
@@ -34,6 +54,8 @@ end
 -- config file can never crash a module.
 
 function zone_config.get_float(domain, section, key, default)
+    local ov = zone_config._overrides[override_key(domain, section, key)]
+    if ov ~= nil then return ov end
     local ini = ini_for(domain)
     if ini and ini:section_exist(section) and ini:line_exist(section, key) then
         return ini:r_float(section, key)
@@ -42,6 +64,8 @@ function zone_config.get_float(domain, section, key, default)
 end
 
 function zone_config.get_string(domain, section, key, default)
+    local ov = zone_config._overrides[override_key(domain, section, key)]
+    if ov ~= nil then return ov end
     local ini = ini_for(domain)
     if ini and ini:section_exist(section) and ini:line_exist(section, key) then
         return ini:r_string(section, key)
@@ -50,6 +74,8 @@ function zone_config.get_string(domain, section, key, default)
 end
 
 function zone_config.get_bool(domain, section, key, default)
+    local ov = zone_config._overrides[override_key(domain, section, key)]
+    if ov ~= nil then return ov end
     local ini = ini_for(domain)
     if ini and ini:section_exist(section) and ini:line_exist(section, key) then
         return ini:r_bool(section, key)

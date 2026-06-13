@@ -1,0 +1,84 @@
+-- zone_mcm.script — MCM aggregator for ZONE config (ZONE_architecture.md §4.6, §11 Phase 7)
+-- Manifest module id: "zone_mcm", deps: zone_config, zone_events
+--
+-- §18.9 plan: "single zone_mcm aggregator — mods register via zone_manifest"
+-- instead of GAMMA's 259 scattered *_mcm.script files. This one owned file
+-- exposes every ZONE tuning knob in MCM under a single "zone" tree. The file
+-- is named *_mcm.script and defines zone_mcm.on_mcm_load so MCM's discovery
+-- (_G[name].on_mcm_load over *mcm.script, ui_mcm.script:353/361) finds it —
+-- no bare global needed, R1 intact.
+--
+-- MCM is the live source of truth; the .ltx files stay the authoritative
+-- defaults (the def shown in MCM is seeded from the current .ltx value).
+-- On change, values are written to zone_config runtime overrides and a
+-- "config_changed" ZONE event fans out so modules that cached a value at
+-- init can re-read.
+
+zone_mcm = zone_mcm or {}
+
+-- Declarative spec drives both the option tree and the change handler.
+-- { mcm_id, domain, section, key, kind, [min, max, step, prec] }
+-- kind: "bool" -> MCM check (val 1) | "num" -> MCM track (val 2)
+local SPEC = {
+    { "survival_active",  "balance", "survival",     "active",         "bool" },
+    { "economy_active",   "balance", "economy",      "active",         "bool" },
+    { "alife_active",     "alife",   "alife",        "active",         "bool" },
+    { "weapons_active",   "weapons", "weapons",      "active",         "bool" },
+    { "hud_enabled",      "ui",      "hud",          "enabled",        "bool" },
+    { "inv_enabled",      "ui",      "inventory",    "enabled",        "bool" },
+    { "census_period",    "alife",   "alife_census", "period_seconds", "num", 30, 900, 30, 0 },
+}
+
+local function ltx_default(e)
+    local _, domain, section, key, kind = e[1], e[2], e[3], e[4], e[5]
+    if kind == "bool" then
+        return zone_config.get_bool(domain, section, key, false)
+    end
+    return zone_config.get_float(domain, section, key, e[6] or 0)
+end
+
+-- MCM discovery calls _G["zone_mcm"].on_mcm_load(options). Returns the
+-- option tree; def for each entry is the live .ltx value so MCM and the
+-- file agree on first run. (ui_mcm.get must NOT be called here — gathering
+-- phase; reading our own .ltx via zone_config is fine.)
+function zone_mcm.on_mcm_load()
+    local gr = {
+        { id = "zone_title", type = "slide", link = "ui_options_slider_player",
+          text = "ui_mcm_menu_zone", size = { 512, 50 }, spacing = 20 },
+    }
+    for _, e in ipairs(SPEC) do
+        local mcm_id, kind = e[1], e[5]
+        if kind == "bool" then
+            gr[#gr + 1] = { id = mcm_id, type = "check", val = 1, def = ltx_default(e) }
+        else
+            gr[#gr + 1] = {
+                id = mcm_id, type = "track", val = 2, def = ltx_default(e),
+                min = e[6], max = e[7], step = e[8], prec = e[9] or 0,
+            }
+        end
+    end
+    return { id = "zone", sh = true, gr = gr }
+end
+
+-- Pull every value from MCM into zone_config overrides, then announce the
+-- change. Guarded so it is a no-op until MCM exists and is past gathering.
+function zone_mcm.apply()
+    if not ui_mcm then return end
+    for _, e in ipairs(SPEC) do
+        local mcm_id, domain, section, key = e[1], e[2], e[3], e[4]
+        local v = ui_mcm.get("zone/" .. mcm_id)
+        if v ~= nil then
+            zone_config.set_override(domain, section, key, v)
+        end
+    end
+    zone_events.dispatch("config_changed")
+end
+
+function zone_mcm.init()
+    -- on_option_change fires for both ui_options and MCM applies.
+    zone_events.subscribe("option_change", "zone_mcm", zone_mcm.apply, 10)
+    -- Seed overrides once at boot so a value the player set last session
+    -- (persisted in the MCM save store) is live before any module re-reads.
+    zone_mcm.apply()
+    zone_utils.log("zone_mcm ready (%s options)", tostring(#SPEC))
+end
