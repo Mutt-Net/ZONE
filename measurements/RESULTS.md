@@ -180,7 +180,26 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
-## Phase 7 — UI rewrite — IN PROGRESS (opened 2026-06-10)
+## Phase 7 — UI rewrite — CLOSED (2026-06-12)
+
+**Closed in shadow/parallel form, ownership flip deferred to fork assembly — the same standard as Phases 3–6.** The §4.6 surfaces (hud/inventory/map/pda/main_menu) are owned and validated inside GAMMA without overrides; the flip to *replacing* GAMMA's UI happens when the fork is assembled.
+
+**Closure ledger by surface:**
+- **hud** — direction settled (no bars/overlays; status lives on the inventory screen; ambient signals stay audio); `zone_hud` dev status line, MCM-toggleable. ✅
+- **inventory** — adopt-and-trim track: the 4-mod override stack merged → canonical `ui_inventory`, split into core + loot/trade/repair sub-files, dead-code trimmed (bytecode-proven no-op); owned `zone_inventory` window (status + equipment + bag + belt, tooltips/use/drop/unload/drag-equip, all through base engine paths) on a dev key. All player-verified. ✅
+- **pda** — `modxml_zone_pda_tabs` owned DXML tab strip, config-driven via `[pda] strip_tabs` in zone_ui.ltx (default removes the vestigial CoC Top-100 `eptRanking`; any tab restorable by clearing the line). ✅
+- **map** — assessed: engine (`UIMapWnd.cpp`) + XML, no script override war; "unified map" is a fork-assembly *cull* of overlapping marker mods. Deferred to fork assembly (no script work owed).
+- **main_menu** — assessed: "new visual identity" is **Phase 8 asset/layout work** by dependency. Deferred to Phase 8.
+- **structural wins** — taskboard stutter family fixed (330ms accept freeze → 0ms; generation coroutine-sliced to 0µs; populates on open); `zone_mcm` MCM aggregator (§18.9: one owned tree vs 259 scattered registrants, with a `zone_config` runtime-override layer + `config_changed` event). Both player-verified. ✅
+- **tooling** — preliminary script gate (`tools\script_check.ps1`: engine-LuaJIT parse + global-read regression) built mid-phase after it would have caught two live crashes; now standing pre-deploy procedure. ✅
+
+**Deferred to fork assembly (owed, listed, not dropped):** all ownership flips (zone_inventory→ui_inventory, the four domain `active` flags, status-panel fold-in — note GAMMA UI already reads `actor_status_*` so it's a rewire), the map marker-mod cull, the PDA tab-registry (`zone_ui.register_tab`, SURVEY_18), and `modxml_zone_pda`/`zone_hud_pda` history (`1c1ed65`) if a diegetic PDA page is ever wanted. **Engine watchlist (Part 2):** PDA render/low-res + the residual PDA-open stutter (3D-PDA render-target machinery), light bleed, async `cfg_save` (the MCM half of the stutter family), zoom flicker, HDR10/`renderer_r5` init robustness.
+
+**Manifest:** 10/10 modules (zone_utils, zone_config, zone_events, zone_survival, zone_economy, zone_alife, zone_weapons, zone_hud, zone_inventory, zone_mcm); 33 scripts both-gates-clean.
+
+---
+
+### Phase 7 narrative (chronological)
 
 Multi-session arc (§4.6: hud/inventory/map/pda/main_menu as a single owned definition set). Entry milestone shipped and **player-verified on screen** (`79fac39`): `zone_hud` module — `UIZoneHud` (`CUIScriptWnd` over the owned `ui\zone_hud.xml`, `AddDialogToRender`) rendering the zone_survival shadow model live at 2 Hz. 8/8 manifest modules. The owned-definition pattern (new XML, zero GAMMA overrides) is the template the rest of Phase 7 grows from.
 
