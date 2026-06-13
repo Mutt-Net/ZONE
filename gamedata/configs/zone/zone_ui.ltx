@@ -10,6 +10,14 @@
 enabled = false
 update_period = 0.5
 
+[pda]
+; Owned PDA tab strip (modxml_zone_pda_tabs). Space/comma-separated tab ids
+; to remove from the PDA tab row. Default strips the vestigial CoC Top-100
+; ranking; clear this line to restore every GAMMA tab. Tab ids: eptTasks,
+; eptTaskboard, eptRanking, eptRelations, eptContacts, eptEncyclopedia,
+; eptRadio, eptLogs. Load-time choice (DXML), so this is .ltx not MCM.
+strip_tabs = eptRanking
+
 [inventory]
 ; Owned inventory definition (zone_inventory) - also the status surface per
 ; the Phase 7 HUD decision. Dev stage: opened on dev_key, read-only,
