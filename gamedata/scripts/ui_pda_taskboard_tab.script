@@ -1,14 +1,21 @@
 -- ui_pda_taskboard_tab.script — ADOPTED legacy file (Phase 7, taskboard stutter family)
 --
 -- Adopted verbatim from "Serious Tasks QoL Pack" (the winning override of
--- 293- PDA Taskboard) + temporary [taskboard-prof] timing instrumentation.
--- Known structural problems being measured before the fix:
---   * reset_taskboard runs axr_task_manager.generate_available_tasks for
---     EVERY nearby NPC in one frame (each call scans the entire task
---     CFG_CACHE with condition evaluation)
---   * accept_task does clear_cached_data + full reset_taskboard — one
---     accepted task regenerates the whole board
--- Fix plan: row-local update on accept; time-sliced per-NPC generation.
+-- 293- PDA Taskboard).
+--
+-- ZONE structural fixes to the stutter family (measured at the Bar, 20-23
+-- NPCs; numbers in measurements/RESULTS.md):
+--   * accept_task was clear_cached_data + full board regen (~330ms freeze)
+--     -> row-local: the accepted task leaves its category, re-render from
+--     cache, 0ms.
+--   * generation ran every nearby NPC's full CFG_CACHE scan in one frame
+--     -> generation_coroutine yields on a 6ms profile_timer budget,
+--     mid-NPC between task sections; driven one resume per time-event tick.
+--   * board populated only via the refresh button ("loads empty") ->
+--     reset on get_ui (cheap now that generation is sliced).
+-- Residual tiny open-stutter is the PDA window/render-target machinery,
+-- not taskboard logic (every script phase measured 0us) — see the PDA
+-- render item on the Part 2 engine watchlist.
 local xml = CScriptXmlInit()
 xml:ParseFile("pda_taskboard.xml")
 
@@ -92,8 +99,6 @@ function reset_taskboard(pda_tab)
 	-- one NPC per time-event tick; the board renders when the last one
 	-- completes.
 	RemoveTimeEvent("zone_taskboard_gen", "zone_taskboard_gen")
-	local prof_t0 = time_global()
-	local prof_ticks = 0
 	-- v3: generation runs in a coroutine that yields whenever the 6ms
 	-- per-tick budget is spent — even mid-NPC, between task-config
 	-- entries (profile_timer advances within a frame; time_global does
@@ -104,15 +109,13 @@ function reset_taskboard(pda_tab)
 	CreateTimeEvent("zone_taskboard_gen", "zone_taskboard_gen", 0, function()
 		pt = profile_timer()
 		pt:start()
-		prof_ticks = prof_ticks + 1
 		local ok, err = coroutine.resume(co)
 		if not ok then
-			printf("![taskboard-prof] generation coroutine failed: %s", tostring(err))
+			printf("!ZONE taskboard: generation coroutine failed: %s", tostring(err))
 			return true
 		end
 		if coroutine.status(co) == "dead" then
 			prepared_tasks_data = get_prepared_task_data(npc_list)
-			printf("[taskboard-prof] sliced gen done: npcs=%s ticks=%s wall=%sms", tostring(#npc_list), tostring(prof_ticks), tostring(time_global()-prof_t0))
 			render_board(pda_tab)
 			return true
 		end
@@ -125,19 +128,14 @@ end
 function render_board(pda_tab)
 	clear_taskboard_ui(pda_tab)
 	local sorted_keys = get_sorted_keys(prepared_tasks_data)
-	local prof_p = profile_timer()
-	prof_p:start()
 	-- Basically let XRay do its stuff with setting up logic
 	for _, task_effect in ipairs(sorted_keys) do
 		local task_data = prepared_tasks_data[task_effect][1]
 		if task_data then prepare_task( task_data ) end
 	end
-	printf("[taskboard-prof] render prepare-loop: %s categories, %sus", tostring(#sorted_keys), tostring(prof_p:time()))
 
 	-- Delay required for task details from actor message to be properly collected
 	CreateTimeEvent("taskboard_delay_render", "taskboard_delay_render", 0.05, function ()
-		local prof_r = profile_timer()
-		prof_r:start()
 		-- Generate taskboard entries
 		local i = 1
 		for _, task_effect in ipairs(sorted_keys) do
@@ -173,7 +171,6 @@ function render_board(pda_tab)
 			end
 		end
 		a_taskboard_utils.adjust_rows(pda_tab)
-		printf("[taskboard-prof] render row-loop: %s rows, %sus", tostring(i-1), tostring(prof_r:time()))
 		return true
 	end)
 end
@@ -216,7 +213,6 @@ function accept_task_callback_factory(pda_tab, row_index)
 end
 
 function accept_task(pda_tab, row_index)
-	local prof_a0 = time_global()
 	local entry_info = current_board_state[row_index]
 	local cat = prepared_tasks_data[entry_info.task_effect]
 	local task_details = cat[entry_info.current_index]
@@ -229,7 +225,6 @@ function accept_task(pda_tab, row_index)
 	-- (the measured ~330ms single-frame freeze).
 	table.remove(cat, entry_info.current_index)
 	render_board(pda_tab)
-	printf("[taskboard-prof] accept row-local: %sms", tostring(time_global()-prof_a0))
 end
 
 function next_task_in_category_callback_factory(pda_tab, row_index)
