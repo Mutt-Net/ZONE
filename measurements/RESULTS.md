@@ -187,7 +187,7 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 **Closure ledger by surface:**
 - **hud** — direction settled (no bars/overlays; status lives on the inventory screen; ambient signals stay audio); `zone_hud` dev status line, MCM-toggleable. ✅
 - **inventory** — adopt-and-trim track: the 4-mod override stack merged → canonical `ui_inventory`, split into core + loot/trade/repair sub-files, dead-code trimmed (bytecode-proven no-op); owned `zone_inventory` window (status + equipment + bag + belt, tooltips/use/drop/unload/drag-equip, all through base engine paths) on a dev key. All player-verified. ✅
-- **pda** — `modxml_zone_pda_tabs` owned DXML tab strip, config-driven via `[pda] strip_tabs` in zone_ui.ltx (default removes the vestigial CoC Top-100 `eptRanking`; any tab restorable by clearing the line). ✅
+- **pda** — `modxml_zone_pda_tabs` owned DXML tab strip, config-driven via `[pda] strip_tabs` in zone_ui.ltx (default removes the vestigial CoC Top-100 `eptRanking`; any tab restorable by clearing the line). Player-verified: Ranking gone, other seven intact, no errors. ✅
 - **map** — assessed: engine (`UIMapWnd.cpp`) + XML, no script override war; "unified map" is a fork-assembly *cull* of overlapping marker mods. Deferred to fork assembly (no script work owed).
 - **main_menu** — assessed: "new visual identity" is **Phase 8 asset/layout work** by dependency. Deferred to Phase 8.
 - **structural wins** — taskboard stutter family fixed (330ms accept freeze → 0ms; generation coroutine-sliced to 0µs; populates on open); `zone_mcm` MCM aggregator (§18.9: one owned tree vs 259 scattered registrants, with a `zone_config` runtime-override layer + `config_changed` event). Both player-verified. ✅
