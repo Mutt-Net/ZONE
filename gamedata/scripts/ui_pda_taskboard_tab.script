@@ -125,14 +125,19 @@ end
 function render_board(pda_tab)
 	clear_taskboard_ui(pda_tab)
 	local sorted_keys = get_sorted_keys(prepared_tasks_data)
+	local prof_p = profile_timer()
+	prof_p:start()
 	-- Basically let XRay do its stuff with setting up logic
 	for _, task_effect in ipairs(sorted_keys) do
 		local task_data = prepared_tasks_data[task_effect][1]
 		if task_data then prepare_task( task_data ) end
 	end
+	printf("[taskboard-prof] render prepare-loop: %s categories, %sus", tostring(#sorted_keys), tostring(prof_p:time()))
 
 	-- Delay required for task details from actor message to be properly collected
 	CreateTimeEvent("taskboard_delay_render", "taskboard_delay_render", 0.05, function ()
+		local prof_r = profile_timer()
+		prof_r:start()
 		-- Generate taskboard entries
 		local i = 1
 		for _, task_effect in ipairs(sorted_keys) do
@@ -168,6 +173,7 @@ function render_board(pda_tab)
 			end
 		end
 		a_taskboard_utils.adjust_rows(pda_tab)
+		printf("[taskboard-prof] render row-loop: %s rows, %sus", tostring(i-1), tostring(prof_r:time()))
 		return true
 	end)
 end
