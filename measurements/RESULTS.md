@@ -180,6 +180,18 @@ Pinned run: `test-rostok-hardsave` → Bar → Arena, ~90 s, fresh load per run.
 
 ---
 
+## Phase 8 — asset pass — PREP (opened 2026-06-13)
+
+Engine prerequisite for the texture upscale: **the renderer could not load the §6 target format.** Audit of `dx10Texture.cpp` (the DX11/DX12-11on12 loader; DX12 is 11on12 so it shares this path) found it loads via **D3DX11**, which cannot LOD-filter BC7/BC6H and asserts on some DXT10 headers — so a bulk run emitting BC7 would have produced all-magenta missing textures, discovered after the grind. (Vulkan is unwritten/paused — no texture path there yet; the new parser is structured to feed it later.)
+
+**Native modern-DDS loader shipped and legacy-proven (engine `fb7da79c9`, 2026-06-13).** `dx10DDSLoad` parses DDS (legacy FourCC + DXT10 extended header → explicit `dxgiFormat`), builds an immutable `ID3D11Texture2D` directly, and applies the top-mip LOD skip by offset (no filtering — exactly what block-compressed formats need, and what D3DX11 couldn't do). Intercepts in `dx10Texture.cpp:_DDS` before D3DX11; handles 2D BC1–7, declines (→ untouched D3DX11 fallback) for cube/uncompressed. Build gotcha fixed: R5/R4 list DX10-layer sources explicitly in their own CMake, not via the DX10 INTERFACE module. **Player-verified stage 1:** every compressed texture in GAMMA now routes through the native loader — world renders normally → the legacy DXT1/3/5 path is proven across thousands of real textures. Stage 2 pending: one BC7+DXT10 sample → in-game crisp = BC7 path + full pipeline contract proven.
+
+**Pipeline decisions:** encoder = **NVTT 3** (RTX 4000 in the upscale Docker container → CUDA BC7 + best-in-class sRGB-correct mips and normal renormalization, Linux-native — the two §9 correctness gotchas). Output contract in `PIPELINE_REQUIREMENTS.md` (DXT10 container, BC7_UNORM color with sRGB-aware mips, BC4/BC5/BC7 by role, x-ray `_bump`/`_bump#` preservation, exclude list, acceptance test). Framing: **upscale-in-place to the current material model**, not PBR re-authoring (§6's full PBR needs engine shader work, separate future track).
+
+**Remaining for Phase 8:** stage-2 BC7 acceptance test; resolve the four open pipeline decisions (max-dim cap, normal strategy, PBR framing, exclude list); then the bulk upscale run (unattended). Models/sounds standardisation are the other §6/§7 asset categories, later in the phase.
+
+---
+
 ## Phase 7 — UI rewrite — CLOSED (2026-06-12)
 
 **Closed in shadow/parallel form, ownership flip deferred to fork assembly — the same standard as Phases 3–6.** The §4.6 surfaces (hud/inventory/map/pda/main_menu) are owned and validated inside GAMMA without overrides; the flip to *replacing* GAMMA's UI happens when the fork is assembled.
