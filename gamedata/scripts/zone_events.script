@@ -32,6 +32,7 @@ local ENGINE_EVENTS = {
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },
     { engine = "on_key_release",         zone = "key_release" },        -- (dik) — sender verified: base ui_pda_radio_tab.script:717 registers it
+    { engine = "on_option_change",       zone = "option_change" },      -- MCM/ui_options apply — sender verified: base ui_options.script:2408
 }
 
 -- subscribe(event, id, fn, priority) — lower priority runs earlier (default 100).

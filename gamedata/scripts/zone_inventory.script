@@ -344,6 +344,11 @@ function zone_inventory.init()
     end
     zone_events.subscribe("item_take", "zone_inventory", refresh_if_open, 100)
     zone_events.subscribe("item_drop", "zone_inventory", refresh_if_open, 100)
+    -- Live MCM re-read: toggling [ui]/inventory/enabled takes effect at once.
+    zone_events.subscribe("config_changed", "zone_inventory", function()
+        cfg.enabled = zone_config.get_bool("ui", "inventory", "enabled", true)
+        if not cfg.enabled then zone_inventory.close() end
+    end, 100)
     zone_utils.log("zone_inventory ready (%s, dev key %s)",
         cfg.enabled and "enabled" or "disabled", key_name)
 end
