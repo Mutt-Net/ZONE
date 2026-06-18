@@ -37,7 +37,7 @@
 -207- Anomaly Magazines (Disable G.A.M.M.A. Unjam Reload) - RavenAscendant
 -190- Screen Space Shaders - Ascii1457
 -106-Remove (BAS) label from guns names - Joheed
--G.A.M.M.A. MCM Groups
++G.A.M.M.A. MCM Groups
 +G.A.M.M.A. End of List_separator
 -ZCP 1.5d
 -Mags Buyable at Traders
@@ -242,7 +242,7 @@
 -Asnen's and Grok's Better Cigarettes Animations
 -Anomaly 1.5.2 fixes
 -AlphaLion's Reworked Stash Quest and Map Markers
--G.A.M.M.A. MCM values - Rename to keep your personal changes
++G.A.M.M.A. MCM values - Rename to keep your personal changes
 -G.A.M.M.A. ZCP 1.4 Balanced Spawns
 -G.A.M.M.A. X10 spawn rebalance
 -G.A.M.M.A. Voiced Actor
@@ -324,11 +324,11 @@
 -Roadside's Lens Flares
 -G.A.M.M.A. Postprocess Effects
 -G.A.M.M.A. Icons replacer and fixes
--G.A.M.M.A. Icons Cr3pis Ammo
--G.A.M.M.A. Icons
++G.A.M.M.A. Icons Cr3pis Ammo
++G.A.M.M.A. Icons
 -G.A.M.M.A. Press Key to Drop Item
 -G.A.M.M.A. Minimalist HUD
--G.A.M.M.A. UI
++G.A.M.M.A. UI
 +G.A.M.M.A. HUD_separator
 -G.A.M.M.A. Artefacts Reinvention
 -G.A.M.M.A. Starting Locations
@@ -478,7 +478,7 @@
 -296- Custom Companions Squad Size -  CatspawMods
 -295- Descriptive Stash Coordinates - Aoldri
 -294- Autolooter - iTheon
--293- PDA Taskboard - iTheon
++293- PDA Taskboard - iTheon
 -292- Ithaca M37 Shotgun - Blackgrowl
 -291- Configurable Balanced Mutants - izperehoda
 -313- ACE52 Rifle Replacer Patches - Firebreath
@@ -559,12 +559,12 @@
 -200- Compass instead of minimap (more immersive) - Raven800
 +199- Minimap (pick one)_separator
 -198- Mystery of the Zone new quest - Hisalute
--197- New Storylines (DLTX minimodpack) - Demonized
--196- DLTX Minimodpack - Demonized
++197- New Storylines (DLTX minimodpack) - Demonized
++196- DLTX Minimodpack - Demonized
 -195- Better blood decals - Ni7L5T
 +194- DLTX_separator
 -193- Maids HD Icons (right click and reinstall if you want to use it) - Maids
--192- Cr3pis Iconpack Helmet Less Armors - Cr3pis
++192- Cr3pis Iconpack Helmet Less Armors - Cr3pis
 +191- Icons_separator
 +187- Shaders_separator
 -186- Shader Driven Scopes BAS patch - CrookR
@@ -582,13 +582,13 @@
 -173- Parts in tooltip - Demonized
 -172- Cost in tooltip - RavenAscendant
 -171- Instant tooltip - RavenAscendant
--170- New mutants icons parts - TDLemon
++170- New mutants icons parts - TDLemon
 -169- Body Dots on Minimap - RavenAscendant
--168- Alternative icons - Strogglet15
--167- New sorting tabs htsb patch - Bartoche
--166- New sorting tabs - Bartoche
++168- Alternative icons - Strogglet15
++167- New sorting tabs htsb patch - Bartoche
++166- New sorting tabs - Bartoche
 -164- Hunger Thirst Sleep UI 0.71 - xcvb
--163- Identification UI - CrookR
++163- Identification UI - CrookR
 +162- UI_separator
 -161- Improved player and NPCs ranks (longer for player, faster for companions) - mandothreesixtee
 -160- Military not attacked by duty at Rostok - GhenTuong
@@ -638,7 +638,7 @@
 -114- Aslan Lottery Fixes - Starcry_
 -113- Knife Pistol in Binocular Slot - RavenAscendant
 -111- Immersive Sleep - tkcrits
--110- SortingPlus - RavenAscendant
++110- SortingPlus - RavenAscendant
 +109- MCM Mod Configuration Menu - RavenAscendant
 -108- Remove dropping weapons from damage - Great_Day
 +107- QoL_separator
