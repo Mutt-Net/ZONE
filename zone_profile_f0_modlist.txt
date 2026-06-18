@@ -520,7 +520,7 @@
 -240- Anomaly's Name Update for Stalkers ANUS - Grulag
 -239- Torch Reanimation - Ishtar
 -238- Binocular Reanimation - Firebreath
--236- 1st Person Visible Body Ported from SWM - Wang_Laoshi & SWM Team
++236- 1st Person Visible Body Ported from SWM - Wang_Laoshi & SWM Team
 -235- Weapon Cover Tilt - Demonized
 -234- Dynamic Anomalies Overhaul - Demonized
 -233- AUGmented Weapon Pack - Firebreath
@@ -719,7 +719,7 @@
 -28- Black Jack - Feel_Fried
 -26- High Res PDA Maps - Bazingarrey
 -25- High Res Loading Screens - Bazingarrey
--24- Skies Redux - d_nan
++24- Skies Redux - d_nan
 -23- THAP Rework - IENCE
 +21- Visual_separator
 -20- EFT footsteps and tinnitus 1.1 - Souvlakii
