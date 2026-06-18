@@ -27,30 +27,40 @@ set -u
 Z="/z/texture_upscale"
 IN="$Z/zone_sound_measured.tsv"
 OUT="$Z/zone_sound_gain_table.tsv"
-TOL="3.0"; CEIL="-1.0"
+TOL="3.0"; CEIL="-1.0"; MAXG="10.0"
 while [ $# -gt 0 ]; do case "$1" in
   --in) IN="$2"; shift 2;;
   --out) OUT="$2"; shift 2;;
   --tolerance) TOL="$2"; shift 2;;
   --ceiling) CEIL="$2"; shift 2;;
+  --max-gain) MAXG="$2"; shift 2;;   # |gain| beyond this -> review-extreme (NOT auto-applied)
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 [ -f "$IN" ] || { echo "FATAL: measured TSV not found: $IN (run zone_sound_measure.sh first)"; exit 3; }
 
-awk -v TOL="$TOL" -v CEIL="$CEIL" -v OUT="$OUT" '
+awk -v TOL="$TOL" -v CEIL="$CEIL" -v MAXG="$MAXG" -v OUT="$OUT" '
 function med(arr, n,   i, t, j, m) {
   for (i=2;i<=n;i++){ t=arr[i]; j=i-1; while(j>=1 && arr[j]>t){arr[j+1]=arr[j];j--} arr[j+1]=t }
   if (n==0) return "NA"
   m=int((n+1)/2); if (n%2) return arr[m]; else return (arr[m]+arr[m+1])/2.0
 }
-function clampgain(g, mpk,   gc) {                # turn-up clamped so peak<=ceiling; turn-down never clips
-  gc=g; if (g>0 && mpk!="NA" && mpk+g > CEIL+0) gc = CEIL+0 - mpk; return gc
+function clampgain(g, mpk,   hr) {                # true-peak-aware, gain-only (never a limiter)
+  if (g<=0 || mpk=="NA") return g                # cuts never clip; missing peak -> trust gain
+  hr = CEIL+0 - (mpk+0)                           # headroom to the ceiling
+  if (hr < 0)  return 0                           # already over ceiling: no boost, and no forced cut either
+  if (g > hr)  return hr                          # cap the boost so the peak just reaches the ceiling
+  return g
 }
 function decide(level, mpk,   d, g) {             # -> "status\tgain\tgain_clamped"
   if (level=="NA"||level=="SILENT") return "no-ref\t0.00\t0.00"
   d = baseline - (level+0)
-  if (d > TOL+0 || d < -(TOL+0)) { g=d; return sprintf("OUTLIER\t%.2f\t%.2f", g, clampgain(g,mpk)) }
-  return "in-band\t0.00\t0.00"
+  if (d <= TOL+0 && d >= -(TOL+0)) return "in-band\t0.00\t0.00"
+  # |correction| beyond MAXG means the reference is not a credible fire sound
+  # (loose fire-name match on a quiet/mechanical file, e.g. "shotgun" -> _shot).
+  # Flag for manual review; do NOT auto-apply (gain_clamped 0). Loudness is the
+  # ground truth - a real gunshot never needs +/-15 dB.
+  if (d > MAXG+0 || d < -(MAXG+0)) return sprintf("review-extreme\t%.2f\t0.00", d)
+  g=d; return sprintf("OUTLIER\t%.2f\t%.2f", g, clampgain(g,mpk))
 }
 BEGIN{ FS=OFS="\t" }
 NR==1 { next }
