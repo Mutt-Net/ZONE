@@ -20,29 +20,45 @@
 set -u
 Z="/z/texture_upscale"
 DEST="/c/S.T.A.L.K.E.R Gamma/mods/ZONE Textures/gamedata/textures"
-SRC=""; DRY=0
+SRC=""; DRY=0; BUCKETS="diffuse seamless normals"; NOPASS=0
 while [ $# -gt 0 ]; do case "$1" in
   --src) SRC="$2"; shift 2;;
   --dry-run) DRY=1; shift;;
+  --buckets) BUCKETS="$(echo "$2" | tr ',' ' ')"; shift 2;;   # subset, e.g. "diffuse,seamless"
+  --no-passthrough) NOPASS=1; shift;;                         # error on un-upscaled instead of falling back
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 [ -n "$SRC" ] || { echo "need --src <root>"; exit 2; }
 
-declare -A dest_seen   # relpath -> source list (collision detection)
-total=0; missing=0; collisions=0; bytes=0
-> /tmp/zone_pkg_missing.txt; > /tmp/zone_pkg_collisions.txt
+# A winner is self-complete in the ZONE Textures mod whether or not it was
+# upscaled: files that were already 2k/4k get skipped by the upscaler, so when
+# the upscaled copy is absent we pass through the ORIGINAL from the input bucket
+# ($Z/<bucket>/<modname>/<relpath>). Critical for fork assembly, where GAMMA's
+# source mods are omitted and this overlay must stand alone. --no-passthrough
+# disables this (treat un-upscaled as MISSING) for verifying a run's coverage.
 
-for list in diffuse seamless normals; do
+declare -A dest_seen   # relpath -> source list (collision detection)
+total=0; missing=0; collisions=0; passthru=0; bytes=0
+> /tmp/zone_pkg_missing.txt; > /tmp/zone_pkg_collisions.txt; > /tmp/zone_pkg_passthrough.txt
+
+for list in $BUCKETS; do
   f="$Z/zone_run_${list}.txt"; [ -f "$f" ] || { echo "missing run list: $f"; continue; }
   cnt=0
   while IFS= read -r sub; do          # sub = <modname>/<relpath>
     rel="${sub#*/}"                    # strip first component (modname)
-    src="$SRC/$list/$sub"              # <root>/<bucket>/<modname>/<relpath>
+    src="$SRC/$list/$sub"              # upscaled: <root>/<bucket>/<modname>/<relpath>
     if [ -n "${dest_seen[$rel]:-}" ]; then
       collisions=$((collisions+1)); echo "$rel  <-  $sub  (already from ${dest_seen[$rel]})" >> /tmp/zone_pkg_collisions.txt; continue
     fi
     dest_seen[$rel]="$list"
-    if [ ! -f "$src" ]; then missing=$((missing+1)); echo "$src" >> /tmp/zone_pkg_missing.txt; continue; fi
+    if [ ! -f "$src" ]; then
+      orig="$Z/$list/$sub"             # original passthrough from input bucket
+      if [ "$NOPASS" -eq 0 ] && [ -f "$orig" ]; then
+        src="$orig"; passthru=$((passthru+1)); echo "$rel" >> /tmp/zone_pkg_passthrough.txt
+      else
+        missing=$((missing+1)); echo "$src" >> /tmp/zone_pkg_missing.txt; continue
+      fi
+    fi
     bytes=$(( bytes + $(stat -c%s "$src") ))
     cnt=$((cnt+1)); total=$((total+1))
     if [ "$DRY" -eq 0 ]; then
@@ -54,7 +70,8 @@ done
 
 echo "----"
 echo "$([ "$DRY" -eq 1 ] && echo DRY-RUN || echo PACKAGED): $total files, $(( bytes/1024/1024 )) MB"
-if [ "$missing" -gt 0 ]; then echo "MISSING from src: $missing (see /tmp/zone_pkg_missing.txt) - not yet upscaled?"; fi
+if [ "$passthru" -gt 0 ]; then echo "passthrough (already hi-res, original copied): $passthru (see /tmp/zone_pkg_passthrough.txt)"; fi
+if [ "$missing" -gt 0 ]; then echo "MISSING (no upscale AND no original): $missing (see /tmp/zone_pkg_missing.txt)"; fi
 if [ "$collisions" -gt 0 ]; then echo "COLLISIONS: $collisions (see /tmp/zone_pkg_collisions.txt)"; else echo "collisions: 0 (clean - winners dedup held)"; fi
 if [ "$DRY" -eq 0 ]; then echo "-> $DEST"; fi
 exit 0
