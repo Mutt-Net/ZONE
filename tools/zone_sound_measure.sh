@@ -1,94 +1,101 @@
 #!/usr/bin/env bash
 # zone_sound_measure.sh - Pass 1 of the weapon-sound normalisation (handoff,
-# operator/container side: needs ffmpeg + ffprobe).
+# operator/container side: needs ffmpeg). Measures every winning weapon-sound
+# .ogg: integrated loudness (EBU R128 LUFS), true-peak (dBTP), duration. Emits a
+# per-file TSV consumed by zone_sound_plan.sh. Writes NO audio - measurement only.
 #
-# Measures every winning weapon-sound .ogg: integrated loudness (EBU R128 LUFS),
-# true-peak (dBTP), duration. Emits a per-file TSV consumed by zone_sound_plan.sh.
-# Writes NOTHING to the sounds - measurement only.
+# Parallel + single-spawn: one ffmpeg per file (duration parsed from the same
+# invocation's stderr, no separate ffprobe). Work is fanned across cores with
+# xargs -P. CPU/IO-bound, NOT GPU - safe to run alongside the GPU upscaler.
 #
-# Source of truth: SOUND_NORMALISATION_SPEC.md (Approach B, Oleh's baseline).
-# Structural note: sounds/weapons/ holds BOTH per-weapon dirs (357, ak74, glock)
-# AND shared layered pools (_gunfire, _sd, _boom, _cracks, _bolt, _dryfire,
-# _rattle, _shared, generic). This pass classifies each so the plan step can
-# treat loud shot-class groups and quiet mechanical-class pools differently
-# (the spec's "do not flatten clicks to gunfire" trap).
+# RESOURCE LIMITS: job count is cgroup-aware (reads the container's CPU
+# allocation, not the host core count) and leaves ONE core free for the running
+# upscaler by default. Override with --jobs N. This keeps the pass inside the
+# box's current limits while the GPU grind continues.
+#
+# Source of truth: SOUND_NORMALISATION_SPEC.md (Approach B, Oleh's baseline §3a).
 #
 # Usage:
-#   zone_sound_measure.sh [--mods-root <dir>] [--winners <txt>] [--out <tsv>]
-#     --mods-root  GAMMA mods dir (default: /c/S.T.A.L.K.E.R Gamma/mods)
-#     --winners    winners list "relpath<TAB>mod" (default: $Z/zone_wpn_sounds_winners.txt)
-#     --out        output TSV (default: $Z/zone_sound_measured.tsv)
+#   zone_sound_measure.sh [--mods-root <dir>] [--winners <txt>] [--out <tsv>] [--jobs N]
 #
 # Output columns (TSV):
 #   relpath  group  class  mod  lufs  tpk  dur  is_fire
 #     class  = SHARED (pool) | WEAPON (per-weapon dir) | FLAT
-#     is_fire= 1 if filename looks like a primary fire sound
+#     lufs   = integrated LUFS, or NA (unreadable) / SILENT (<= -70 LUFS)
 set -u
 Z="/z/texture_upscale"
 MODS="/c/S.T.A.L.K.E.R Gamma/mods"
 WIN="$Z/zone_wpn_sounds_winners.txt"
 OUT="$Z/zone_sound_measured.tsv"
 SNDBASE="gamedata/sounds/weapons"
+JOBS=""
 while [ $# -gt 0 ]; do case "$1" in
   --mods-root) MODS="$2"; shift 2;;
   --winners)   WIN="$2";  shift 2;;
   --out)       OUT="$2";  shift 2;;
+  --jobs)      JOBS="$2"; shift 2;;
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 
-command -v ffmpeg  >/dev/null || { echo "FATAL: ffmpeg not found (run on the operator/container box)"; exit 3; }
-command -v ffprobe >/dev/null || { echo "FATAL: ffprobe not found"; exit 3; }
+command -v ffmpeg >/dev/null || { echo "FATAL: ffmpeg not found (run on the operator/container box)"; exit 3; }
 [ -f "$WIN" ] || { echo "FATAL: winners list not found: $WIN"; exit 3; }
 
-# group -> class. SHARED = layered pools shared across weapons; everything else
-# is a per-weapon dir. Leading-underscore is the strong signal; a few non-_
-# pools are listed explicitly.
-is_shared() {
-  case "$1" in
-    _*) return 0;;
-    generic|bolt|rattle|weapons|shared) return 0;;
-    *) return 1;;
-  esac
-}
-# fire-sound filename heuristic (primary shot, not mechanical/handling)
-is_fire_name() {
-  case "$1" in
-    *shoot*|*_fire*|*_shot*|*gunfire*|*_boom*) return 0;;
-    *) return 1;;
-  esac
-}
-
-printf 'relpath\tgroup\tclass\tmod\tlufs\ttpk\tdur\tis_fire\n' > "$OUT"
-n=0; ok=0; miss=0; silent=0
-while IFS=$'\t' read -r rel mod; do
-  [ -n "$rel" ] || continue
-  n=$((n+1))
-  src="$MODS/$mod/$SNDBASE/$rel"
-  # group + class
-  if [ "${rel%/*}" = "$rel" ]; then            # flat: weapon_event.ogg
-    base="${rel%.ogg}"; group="${base%%_*}"; class="FLAT"
-  else
-    group="${rel%%/*}"; if is_shared "$group"; then class="SHARED"; else class="WEAPON"; fi
+# Effective CPU budget: honour the cgroup quota (container limit), fall back to
+# nproc, then leave one core for the upscaler. --jobs overrides outright.
+detect_jobs() {
+  local eff="" q p
+  if [ -r /sys/fs/cgroup/cpu.max ]; then                       # cgroup v2
+    read -r q p < /sys/fs/cgroup/cpu.max
+    [ "$q" != "max" ] && [ "${p:-0}" -gt 0 ] && eff=$(( q / p ))
+  elif [ -r /sys/fs/cgroup/cpu/cpu.cfs_quota_us ]; then        # cgroup v1
+    q=$(cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us 2>/dev/null)
+    p=$(cat /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null)
+    [ "${q:-0}" -gt 0 ] && [ "${p:-0}" -gt 0 ] && eff=$(( q / p ))
   fi
+  { [ -z "$eff" ] || [ "$eff" -lt 1 ]; } && eff=$(nproc 2>/dev/null || echo 4)
+  local j=$(( eff - 1 )); [ "$j" -lt 1 ] && j=1
+  echo "$j"
+}
+[ -n "$JOBS" ] || JOBS=$(detect_jobs)
+
+is_shared() { case "$1" in _*|generic|bolt|rattle|weapons|shared) return 0;; *) return 1;; esac; }
+is_fire_name() { case "$1" in *shoot*|*_fire*|*_shot*|*gunfire*|*_boom*) return 0;; *) return 1;; esac; }
+
+# worker: measure one "rel<TAB>mod" -> exactly one TSV line on stdout.
+# A single-line write (<PIPE_BUF) to the shared pipe is atomic, so parallel
+# workers never interleave a row.
+measure_one() {
+  local line="$1" rel mod src group class fname isfire meas lufs tpk dur
+  rel="${line%%$'\t'*}"; mod="${line#*$'\t'}"
+  [ -n "$rel" ] && [ "$rel" != "$line" ] || return 0
+  if [ "${rel%/*}" = "$rel" ]; then local b="${rel%.ogg}"; group="${b%%_*}"; class="FLAT"
+  else group="${rel%%/*}"; if is_shared "$group"; then class="SHARED"; else class="WEAPON"; fi; fi
   fname="${rel##*/}"; if is_fire_name "$fname"; then isfire=1; else isfire=0; fi
-
+  src="$MODS/$mod/$SNDBASE/$rel"
   if [ ! -f "$src" ]; then
-    miss=$((miss+1)); printf '%s\t%s\t%s\t%s\tNA\tNA\tNA\t%s\n' "$rel" "$group" "$class" "$mod" "$isfire" >> "$OUT"; continue
+    printf '%s\t%s\t%s\t%s\tNA\tNA\tNA\t%s\n' "$rel" "$group" "$class" "$mod" "$isfire"; return 0
   fi
-  # ebur128: integrated loudness (I:) + true peak (Peak:) from the end summary
   meas="$(ffmpeg -nostats -hide_banner -i "$src" -af ebur128=peak=true -f null - 2>&1)"
   lufs="$(printf '%s\n' "$meas" | awk '/^ *I:/{v=$2} END{print v}')"
   tpk="$( printf '%s\n' "$meas" | awk '/Peak:/{v=$2}  END{print v}')"
-  dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$src" 2>/dev/null)"
+  dur="$(printf '%s\n' "$meas" | awk -F'Duration: ' '/Duration:/{split($2,a,","); split(a[1],t,":"); print t[1]*3600+t[2]*60+t[3]; exit}')"
   [ -n "$lufs" ] || lufs="NA"; [ -n "$tpk" ] || tpk="NA"; [ -n "$dur" ] || dur="NA"
-  # -inf / -70 LUFS => silence, mark for skip downstream
-  case "$lufs" in -inf|-70.0|-70) silent=$((silent+1)); lufs="SILENT";; esac
-  ok=$((ok+1))
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rel" "$group" "$class" "$mod" "$lufs" "$tpk" "$dur" "$isfire" >> "$OUT"
-  [ $((n % 250)) -eq 0 ] && echo "  ...measured $n"
-done < "$WIN"
+  case "$lufs" in -inf|-70.0|-70) lufs="SILENT";; esac
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rel" "$group" "$class" "$mod" "$lufs" "$tpk" "$dur" "$isfire"
+}
+export -f measure_one is_shared is_fire_name
+export MODS SNDBASE
 
+total=$(wc -l < "$WIN")
+echo "measuring $total files with $JOBS parallel jobs (cgroup-aware, 1 core reserved for the upscaler)..."
+printf 'relpath\tgroup\tclass\tmod\tlufs\ttpk\tdur\tis_fire\n' > "$OUT"
+# -I{} reads one whole line per item (newline-separated); preserves the embedded TAB
+xargs -P"$JOBS" -I{} bash -c 'measure_one "$1"' _ {} < "$WIN" >> "$OUT"
+
+ok=$(( $(wc -l < "$OUT") - 1 ))
+miss=$(awk -F'\t' 'NR>1 && $5=="NA"' "$OUT" | wc -l)
+silent=$(awk -F'\t' 'NR>1 && $5=="SILENT"' "$OUT" | wc -l)
 echo "----"
-echo "measured: $ok  missing-src: $miss  silent: $silent  total: $n"
+echo "rows: $ok / $total   unreadable/missing(NA): $miss   silent: $silent"
 echo "-> $OUT"
 exit 0
