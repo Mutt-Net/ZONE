@@ -51,18 +51,27 @@ for list in $BUCKETS; do
       collisions=$((collisions+1)); echo "$rel  <-  $sub  (already from ${dest_seen[$rel]})" >> /tmp/zone_pkg_collisions.txt; continue
     fi
     dest_seen[$rel]="$list"
-    if [ ! -f "$src" ]; then
+    # Upscaled file usable only if it exists AND is a plausible DDS (>=148 bytes:
+    # magic+header+DXT10). A 0-byte/truncated upscale (failed pipeline output, e.g.
+    # LogoAMCM.dds) must NOT be shipped - the engine FATALs on it. Fall back to the
+    # original, which loads fine (it did in stock GAMMA).
+    srcsz=$( [ -f "$src" ] && stat -c%s "$src" || echo 0 )
+    if [ "$srcsz" -lt 148 ]; then
       orig="$Z/$list/$sub"             # original passthrough from input bucket
-      if [ "$NOPASS" -eq 0 ] && [ -f "$orig" ]; then
-        src="$orig"; passthru=$((passthru+1)); echo "$rel" >> /tmp/zone_pkg_passthrough.txt
+      if [ "$NOPASS" -eq 0 ] && [ "$( [ -f "$orig" ] && stat -c%s "$orig" || echo 0 )" -ge 148 ]; then
+        src="$orig"; passthru=$((passthru+1)); echo "$rel  (upscale was ${srcsz}B)" >> /tmp/zone_pkg_passthrough.txt
       else
-        missing=$((missing+1)); echo "$src" >> /tmp/zone_pkg_missing.txt; continue
+        missing=$((missing+1)); echo "$src  (${srcsz}B, no valid original)" >> /tmp/zone_pkg_missing.txt; continue
       fi
     fi
     bytes=$(( bytes + $(stat -c%s "$src") ))
     cnt=$((cnt+1)); total=$((total+1))
     if [ "$DRY" -eq 0 ]; then
-      d="$DEST/$rel"; mkdir -p "$(dirname "$d")"; cp -f "$src" "$d"
+      # copy-to-temp + atomic rename: a dest .dds is never a half-written stub,
+      # so launching the game mid-package can't read a 0-byte/truncated texture
+      # (the LogoAMCM.dds D3DX11 FATAL class).
+      d="$DEST/$rel"; mkdir -p "$(dirname "$d")"
+      cp -f "$src" "$d.zpart" && mv -f "$d.zpart" "$d"
     fi
   done < "$f"
   printf '  %-9s %s files\n' "$list" "$cnt"
