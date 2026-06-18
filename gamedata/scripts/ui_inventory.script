@@ -30,6 +30,11 @@ Modes:
 
 display_supply_level = true
 
+-- ZONE fork: itms_manager (GAMMA BHS/economy, mod 184 — omitted) is referenced here
+-- only for play_item_sound (item-handling SFX). Degrade to a no-op so the standalone
+-- inventory never crashes on item moves/uses. (Real item routing is zone_economy's, F1.)
+local itms_manager = itms_manager or { play_item_sound = function() end }
+
 local enable_feature        = true
 local enable_item_picker	= true
 
@@ -1844,9 +1849,11 @@ function UIInventory:UpdateStats()
 	end
 	
 	-- This part is for GAMMA actor damage balancer to display protection as % in UI.
-	
-	local get_protection = grok_actor_damage_balancer.get_protection
-	
+	-- ZONE fork: the balancer (omitted domain mod) may be absent — skip the whole
+	-- protection-% display block rather than crash. (ZONE owns protection calc later.)
+	local get_protection = grok_actor_damage_balancer and grok_actor_damage_balancer.get_protection
+	if get_protection then
+
 	local s_hit = hit()
 	s_hit.bone = "bip01_spine"
 	s_hit.bone_id = 13
@@ -1918,6 +1925,8 @@ function UIInventory:UpdateStats()
 	local fire_wound_helm,tmp1,tmp2,tmp3,tmp4,helm_br = get_protection(h_hit,19, 12)
 	self.stat["fire_wound"].text_bonus_regen:SetText(strformat("%s%s", fire_wound_helm * 100, perc))
 	self.stat["br_class"].text_bonus_regen:SetText(strformat("%s", helm_br * 100))
+
+	end -- ZONE fork: end protection-% display guard (grok_actor_damage_balancer)
 
 	-- Satiety Bar
 	local satiety = actor:cast_Actor():conditions():GetSatiety()
