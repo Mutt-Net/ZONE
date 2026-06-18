@@ -30,7 +30,7 @@ MODS="/c/S.T.A.L.K.E.R Gamma/mods"
 WIN="$Z/zone_wpn_sounds_winners.txt"
 GT="$Z/zone_sound_gain_table.tsv"
 DEST="/c/S.T.A.L.K.E.R Gamma/mods/ZONE Weapon Sounds/gamedata/sounds/weapons"
-SNDBASE="gamedata/sounds/weapons"
+SNDBASE="gamedata/sounds/weapons"   # empty for a staged flat <mod>/<relpath> tree
 DRY=0; ONLY=""; Q="7"; JOBS=""
 while [ $# -gt 0 ]; do case "$1" in
   --mods-root) MODS="$2"; shift 2;;
@@ -41,6 +41,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --only) ONLY=",$(echo "$2" | tr ' ' ',')," ; shift 2;;
   --quality) Q="$2"; shift 2;;
   --jobs) JOBS="$2"; shift 2;;
+  --snd-base) SNDBASE="$2"; shift 2;;
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 [ "$DRY" -eq 1 ] || command -v ffmpeg >/dev/null || { echo "FATAL: ffmpeg not found"; exit 3; }
@@ -86,7 +87,7 @@ while IFS=$'\t' read -r rel mod; do
   [ -n "$rel" ] || continue
   if [ "${rel%/*}" = "$rel" ]; then base="${rel%.ogg}"; group="${base%%_*}"; else group="${rel%%/*}"; fi
   if [ -n "$ONLY" ] && [ "${ONLY/,$group,/}" = "$ONLY" ]; then skipped=$((skipped+1)); continue; fi
-  src="$MODS/$mod/$SNDBASE/$rel"
+  src="$MODS/$mod${SNDBASE:+/$SNDBASE}/$rel"
   if [ ! -f "$src" ]; then missing=$((missing+1)); echo "$src" >> /tmp/zone_snd_missing.txt; continue; fi
   if is_shotpool "$group"; then g="${GAIN_FILE[$rel]:-}"; else g="${GAIN_GROUP[$group]:-}"; fi
   if [ -n "$g" ]; then gained=$((gained+1)); printf '%s\t%s\t%s\n' "$g" "$src" "$DEST/$rel" >> "$WL"

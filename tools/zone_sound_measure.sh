@@ -27,13 +27,14 @@ Z="/z/texture_upscale"
 MODS="/c/S.T.A.L.K.E.R Gamma/mods"
 WIN="$Z/zone_wpn_sounds_winners.txt"
 OUT="$Z/zone_sound_measured.tsv"
-SNDBASE="gamedata/sounds/weapons"
+SNDBASE="gamedata/sounds/weapons"   # path under <mods-root>/<mod>/ to the sound; empty for a staged flat tree
 JOBS=""
 while [ $# -gt 0 ]; do case "$1" in
   --mods-root) MODS="$2"; shift 2;;
   --winners)   WIN="$2";  shift 2;;
   --out)       OUT="$2";  shift 2;;
   --jobs)      JOBS="$2"; shift 2;;
+  --snd-base)  SNDBASE="$2"; shift 2;;   # set "" when reading a staged <mod>/<relpath> tree
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 
@@ -71,7 +72,7 @@ measure_one() {
   if [ "${rel%/*}" = "$rel" ]; then local b="${rel%.ogg}"; group="${b%%_*}"; class="FLAT"
   else group="${rel%%/*}"; if is_shared "$group"; then class="SHARED"; else class="WEAPON"; fi; fi
   fname="${rel##*/}"; if is_fire_name "$fname"; then isfire=1; else isfire=0; fi
-  src="$MODS/$mod/$SNDBASE/$rel"
+  src="$MODS/$mod${SNDBASE:+/$SNDBASE}/$rel"
   if [ ! -f "$src" ]; then
     printf '%s\t%s\t%s\t%s\tNA\tNA\tNA\t%s\n' "$rel" "$group" "$class" "$mod" "$isfire"; return 0
   fi
