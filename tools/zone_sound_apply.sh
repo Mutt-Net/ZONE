@@ -65,6 +65,8 @@ detect_jobs() {
 [ -n "$JOBS" ] || JOBS=$(detect_jobs)
 
 is_shotpool() { case "$1" in _gunfire*|_boom*|_sd*|_cracks*) return 0;; *) return 1;; esac; }
+CYG=0; command -v cygpath >/dev/null 2>&1 && CYG=1
+to_native() { if [ "${CYG:-0}" = 1 ]; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 
 # load applied gains: OUTLIER rows with nonzero gain_clamped. GROUP-scope -> keyed
 # by weapon dir; FILE-scope -> keyed by exact relpath.
@@ -102,10 +104,11 @@ if [ "$DRY" -eq 0 ]; then
     IFS=$'\t' read -r act src dest <<<"$1"
     mkdir -p "$(dirname "$dest")"
     if [ "$act" = "COPY" ]; then cp -f "$src" "$dest"
-    else ffmpeg -nostats -hide_banner -y -i "$src" -af "volume=${act}dB" -c:a libvorbis -q:a "$ZQ" "$dest" 2>/dev/null; fi
+    else ffmpeg -nostats -hide_banner -y -i "$(to_native "$src")" -af "volume=${act}dB" -c:a libvorbis -q:a "$ZQ" "$(to_native "$dest")" 2>/dev/null; fi
   }
-  export -f apply_one; export ZQ="$Q"
-  xargs -P"$JOBS" -I{} bash -c 'apply_one "$1"' _ {} < "$WL"
+  export -f apply_one to_native; export ZQ="$Q" CYG
+  # NUL-delimited (paths contain apostrophes/spaces); each item = action<TAB>src<TAB>dest
+  tr '\n' '\0' < "$WL" | xargs -0 -P"$JOBS" -I{} bash -c 'apply_one "$1"' _ {}
 fi
 rm -f "$WL"
 

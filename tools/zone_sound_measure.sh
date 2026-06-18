@@ -61,6 +61,10 @@ detect_jobs() {
 
 is_shared() { case "$1" in _*|generic|bolt|rattle|weapons|shared) return 0;; *) return 1;; esac; }
 is_fire_name() { case "$1" in *shoot*|*_fire*|*_shot*|*gunfire*|*_boom*) return 0;; *) return 1;; esac; }
+# native-exe path: convert MSYS /z/.. -> Z:\.. when running a Windows ffmpeg under
+# Git Bash (cygpath present); on the Linux container cygpath is absent -> passthrough.
+CYG=0; command -v cygpath >/dev/null 2>&1 && CYG=1
+to_native() { if [ "${CYG:-0}" = 1 ]; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 
 # worker: measure one "rel<TAB>mod" -> exactly one TSV line on stdout.
 # A single-line write (<PIPE_BUF) to the shared pipe is atomic, so parallel
@@ -76,7 +80,7 @@ measure_one() {
   if [ ! -f "$src" ]; then
     printf '%s\t%s\t%s\t%s\tNA\tNA\tNA\t%s\n' "$rel" "$group" "$class" "$mod" "$isfire"; return 0
   fi
-  meas="$(ffmpeg -nostats -hide_banner -i "$src" -af ebur128=peak=true -f null - 2>&1)"
+  meas="$(ffmpeg -nostats -hide_banner -i "$(to_native "$src")" -af ebur128=peak=true -f null - 2>&1)"
   lufs="$(printf '%s\n' "$meas" | awk '/^ *I:/{v=$2} END{print v}')"
   tpk="$( printf '%s\n' "$meas" | awk '/Peak:/{v=$2}  END{print v}')"
   dur="$(printf '%s\n' "$meas" | awk -F'Duration: ' '/Duration:/{split($2,a,","); split(a[1],t,":"); print t[1]*3600+t[2]*60+t[3]; exit}')"
@@ -84,14 +88,15 @@ measure_one() {
   case "$lufs" in -inf|-70.0|-70) lufs="SILENT";; esac
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rel" "$group" "$class" "$mod" "$lufs" "$tpk" "$dur" "$isfire"
 }
-export -f measure_one is_shared is_fire_name
-export MODS SNDBASE
+export -f measure_one is_shared is_fire_name to_native
+export MODS SNDBASE CYG
 
 total=$(wc -l < "$WIN")
 echo "measuring $total files with $JOBS parallel jobs (cgroup-aware, 1 core reserved for the upscaler)..."
 printf 'relpath\tgroup\tclass\tmod\tlufs\ttpk\tdur\tis_fire\n' > "$OUT"
-# -I{} reads one whole line per item (newline-separated); preserves the embedded TAB
-xargs -P"$JOBS" -I{} bash -c 'measure_one "$1"' _ {} < "$WIN" >> "$OUT"
+# NUL-delimited so xargs treats quotes/spaces/tabs literally (mod names contain
+# apostrophes + spaces, e.g. "Oleh's ..."). Each item = one winner line w/ TAB.
+tr '\n' '\0' < "$WIN" | xargs -0 -P"$JOBS" -I{} bash -c 'measure_one "$1"' _ {} >> "$OUT"
 
 ok=$(( $(wc -l < "$OUT") - 1 ))
 miss=$(awk -F'\t' 'NR>1 && $5=="NA"' "$OUT" | wc -l)
