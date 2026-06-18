@@ -218,6 +218,24 @@ The §6/§7 weapon-sound standardisation: the audible defect was weapons jumping
 
 ---
 
+## Phase 8 — texture pass — DONE, in-engine verified (2026-06-18)
+
+The bulk texture upscale landed. **8,220 winners** (diffuse 4,096 / seamless 253 / normals 3,871) upscaled (RealESRGAN → NVTT BC7_UNORM, 2048-capped, full 12-mip chains, §4 normal-aware for the normals), assembled by `tools\zone_package_textures.sh` into the `ZONE Textures` MO2 overlay (**35 GB**, self-complete via passthrough) — deployed and validated through the native DDS loader. **Texture lane CLOSED.**
+
+**12 upscale failures handled.** The pipeline emitted 12 zero-byte `.dds` (scope crosshairs, LogoAMCM, glowstick, a blood decal, 2 normals, 2 ground-detail, blowout3 — likely the upscaler choking on specific large/UI types). The packager now detects empty/truncated upscales (`<148 B`) and **passes through the original** (loads fine, did in stock GAMMA); list in `/tmp/zone_pkg_passthrough.txt` for an optional targeted re-run. The 57 sub-1 KB files are NOT failures — legit tiny valid textures (8×8 statics, 16×16 `_bump#` gloss maps).
+
+**Packaging hardening (a crash + a self-inflicted crash drove it):** the engine FATALs on a zero-byte texture (`D3DX11GetImageInfoFromMemory`, dx10Texture.cpp:428, at main-menu `LogoAMCM.dds`). Fixes: empty/truncated-skip→passthrough; copy-to-temp + atomic rename (no half-written stub visible mid-copy); **idempotent skip** (dest already at source size → skip, so a re-run only fills gaps instead of re-copying 35 GB). Lesson logged: **never edit a script mid-run** — bash re-reads it from disk and the offset shift crashed the first run's parse near the end.
+
+**Render-default finding (§3.3) — the upscaled set needs different render settings than stock GAMMA.** First in-engine look showed heavy aliasing/shimmer. Root cause was *not* the textures (full mip chains, valid BC7) but the render config tuned for the old *soft* textures: `r__tf_mipbias -0.5` (forces a sharper mip than the surface warrants) **double-sharpened** the already-sharp upscales → high-frequency aliasing, and AA was off (`r2_aa off`/`r2_smaa off`; the `ssfx_taa` belonged to the culled Screen Space Shaders, inert). Fix verified live: **`r__tf_mipbias 0` + `r2_smaa on`** → "miles better" (AF was already 16, not the issue). **This is a ZONE-owned render default:** a natively-sharp texture set wants mipbias 0 (or mild positive) + a real AA pass, where GAMMA wanted −0.5. Carry into §3.3 render authoring.
+
+---
+
+## PHASE 8 — asset pass — CLOSED (2026-06-18)
+
+All three §6/§7 asset categories built and in-engine verified: **textures** (8,220 upscaled BC7, this section), **models** (the 10-mod safe-cull recorded, `cull:` 38de9f8 — 0-winner superseded bases), **sounds** (weapon-sound normalisation + explosive class, player-verified). Engine prerequisites all shipped earlier in the phase (native DDS loader, async cfg_save, present-path hardening). Owed at fork assembly: nothing pipeline-side — the curated assets deploy into the standalone as kept overlays (runbook F6); the ZONE render defaults (mipbias 0 + AA) land with §3.3 authoring. **Next per §11/the runbook: fork assembly (shadow→standalone), then Phase 9 installer.**
+
+---
+
 ## Phase 7 — UI rewrite — CLOSED (2026-06-12)
 
 **Closed in shadow/parallel form, ownership flip deferred to fork assembly — the same standard as Phases 3–6.** The §4.6 surfaces (hud/inventory/map/pda/main_menu) are owned and validated inside GAMMA without overrides; the flip to *replacing* GAMMA's UI happens when the fork is assembled.
