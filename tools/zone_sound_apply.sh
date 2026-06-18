@@ -39,15 +39,21 @@ esac; done
 [ -f "$WIN" ] || { echo "FATAL: winners list not found: $WIN"; exit 3; }
 [ -f "$GT" ]  || { echo "FATAL: gain table not found: $GT (run zone_sound_plan.sh)"; exit 3; }
 
-is_shared() { case "$1" in _*|generic|bolt|rattle|weapons|shared) return 0;; *) return 1;; esac; }
+is_shotpool() { case "$1" in _gunfire*|_boom*|_sd*|_cracks*) return 0;; *) return 1;; esac; }
 
-# load applied gains: group -> gain_clamped, only OUTLIER rows with nonzero gc
-declare -A GAIN
-while IFS=$'\t' read -r grp cls fire n ref mpk gain gc status mod; do
+# load applied gains from the gain table: OUTLIER rows with nonzero gain_clamped.
+# GROUP-scope -> keyed by weapon dir; FILE-scope -> keyed by exact relpath.
+declare -A GAIN_GROUP GAIN_FILE
+ng=0; nf=0
+while IFS=$'\t' read -r styp scope cls fire n ref mpk gain gc status mod; do
   [ "$status" = "OUTLIER" ] || continue
-  awk "BEGIN{exit !($gc != 0)}" && GAIN["$grp"]="$gc"
+  awk "BEGIN{exit !($gc != 0)}" || continue
+  case "$styp" in
+    GROUP) GAIN_GROUP["$scope"]="$gc"; ng=$((ng+1));;
+    FILE)  GAIN_FILE["$scope"]="$gc";  nf=$((nf+1));;
+  esac
 done < <(tail -n +2 "$GT")
-echo "applied-gain groups: ${#GAIN[@]}"
+echo "applied-gain: $ng weapon groups, $nf shot-pool files"
 
 gained=0; passed=0; missing=0; skipped=0
 > /tmp/zone_snd_missing.txt
@@ -58,7 +64,7 @@ while IFS=$'\t' read -r rel mod; do
   src="$MODS/$mod/$SNDBASE/$rel"
   if [ ! -f "$src" ]; then missing=$((missing+1)); echo "$src" >> /tmp/zone_snd_missing.txt; continue; fi
   dest="$DEST/$rel"
-  g="${GAIN[$group]:-}"
+  if is_shotpool "$group"; then g="${GAIN_FILE[$rel]:-}"; else g="${GAIN_GROUP[$group]:-}"; fi
   if [ -n "$g" ]; then
     gained=$((gained+1))
     if [ "$DRY" -eq 0 ]; then

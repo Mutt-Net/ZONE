@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # zone_sound_plan.sh - Pass 2 (planning) of weapon-sound normalisation.
-# Pure awk, no ffmpeg: consumes the measured TSV and emits the per-GROUP gain
-# table for review BEFORE any audio is touched. Re-run freely with different
+# Pure awk, no ffmpeg: consumes the measured TSV and emits the gain table for
+# review BEFORE any audio is touched. Re-run freely with different
 # --tolerance / --ceiling; no re-measuring needed.
 #
-# Method (SOUND_NORMALISATION_SPEC.md, Approach B + the layered-pool reality):
-#  - A group is FIRE-class if it contains a fire sound, or is a shared shot pool
-#    (_gunfire/_boom/_sd/_cracks). Only fire-class groups are candidates for
-#    gain. MECHANICAL-class groups (bolt/dryfire/rattle/handling-only) are left
-#    untouched -> this is the "don't flatten clicks up to gunfire" guard.
-#  - reference(group) = median LUFS of its fire sounds (fallback: loudest file).
-#  - baseline = median reference across OLEH'S fire-class per-weapon groups
-#    (the priority winner / reference pack).
-#  - A fire-class group is an OUTLIER if |reference - baseline| > tolerance;
-#    its gain = baseline - reference, clamped so no file's true-peak exceeds the
-#    ceiling after gain. Non-outliers -> gain 0.
+# Method (SOUND_NORMALISATION_SPEC.md, Approach B + the layered-pool reality §3a):
+#  Three group classes, two gain granularities:
+#   - WEAPON dirs          -> per-GROUP gain anchored on the group's fire sound
+#                             (mixed shot+reload+mech; preserves internal dynamics).
+#   - SHARED shot-pools     -> per-FILE gain toward baseline. _gunfire/_sd/_boom/
+#     (_gunfire/_sd/_boom/   _cracks are pack-mixed single-class (all gunshots),
+#      _cracks)              so per-file is safe AND is what closes the inter-pack
+#                            jump (per-group merely shifts the pool). [Mutt 06-18]
+#   - MECHANICAL pools      -> untouched (bolt/dryfire/rattle/shared/generic):
+#                             pulling clicks toward gunfire is the §1 trap.
+#  baseline = median reference across OLEH'S fire-class per-weapon groups.
+#  An outlier (group ref, or shot-pool file) deviates > tolerance from baseline;
+#  gain = baseline - level, clamped so true-peak <= ceiling after gain.
+#
+# Output (TSV): scope_type scope class fire n ref_lufs maxpk gain gain_clamped status mod
+#   scope_type = GROUP (apply by weapon dir) | FILE (apply by exact relpath)
 #
 # Usage:
 #   zone_sound_plan.sh [--in <tsv>] [--out <tsv>] [--tolerance 3.0] [--ceiling -1.0]
@@ -33,70 +38,76 @@ esac; done
 [ -f "$IN" ] || { echo "FATAL: measured TSV not found: $IN (run zone_sound_measure.sh first)"; exit 3; }
 
 awk -v TOL="$TOL" -v CEIL="$CEIL" -v OUT="$OUT" '
-function med(arr, n,   i, t, j, m) {            # median of arr[1..n] (sorts in place)
+function med(arr, n,   i, t, j, m) {
   for (i=2;i<=n;i++){ t=arr[i]; j=i-1; while(j>=1 && arr[j]>t){arr[j+1]=arr[j];j--} arr[j+1]=t }
   if (n==0) return "NA"
   m=int((n+1)/2); if (n%2) return arr[m]; else return (arr[m]+arr[m+1])/2.0
 }
+function clampgain(g, mpk,   gc) {                # turn-up clamped so peak<=ceiling; turn-down never clips
+  gc=g; if (g>0 && mpk!="NA" && mpk+g > CEIL+0) gc = CEIL+0 - mpk; return gc
+}
+function decide(level, mpk,   d, g) {             # -> "status\tgain\tgain_clamped"
+  if (level=="NA"||level=="SILENT") return "no-ref\t0.00\t0.00"
+  d = baseline - (level+0)
+  if (d > TOL+0 || d < -(TOL+0)) { g=d; return sprintf("OUTLIER\t%.2f\t%.2f", g, clampgain(g,mpk)) }
+  return "in-band\t0.00\t0.00"
+}
 BEGIN{ FS=OFS="\t" }
-NR==1 { next }                                  # header
+NR==1 { next }
 {
   rel=$1; grp=$2; cls=$3; mod=$4; lufs=$5; tpk=$6; isfire=$8
   grp_cls[grp]=cls; grp_n[grp]++
   if (!(grp in grp_mod)) grp_mod[grp]=mod
-  # is this group a shared shot pool? (fire-class even w/o a fire-named file)
-  if (grp ~ /^_gunfire/ || grp ~ /^_boom/ || grp ~ /^_sd/ || grp ~ /^_cracks/) grp_shotpool[grp]=1
+  shot = (grp ~ /^_gunfire/ || grp ~ /^_boom/ || grp ~ /^_sd/ || grp ~ /^_cracks/)
+  if (shot) grp_shot[grp]=1
   num = (lufs!="NA" && lufs!="SILENT")
-  if (num) { grp_lall[grp]= (grp in grp_lall? grp_lall[grp] " " : "") lufs }
+  if (num) grp_lall[grp]= (grp in grp_lall? grp_lall[grp] " " : "") lufs
   if (num && isfire=="1") { grp_lfire[grp]= (grp in grp_lfire? grp_lfire[grp] " " : "") lufs; grp_hasfire[grp]=1 }
   if (tpk!="NA") { if (!(grp in grp_maxpk) || tpk+0 > grp_maxpk[grp]+0) grp_maxpk[grp]=tpk+0 }
   if (mod ~ /Oleh/) grp_oleh[grp]=1
+  if (shot) { fc++; f_rel[fc]=rel; f_grp[fc]=grp; f_lufs[fc]=lufs; f_tpk[fc]=(tpk==""?"NA":tpk); f_mod[fc]=mod }
 }
 END{
-  # reference per group + fire-class flag
   for (g in grp_n) {
-    fire = (grp_hasfire[g] || grp_shotpool[g]) ? 1 : 0
+    fire = (grp_hasfire[g] || grp_shot[g]) ? 1 : 0
     grp_fire[g]=fire
     ref="NA"
     if (g in grp_lfire) { n=split(grp_lfire[g],a," "); ref=med(a,n) }
-    else if (g in grp_lall) {                  # fallback: loudest sustained file
-      n=split(grp_lall[g],a," "); mx=a[1]; for(i=2;i<=n;i++) if(a[i]+0>mx+0) mx=a[i]; ref=mx
-    }
+    else if (g in grp_lall) { n=split(grp_lall[g],a," "); mx=a[1]; for(i=2;i<=n;i++) if(a[i]+0>mx+0) mx=a[i]; ref=mx }
     grp_ref[g]=ref
   }
-  # baseline = median ref across Oleh fire-class WEAPON groups
   bn=0
   for (g in grp_n) if (grp_oleh[g] && grp_fire[g] && grp_cls[g]=="WEAPON" && grp_ref[g]!="NA") base_arr[++bn]=grp_ref[g]+0
   baseline = med(base_arr, bn)
   printf("baseline (median Oleh fire-class weapon ref): %s LUFS  (from %d groups)\n", baseline, bn) > "/dev/stderr"
   printf("tolerance: +/-%s LU   ceiling: %s dBTP\n", TOL, CEIL) > "/dev/stderr"
 
-  print "group\tclass\tfire\tn\tref_lufs\tmaxpk\tgain\tgain_clamped\tstatus\tmod" > OUT
-  outliers=0; moved=0
-  # deterministic-ish order: just iterate; downstream sorts for review
+  print "scope_type\tscope\tclass\tfire\tn\tref_lufs\tmaxpk\tgain\tgain_clamped\tstatus\tmod" > OUT
+  gout=0; fout=0; gmoved=0; fmoved=0
+  # GROUP rows: WEAPON dirs (per-group gain) + mechanical/other (skip). Shot-pools
+  # get a context header row (per-file-pool) then FILE rows below.
   for (g in grp_n) {
-    cls=grp_cls[g]; fire=grp_fire[g]; ref=grp_ref[g]; mpk=(g in grp_maxpk?grp_maxpk[g]:"NA")
-    gain=0; status="untouched"
-    if (!fire)            status="skip-mechanical"
-    else if (ref=="NA")   status="no-ref"
-    else if (baseline=="NA") status="no-baseline"
-    else {
-      d = baseline - (ref+0)
-      if (d > TOL+0 || d < -(TOL+0)) { gain=d; status="OUTLIER"; outliers++ }
-      else status="in-band"
+    cls=grp_cls[g]; mpk=(g in grp_maxpk?grp_maxpk[g]:"NA")
+    if (grp_shot[g]) {
+      printf("GROUP\t%s\t%s\tY\t%d\t%s\t%s\t0.00\t0.00\tper-file-pool\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, grp_mod[g]) >> OUT
+      continue
     }
-    gc=gain
-    if (gain!=0 && mpk!="NA") {                 # clamp positive gain so peak<=ceiling
-      if (mpk+gain > CEIL+0) gc = CEIL+0 - mpk
-      if (gc<0 && gain>0) gc=gc; # turning-up clamped down; turning-down never clips
-    }
-    if (gc!=0) moved++
-    printf("%s\t%s\t%s\t%d\t%s\t%s\t%.2f\t%.2f\t%s\t%s\n", g, cls, (fire?"Y":"N"), grp_n[g], ref, mpk, gain, gc, status, grp_mod[g]) >> OUT
+    if (!grp_fire[g]) { printf("GROUP\t%s\t%s\tN\t%d\t%s\t%s\t0.00\t0.00\tskip-mechanical\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, grp_mod[g]) >> OUT; continue }
+    split(decide(grp_ref[g], mpk), d, "\t"); status=d[1]; gain=d[2]; gc=d[3]
+    if (status=="OUTLIER") gout++; if (gc+0!=0) gmoved++
+    printf("GROUP\t%s\t%s\tY\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, gain, gc, status, grp_mod[g]) >> OUT
   }
-  printf("groups: %d   fire-class outliers: %d   groups moved: %d\n", length(grp_n), outliers, moved) > "/dev/stderr"
+  # FILE rows: every shared shot-pool file, per-file gain toward baseline
+  for (i=1;i<=fc;i++) {
+    split(decide(f_lufs[i], f_tpk[i]), d, "\t"); status=d[1]; gain=d[2]; gc=d[3]
+    if (status=="OUTLIER") fout++; if (gc+0!=0) fmoved++
+    printf("FILE\t%s\t%s\tY\t1\t%s\t%s\t%s\t%s\t%s\t%s\n", f_rel[i], "SHARED", f_lufs[i], f_tpk[i], gain, gc, status, f_mod[i]) >> OUT
+  }
+  printf("weapon-group outliers: %d (moved %d)   shot-pool file outliers: %d (moved %d)\n", gout, gmoved, fout, fmoved) > "/dev/stderr"
 }
 ' "$IN"
 
 echo "-> $OUT"
-echo "review:  sort -t$'\\t' -k9,9 -k7,7g $OUT   # outliers + largest gains first"
+echo "review GROUP rows: awk -F'\\t' '\$1==\"GROUP\"' $OUT | sort -t\$'\\t' -k10,10 -k8,8g"
+echo "review FILE  rows: awk -F'\\t' '\$1==\"FILE\" && \$10==\"OUTLIER\"' $OUT | wc -l"
 exit 0
