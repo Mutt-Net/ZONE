@@ -64,7 +64,8 @@ detect_jobs() {
 }
 [ -n "$JOBS" ] || JOBS=$(detect_jobs)
 
-is_shotpool() { case "$1" in _gunfire*|_boom*|_sd*|_cracks*) return 0;; *) return 1;; esac; }
+# per-file shot-pools (NOT _boom: it is explosive-class, normalised as one uniform GROUP)
+is_shotpool() { case "$1" in _gunfire*|_sd*|_cracks*) return 0;; *) return 1;; esac; }
 CYG=0; command -v cygpath >/dev/null 2>&1 && CYG=1
 to_native() { if [ "${CYG:-0}" = 1 ]; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 
@@ -73,7 +74,7 @@ to_native() { if [ "${CYG:-0}" = 1 ]; then cygpath -w "$1"; else printf '%s' "$1
 declare -A GAIN_GROUP GAIN_FILE
 ng=0; nf=0
 while IFS=$'\t' read -r styp scope cls fire n ref mpk gain gc status mod; do
-  [ "$status" = "OUTLIER" ] || continue
+  case "$status" in OUTLIER|explosive) ;; *) continue;; esac
   awk "BEGIN{exit !($gc != 0)}" || continue
   case "$styp" in
     GROUP) GAIN_GROUP["$scope"]="$gc"; ng=$((ng+1));;

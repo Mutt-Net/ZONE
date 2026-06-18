@@ -27,18 +27,30 @@ set -u
 Z="/z/texture_upscale"
 IN="$Z/zone_sound_measured.tsv"
 OUT="$Z/zone_sound_gain_table.tsv"
-TOL="3.0"; CEIL="-1.0"; MAXG="10.0"
+TOL="3.0"; CEIL="-1.0"; MAXG="10.0"; EXPLB="6.0"
 while [ $# -gt 0 ]; do case "$1" in
   --in) IN="$2"; shift 2;;
   --out) OUT="$2"; shift 2;;
   --tolerance) TOL="$2"; shift 2;;
   --ceiling) CEIL="$2"; shift 2;;
   --max-gain) MAXG="$2"; shift 2;;   # |gain| beyond this -> review-extreme (NOT auto-applied)
+  --expl-boost) EXPLB="$2"; shift 2;; # flat boost (dB) for the explosive class over source
   *) echo "unknown arg: $1"; exit 2;;
 esac; done
 [ -f "$IN" ] || { echo "FATAL: measured TSV not found: $IN (run zone_sound_measure.sh first)"; exit 3; }
 
-awk -v TOL="$TOL" -v CEIL="$CEIL" -v MAXG="$MAXG" -v OUT="$OUT" '
+awk -v TOL="$TOL" -v CEIL="$CEIL" -v MAXG="$MAXG" -v EXPLB="$EXPLB" -v OUT="$OUT" '
+# Explosive class: rockets/grenade-launchers + the _boom explosion pool. These are
+# intentionally a LOUDER class than rifles and carry their own internal dynamics
+# (_boom is distance-graded close->far). They are NOT normalised to the rifle
+# baseline; instead the whole class gets a flat uniform boost over SOURCE, which
+# raises impact while perfectly preserving distance/relative balance, and undoes
+# the earlier mistaken cuts on rpg7/gp30. No peak clamp (explosions ship hot).
+function is_expl(grp) {
+  if (grp ~ /^_boom/) return 1
+  if (grp=="rpg7" || grp=="rpg7_yang_prince" || grp=="gp25" || grp=="gp30" || grp=="grenade" || grp=="m203") return 1
+  return 0
+}
 function med(arr, n,   i, t, j, m) {
   for (i=2;i<=n;i++){ t=arr[i]; j=i-1; while(j>=1 && arr[j]>t){arr[j+1]=arr[j];j--} arr[j+1]=t }
   if (n==0) return "NA"
@@ -98,6 +110,12 @@ END{
   # get a context header row (per-file-pool) then FILE rows below.
   for (g in grp_n) {
     cls=grp_cls[g]; mpk=(g in grp_maxpk?grp_maxpk[g]:"NA")
+    if (is_expl(g)) {                              # explosive class: flat uniform boost, no clamp
+      st=(EXPLB+0==0?"explosive-0":"explosive")
+      printf("GROUP\t%s\t%s\tY\t%d\t%s\t%s\t%.2f\t%.2f\t%s\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, EXPLB+0, EXPLB+0, st, grp_mod[g]) >> OUT
+      if (EXPLB+0!=0) eout++
+      continue
+    }
     if (grp_shot[g]) {
       printf("GROUP\t%s\t%s\tY\t%d\t%s\t%s\t0.00\t0.00\tper-file-pool\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, grp_mod[g]) >> OUT
       continue
@@ -107,13 +125,16 @@ END{
     if (status=="OUTLIER") gout++; if (gc+0!=0) gmoved++
     printf("GROUP\t%s\t%s\tY\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n", g, cls, grp_n[g], grp_ref[g], mpk, gain, gc, status, grp_mod[g]) >> OUT
   }
-  # FILE rows: every shared shot-pool file, per-file gain toward baseline
+  # FILE rows: every shared shot-pool file, per-file gain toward baseline.
+  # _boom is explosive-class (handled as one uniform GROUP above) -> skip here.
   for (i=1;i<=fc;i++) {
+    if (is_expl(f_grp[i])) continue
     split(decide(f_lufs[i], f_tpk[i]), d, "\t"); status=d[1]; gain=d[2]; gc=d[3]
     if (status=="OUTLIER") fout++; if (gc+0!=0) fmoved++
     printf("FILE\t%s\t%s\tY\t1\t%s\t%s\t%s\t%s\t%s\t%s\n", f_rel[i], "SHARED", f_lufs[i], f_tpk[i], gain, gc, status, f_mod[i]) >> OUT
   }
   printf("weapon-group outliers: %d (moved %d)   shot-pool file outliers: %d (moved %d)\n", gout, gmoved, fout, fmoved) > "/dev/stderr"
+  printf("explosive-class groups boosted +%s dB: %d\n", EXPLB, eout+0) > "/dev/stderr"
 }
 ' "$IN"
 
