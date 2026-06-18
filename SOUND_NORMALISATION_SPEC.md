@@ -46,6 +46,34 @@ Group the winners by **weapon**, using the path under `sounds/weapons/`:
 A "weapon group" is all sounds (shots, reloads, mechanical, tails) for one
 weapon. **Gain is decided once per group and applied to every file in it.**
 
+### 3a. Structural reality (measured 2026-06-18 — the model has a gap here)
+
+`sounds/weapons/` is **not** purely per-weapon. The 5,160 winners break down as:
+- **WEAPON dirs** — 198 groups, 1,966 files (243 fire-named). The §3 per-group
+  model fits these: mixed shot+reload+mechanical, gain anchored on the fire
+  sound, preserves internal dynamics. ✅
+- **MECHANICAL pools** — `_bolt`, `_dryfire`, `_rattle`, `_shared`, `generic`,
+  `bolt`, `rattle`: quiet single-class. **Leave untouched** (the §1 trap). ✅
+- **SHARED shot-pools** — `_gunfire` (1,132), `_sd` suppressed (573), `_boom`
+  (190), `_cracks` (122): GAMMA's audio is *layered* — a weapon's shot = a
+  shared body from these pools, referenced per-weapon in the ltx. **These hold
+  61% of all audio and the actual loud bodies, yet per-group gain does NOT fix
+  them.** `_gunfire` alone is **560 Oleh's + 555 Dark Signal** — a 50/50 mix of
+  the two most loudness-divergent packs in one group. A single group gain shifts
+  the whole pool and leaves the inter-pack gap intact.
+
+**Open decision (blocks the shot-pool half of Pass 2):** shared shot-pools are a
+*single loudness class* (all gunshots), so normalising them **per-file** toward
+baseline is safe — it does not flatten across classes (the trap only bites when
+a group mixes shots and clicks, which these don't). Proposed refinement:
+- WEAPON dirs → per-group gain (§3, as written).
+- SHARED shot-pools → per-file (or per pool×pack) toward baseline.
+- MECHANICAL pools → untouched.
+
+The tooling (`zone_sound_{measure,plan,apply}.sh`) currently implements the
+group-level model; the per-file shot-pool path is the pending refinement once
+Mutt picks the approach.
+
 ---
 
 ## 4. Two-pass process
