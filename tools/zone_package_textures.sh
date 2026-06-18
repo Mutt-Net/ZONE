@@ -38,7 +38,7 @@ esac; done
 # disables this (treat un-upscaled as MISSING) for verifying a run's coverage.
 
 declare -A dest_seen   # relpath -> source list (collision detection)
-total=0; missing=0; collisions=0; passthru=0; bytes=0
+total=0; missing=0; collisions=0; passthru=0; bytes=0; skipexist=0
 > /tmp/zone_pkg_missing.txt; > /tmp/zone_pkg_collisions.txt; > /tmp/zone_pkg_passthrough.txt
 
 for list in $BUCKETS; do
@@ -64,13 +64,21 @@ for list in $BUCKETS; do
         missing=$((missing+1)); echo "$src  (${srcsz}B, no valid original)" >> /tmp/zone_pkg_missing.txt; continue
       fi
     fi
-    bytes=$(( bytes + $(stat -c%s "$src") ))
+    fsz=$(stat -c%s "$src")
+    bytes=$(( bytes + fsz ))
     cnt=$((cnt+1)); total=$((total+1))
+    d="$DEST/$rel"
+    # idempotent: a dest already at the final source size is correct -> skip the
+    # copy. Makes the packager resumable (re-run only fills gaps / fixes empties)
+    # instead of re-copying tens of GB.
+    if [ "$DRY" -eq 0 ] && [ -f "$d" ] && [ "$(stat -c%s "$d")" = "$fsz" ]; then
+      skipexist=$((skipexist+1)); continue
+    fi
     if [ "$DRY" -eq 0 ]; then
       # copy-to-temp + atomic rename: a dest .dds is never a half-written stub,
       # so launching the game mid-package can't read a 0-byte/truncated texture
       # (the LogoAMCM.dds D3DX11 FATAL class).
-      d="$DEST/$rel"; mkdir -p "$(dirname "$d")"
+      mkdir -p "$(dirname "$d")"
       cp -f "$src" "$d.zpart" && mv -f "$d.zpart" "$d"
     fi
   done < "$f"
@@ -79,7 +87,8 @@ done
 
 echo "----"
 echo "$([ "$DRY" -eq 1 ] && echo DRY-RUN || echo PACKAGED): $total files, $(( bytes/1024/1024 )) MB"
-if [ "$passthru" -gt 0 ]; then echo "passthrough (already hi-res, original copied): $passthru (see /tmp/zone_pkg_passthrough.txt)"; fi
+if [ "$skipexist" -gt 0 ]; then echo "already-present (idempotent skip): $skipexist"; fi
+if [ "$passthru" -gt 0 ]; then echo "passthrough (original copied, upscale missing/empty): $passthru (see /tmp/zone_pkg_passthrough.txt)"; fi
 if [ "$missing" -gt 0 ]; then echo "MISSING (no upscale AND no original): $missing (see /tmp/zone_pkg_missing.txt)"; fi
 if [ "$collisions" -gt 0 ]; then echo "COLLISIONS: $collisions (see /tmp/zone_pkg_collisions.txt)"; else echo "collisions: 0 (clean - winners dedup held)"; fi
 if [ "$DRY" -eq 0 ]; then echo "-> $DEST"; fi
