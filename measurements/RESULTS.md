@@ -200,6 +200,24 @@ Engine prerequisite for the texture upscale: **the renderer could not load the �
 
 ---
 
+## Phase 8 — weapon-sound normalisation — DONE, in-game verified (2026-06-18)
+
+The §6/§7 weapon-sound standardisation: the audible defect was weapons jumping in volume when switched between packs. The winner set is **5,160 sounds**, the union of three packs with different loudness philosophies — **Oleh's** (priority winner), **Dark Signal**, **JSRS**. Spec `SOUND_NORMALISATION_SPEC.md` (Approach B — outlier-only, per-weapon, Oleh's baseline). Deployed as the `ZONE Weapon Sounds` MO2 overlay (5,160 `.ogg`, 262 MB, top-priority over the source packs); **not committed** (binary game-install asset, like the texture mod) — the *tooling* is committed.
+
+**Pipeline — three composable scripts** (`tools\zone_sound_{measure,plan,apply}.sh`, commits `1c444bb`→`cd815ba`): **measure** (ffmpeg `ebur128` → per-file LUFS/true-peak/duration TSV, parallel `xargs -P`, cgroup-aware/1 core reserved for the upscaler), **plan** (pure-awk → the reviewable gain table; re-runnable with different `--tolerance`/`--max-gain`/`--expl-boost` with no re-measuring), **apply** (per-group/per-file gain re-encode + passthrough → the overlay mod, self-complete). Sources staged out of the scattered mod folders into one flat tree (`tools\zone_stage_sounds.sh`, `Z:\texture_upscale\wpn_sounds`, 268 MB) so measure reads sequentially, not 5,160 random reads across the stack. Run for real on the dev box (ffmpeg installed there): **5,160/5,160 measured, baseline −16.4 LUFS** (median of 46 Oleh fire-class weapon groups).
+
+**Structural finding (spec §3a) — `sounds/weapons/` is layered, not per-weapon.** Of the 5,160: **WEAPON dirs** (198 groups, 1,966 files) → per-GROUP gain anchored on the group's fire-sound median (preserves internal shot-vs-reload dynamics); **SHARED shot-pools** `_gunfire`/`_sd`/`_cracks` (~61% of audio, pack-mixed — `_gunfire` is 560 Oleh + 555 Dark Signal) → **per-FILE** gain (a single-class pool, so per-file is safe and is the only thing that closes the inter-pack jump — per-group merely shifts the pool); **MECHANICAL pools** `_bolt`/`_dryfire`/`_rattle`/`_shared` → untouched; **EXPLOSIVE class** (rpg/grenade/launcher + the distance-graded `_boom` pool) → flat uniform boost over source (below). Net **1,038 files normalised** + the explosive class; corrections clustered 3–8 LU.
+
+**Four real bugs the live run shook out** (synthetic tests passed; real data is messier):
+- **The `_shared` 742-file trap (inverted):** the loose fire-name regex matched "shot**gun**" → one file made the entire mechanical `_shared` pool "fire-class", about to boost 742 tails +14.4 dB. Fix: `--max-gain` (default 10) routes implausible corrections to `review-extreme`, never auto-applied — a real gunshot never needs ±15 dB; loudness is the oracle (caught this + 7 weapon groups with sub-−25 LUFS "fire" references).
+- **Peak-clamp force-cut:** a quiet-average/high-transient gunshot (`ak12custom` −23 LUFS / +9.7 dBTP) wanted +6.6 but the clamp formula flipped it into a −10.7 **cut**, crushing the transient. Fix: the clamp is gain-only — over-ceiling files get no boost *and no forced cut* (limiting is out of scope). 0 boosts breach the −1 dBTP ceiling.
+- **Explosive class (in-game feedback: rpg/explosives too quiet):** the pass had normalised rpg7/gp30 *down* −4.55/−3.40 toward the rifle baseline and per-file-flattened `_boom`'s intentional close→far distance grading — the trap, twice. Fix: explosives are a louder class; flat `--expl-boost` (default +6) over source, no clamp, `_boom` as one uniform group → impact up, distance preserved (close/far 10.4 dB spread intact). rpg7_shoot −13.9 → −7.8 LUFS, ~8–10 dB over rifles. **Player-verified ("works").**
+- **Tooling:** native-path translation (cygpath) for a Windows ffmpeg under Git Bash, and NUL-delimited `xargs` (mod names carry apostrophes — "Oleh's").
+
+**Acceptance:** objective — 2/3 test weapons landed dead on −16.4, shot+reload moved by the same offset (dynamics preserved); the abakan overshoot was a pre-existing source mastering spread (one shot 4.6 dB below the weapon's others), per-group gain preserving it by design. Subjective — player auditioned the A/B set + fired weapons/RPG in-game, confirmed. **Sound lane CLOSED.** Owed at fork assembly: nothing pipeline-side; the overlay deploys into the standalone like any kept asset (runbook F6).
+
+---
+
 ## Phase 7 — UI rewrite — CLOSED (2026-06-12)
 
 **Closed in shadow/parallel form, ownership flip deferred to fork assembly — the same standard as Phases 3–6.** The §4.6 surfaces (hud/inventory/map/pda/main_menu) are owned and validated inside GAMMA without overrides; the flip to *replacing* GAMMA's UI happens when the fork is assembled.
