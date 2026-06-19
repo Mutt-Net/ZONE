@@ -382,7 +382,7 @@ wanted between hard ones. F5 depends on F2 for the status panel.
 | F1.4 trader/stash | ✅ trader stripped (ZONE trade config); stash = base/keep | in-game check at F1.5 |
 | F1.5 flip+validate | ✅ economy active=true (fork omits GAMMA economy stack) | in-game check |
 | F2 survival | ✅ F2.1 penalties + F2.2 heal routing + F2.3 active=true | in-game check |
-| F3 alife | ⏳ next (most net-new) | independent |
-| F4 weapons | ☐ (config pass) | independent, lowest risk |
+| F3 alife | ✅ active=true — F3.1 relations/F3.4 combat = base; F3.2/3.3 population engine; F3.5a anomaly fields (F3.5b Pulse + F3.5c artefacts = follow-ons) | **in-game validate (highest-risk: spawn replacement)** |
+| F4 weapons | ⏳ next (config pass) | independent, lowest risk |
 | F5 UI | ☐ (mostly promotion) | after F2 |
 | F6 assets | ☐ (built, needs profile) | independent / Phase 9 |
