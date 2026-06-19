@@ -15,6 +15,7 @@ zone_economy_loot.session = {
     pickups = 0,
     money_gained = 0,
     money_spent = 0,
+    corpses_looted = 0,
 }
 
 local last_money = nil
@@ -50,6 +51,25 @@ function zone_economy_loot.update(dt, actor)
         zone_utils.log("economy money %s%s -> %s (session +%s/-%s)",
             delta > 0 and "+" or "", tostring(delta), tostring(money),
             tostring(s.money_gained), tostring(s.money_spent))
+    end
+end
+
+-- F1.2 full-takeover: ZONE owns corpse-loot generation. The adopted
+-- death_manager delegates create_release_item() here; this owns the loot policy
+-- decision + accounting and invokes do_spawn for the mechanical (base-identical)
+-- spawn. Shadow-safe: the spawn matches base, so GAMMA loot is unchanged where
+-- this file doesn't win priority; is_active() gates only ZONE accounting.
+--   npc:      the corpse object
+--   do_spawn: death_manager's local spawn body (closure over its drop settings)
+-- The despawner loot-loss bug (grok_dynamic_despawner, §7.6) is moot in the
+-- fork — that GAMMA mod is omitted; base simulation despawn applies.
+function zone_economy_loot.spawn_corpse_loot(npc, do_spawn)
+    if not (npc and do_spawn) then return end
+    do_spawn(npc)
+    zone_economy_loot.session.corpses_looted = zone_economy_loot.session.corpses_looted + 1
+    if zone_economy.is_active() then
+        zone_utils.log("economy loot (owned): corpse %s spawned (session %s)",
+            tostring(npc:id()), tostring(zone_economy_loot.session.corpses_looted))
     end
 end
 
