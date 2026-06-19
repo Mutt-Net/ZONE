@@ -69,3 +69,20 @@ slot/ruck.ogg` "Invalid ogg-comment version". The adopted ui_inventory expects
 GAMMA interface sounds the fork omits/re-encodes. Inventory opens fine; just
 logs warnings. Fix in the polish pass (ship the interface sounds in ZONE Core or
 guard the sound_object calls).
+
+## Engine (deferred, significant): DX12 render broken without the shader stack
+
+The DX12 exe (renderer_r5) expects the Screen Space Shaders / ssfx shader library
+(`ssfx_water_ssr`, `ssfx_ao`, the SSAO phase). With the shader stack omitted
+(§3.3), the render PIPELINE crashes — `CRenderTarget::phase_ssao` access-violation
+on load (null RT), independent of `r2_ssao` value. So DX12 render isn't deferrable
+polish — it's blocking play. Resolution paths (all later/§3.3 track):
+- keep an interim shader stack (Enhanced Shaders 188 + SSS 190) IF r5-compatible;
+- author ZONE's §3.3 shader/render set;
+- or rebuild a DX11 exe from the current engine tree (has the native DDS loader)
+  so DX11 + ZONE Textures works.
+
+**For fork-assembly validation now: use DX11 (R4) — base shaders, no ssfx, stable
+(Phase 1 confirmed). The existing DX11AVX exe (Jun 6) predates the native DDS
+loader (Jun 13), so run it with ZONE Textures DISABLED (BC7 would assert on
+D3DX11). Gameplay/domain validation is renderer-independent.**
