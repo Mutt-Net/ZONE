@@ -2,9 +2,15 @@
 ; Authoritative file - no DLTX override stacking. Values land here as modules are consolidated (Phases 3+).
 
 [alife]
-; Master switch for zone_alife applying changes. Shadow (census/observation
-; only) while GAMMA's A-Life is live.
-active = false
+; Master switch for zone_alife applying changes. FLIPPED true at F3 (2026-06-19):
+; ZONE drives dynamic population (F3.3, hooks fill_start_position) and dynamic
+; anomaly fields (F3.5a, regenerate each emission); relations (F3.1) and combat
+; (F3.4) stay base-authoritative. Fork omits the whole GAMMA A-Life stack (ZCP,
+; AI Rework, NPC Spawns, Mutants Overhaul, DAO, Warfare, loadouts). Both active
+; systems are defensive (pcall → base fallback) but UNVALIDATED — this is the
+; highest-risk flip (it replaces new-game spawns). Validate on a FRESH save.
+; F3.5b/c (The Pulse, DAO type→artefact seeding) are polish follow-ons.
+active = true
 
 [alife_census]
 ; Faction population census interval in seconds; 0 disables.
