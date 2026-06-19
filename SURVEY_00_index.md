@@ -29,6 +29,7 @@
 | 17 | `SURVEY_17_combat_ai.md` | Combat AI: 20+ GOAP files, 6 sub-schemes, danger system, enemy filtering, training tiers | ~14K |
 | 18 | `SURVEY_18_pda_ui.md` | PDA & UI: tab system, inventory grid, MCM framework, main menu, XML layouts | ~8K |
 | 19 | `SURVEY_19_weather_environment.md` | Weather/environment: surge/emission system, psi-storms, NPC rush-to-cover, 9 mods | ~12K |
+| 20 | `SURVEY_20_dynamic_anomalies_dao.md` | DAO (drx_da_main): dynamic anomaly generator, emission regeneration, type→artefact seeding, §5 audit + ZCP overlap, zone_anomalies keep/cut | ~8K |
 
 ---
 

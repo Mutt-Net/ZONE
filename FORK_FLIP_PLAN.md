@@ -235,12 +235,19 @@ engine A-Life** (smart_terrain 60KB, sim_squad 49KB, sim_board, smr_* family).
   Hook the callback, don't fork `smart_terrain` wholesale.
 - **F3.4 combat sub-schemes** (SURVEY_17 6-scheme + zone_events dispatch).
 - **F3.5 anomaly fields + Pulse** (bind_anomaly_field) → `zone_alife_anomaly_fields`:
-  spawn fields from config, shuffle on emissions, The Pulse.
+  spawn fields from config, shuffle on emissions, The Pulse. **Plus harvest from
+  DAO** (decision below): type→artefact seeding + the per-level
+  `hazardous_anomalies/regions/*.ltx` data + the emission-driven full-regeneration
+  approach — all re-implemented §5-clean, surge hook via `zone_events`.
 - **CUT:** civil war (smr_civil_war — not in ZONE design, §3.2).
 - **Routed elsewhere:** smr_loot → `zone_economy` (≈F1.2), game_setup world items
   → `zone_economy`, bind_awr workshop → crafting.
-- **DAO (mod 234):** survey first → `zone_anomalies` keep/rewrite/cut. Not yet
-  surveyed (no SURVEY for drx_da_main).
+- **DAO (mod 234) — DECIDED (Mutt 2026-06-19): harvest-into-F3.5, do NOT keep as a
+  module.** Surveyed in `SURVEY_20`: DAO fails §5 (62 bare globals, ~20 direct
+  callbacks, monkey-patch) and overlaps the ZCP field port. Harvest its two
+  ZCP-absent ideas (type→artefact seeding, per-level region tables + regen
+  approach) into F3.5; cut the rest (incl. bundled thirst/sleep, trader/loadout
+  inject). `zone_anomalies` stays **reserved but empty**.
 - **Validate:** census numbers hold post-flip, spawns populate to the configured
   density, faction relations from the dumped matrix, fields place + Pulse fires.
 - **Omit at flip:** AI Rework, NPC Spawns, Mutants Overhaul, NPC Loadouts, Guards
