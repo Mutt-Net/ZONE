@@ -2,9 +2,15 @@
 ; Authoritative file - no DLTX override stacking. Values land here as modules are consolidated (Phases 3+).
 
 [survival]
-; Master switch for zone_survival applying effects. Keep false while GAMMA's
-; survival scripts are live (shadow mode: model runs, nothing is applied).
-active = false
+; Master switch for zone_survival applying effects. FLIPPED true at F2.3
+; (2026-06-19): ZONE drives needs (thirst/sleep deprivation drain), radiation
+; (progressive health drain on the curve), and the medical pipeline (F2.1 limb
+; penalties/regen + F2.2 med-item heal routing). Fork profile omits the whole
+; GAMMA survival stack (BHS 184, Radiation Effects/Dynamic Areas, Psy rework/
+; Fields, Sleep Balance, Immersive Sleep, Campfire regens). NB: thirst/sleep
+; have no HUD readout yet (status panel = F5); the survival_hud log digest is
+; the in-game readout until then. Validate on a FRESH fork save.
+active = true
 
 [survival_needs]
 ; GAMMA-exact mechanics on the native 0..10000 scale (actor_status_thirst /
