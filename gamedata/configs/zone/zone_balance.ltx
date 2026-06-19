@@ -43,9 +43,13 @@ dry_rate = 0.01
 shadow_log_period = 60
 
 [economy]
-; Master switch for zone_economy applying effects. Shadow (observation only)
-; while GAMMA's economy scripts are live.
-active = false
+; Master switch for zone_economy applying effects. FLIPPED true at F1.5
+; (2026-06-19): ZONE owns craft (F1.1 ui_workshop), loot (F1.2 death_manager),
+; trade (F1.4 stripped trade config) and rides base for item-use plumbing
+; (F1.3). The craft/loot seams are shadow-safe (mechanically base-identical), so
+; this flag now gates ZONE accounting/ownership logging, not behaviour. Validate
+; on a FRESH fork save.
+active = true
 
 [economy_loot]
 money_tick_seconds = 1.0
