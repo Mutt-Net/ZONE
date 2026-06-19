@@ -93,24 +93,39 @@ base `craft.ltx` free. Shadow-safe. Gates green, deployed.
   despawn cycle without dropping its loot.
 - **Omit at flip:** `*Dynamic Loot`, NPC Loadouts/Loot Claim, Despawner Balance.
 
-### F1.3 — Item-use routing spine  (invasive — F2 depends on it)
-- **Now:** `actor_on_item_use` is bridged → `item_use` event; survival already
-  subscribes. But **base `itms_manager`** (packed, `itms_manager.script:87-95`)
-  *also* self-registers `actor_on_item_use/before_use/drop/take` — the
-  un-namespaced GAMMA anti-pattern. Two owners.
-- **Owed:** ZONE owns the item-flow callbacks through `zone_events`; neuter base
-  `itms_manager`'s registrations so there's one routing spine. This is the
-  surface F2's medical-item routing and consumable effects ride on.
-- **Approach:** ship `gamedata/scripts/itms_manager.script` (shadow of the packed
-  one) that keeps the data/helpers other base scripts read (20 base scripts
-  reference it — `ui_workshop`, `bind_stalker`) but **removes its
-  `RegisterScriptCallback` block**, deferring routing to `zone_events`. Verify the
-  20 dependents only call data/helper functions, not the callbacks. Highest blast
-  radius — every consumable.
-- **Validate:** use medkit / food / drink / repair kit — effects fire once
-  (no double-processing), `item_use` log matches shadow.
-- **Omit at flip:** the GAMMA `itms_manager` extension (mod 184 BHS layer) and the
-  economy-coupled item scripts.
+### F1.3 — Item-use routing spine  ✅ RESCOPED (2026-06-19): spine already exists
+**Original plan (neuter base `itms_manager`) was a misread and is dropped.**
+Investigation findings:
+- Base `itms_manager` is **1533 lines** (the runbook's "~50k" was GAMMA's BHS
+  extension, not base). Its `actor_on_item_use/take/drop/before_use` bodies do
+  **essential base item plumbing** — chocolate→chocolate_p, bolts packs, empty
+  syringes, item combination, multi-use discharge, deployable mgun, watch,
+  explosive barrels. ZONE does *not* reimplement these; neutering them would
+  **break base item behaviour**. The §5 "one registrar" rule governs ZONE's own
+  scripts, not base Anomaly's.
+- `zone_events` already bridges base `actor_on_item_use` → `item_use`, and
+  `zone_survival` already subscribes. `RegisterScriptCallback` is additive, so
+  base `itms_manager` and `zone_events` **coexist** — base does item plumbing,
+  ZONE gets the event. No double-routing. **The spine has worked since F0.**
+- The keystone entanglement (runbook §1) was GAMMA's BHS `itms_manager` extension
+  (mod 184) double-processing medical items. On the fork **that's omitted** — so
+  the conflict resolves *by omission*. F2 survival's medical routing rides the
+  confirmed `item_use` spine when it flips.
+- Base `itms_manager` deps are all base (`actor_effects`, `txr_routes`,
+  `ui_debug_weather`, `utils_item`) — no GAMMA-only refs; clean on the fork.
+
+**Actual F1.3 deliverable (small):** *settle + verify*, not build.
+- **Decision:** fork's `itms_manager` = **pure base** (omit all 3 GAMMA
+  overrides: BHS 184, "Starter items not broken", "Ammo Parts on Hover"). The
+  starter-items / ammo-hover tweaks are minor QoL — revisit in polish.
+- ZONE does **not** adopt `itms_manager` — owning 1533 lines of base item
+  plumbing buys structural ownership with ~zero policy benefit (gold-plating).
+  "Full takeover" = ZONE owns economy *policy* (craft/loot/trade — done/doing)
+  and rides base for item-use plumbing; the medical-routing *policy* is
+  zone_survival's (F2), riding the confirmed event spine.
+- **F2 is therefore unblocked now** — no F1.3 build gates it.
+- **Validate (at F1.5/F2):** use medkit/food/drink — `item_use` reaches ZONE,
+  base plumbing (syringes/combination) still works, no double-processing.
 
 ### F1.4 — Trader config + stash population
 - **Now:** `_trader` observes (`actor_trade` → sold/bought counts); `_stash` is
@@ -314,9 +329,9 @@ wanted between hard ones. F5 depends on F2 for the status panel.
 |---|---|---|
 | F0 foundation | ✅ 10/10 modules boot standalone | — |
 | F1.1 craft | ✅ built, deployed | smoke-test |
-| F1.2 loot spawner | ⏳ next | — |
-| F1.3 use spine | ☐ | F2 blocker |
-| F1.4 trader/stash | ☐ | — |
+| F1.2 loot spawner | ✅ built, deployed | smoke-test |
+| F1.3 use spine | ✅ rescoped — spine already exists (no build); itms_manager = pure base | F2 unblocked |
+| F1.4 trader/stash | ⏳ next | — |
 | F1.5 flip+validate | ☐ | **F1 closed → F2** |
 | F2 survival | ☐ (most built) | after F1.3 |
 | F3 alife | ☐ (most net-new) | independent |

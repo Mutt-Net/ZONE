@@ -42,6 +42,20 @@ fonts) is in the current 74-mod profile (`zone_profile_f0_modlist.txt`). Further
 asset polish (the full KEEP set, REVIEW-tier taste calls in `FORK_KEEPOMIT.md`) is
 deferred to the polish pass.
 
+## Item-use / inspect animations (KEEP batch — deferred to asset pass)
+
+Confirmed missing in-fork 2026-06-19 (Mutt): no eat/drink/heal/bandage/inspect
+animations. Cause: the **entire FDDA animation stack is disabled** in
+`zone_profile_f0_modlist.txt` — `40 FDDA`, `447 FDDA Redone`, `371/378 Enhanced`,
+`FDDA Rework`, `39 RemadeAnimations`, `95 weapon inspection`. All KEEP assets,
+never layered into the 102-mod profile. **Not a regression** — the mods just
+aren't on. FDDA *core* item-use anims (food/drink/drugs/bandage) are fairly
+independent and safe to enable early; the FDDA *Enhanced* layers share the
+Gunslinger/MFS framework with the weapon reanimations (the coupled all-or-nothing
+DLTX web), so those land with the **F4/F6 coherent weapon pass**. Decision
+(Mutt 2026-06-19): keep parked, layer all KEEP animations together at the asset
+pass rather than pulling FDDA forward mid-F1.
+
 ## Other parked cosmetic/non-blocking
 
 - Vanilla starting loadout (GAMMA loadout mods omitted) — content/config choice.

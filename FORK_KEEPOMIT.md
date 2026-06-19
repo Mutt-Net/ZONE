@@ -154,6 +154,26 @@ profile modlist (the F0-correct version superseding `zone_profile_f0_modlist.txt
 
 ---
 
+## Finding (2026-06-19): `itms_manager` = pure base (F1.3 decision)
+
+Base Anomaly `itms_manager.script` (1533 lines) is **KEEP as base substrate** —
+it does essential base item plumbing (chocolate/bolts/syringes/combination/
+multi-use discharge) that ZONE does not reimplement, and its `actor_on_item_*`
+registrations **coexist** with `zone_events` (additive callbacks; base does
+plumbing, ZONE gets the bridged event). ZONE does **not** adopt or neuter it.
+
+**OMIT all 3 GAMMA `itms_manager` overrides:**
+- `184- Body Health System (BHS)` — the medical/survival extension (zone_survival
+  domain; this was the keystone double-processing entanglement, resolved by
+  omission).
+- `G.A.M.M.A. Starter items are not broken` — minor QoL tweak (−6 lines); revisit
+  in polish.
+- `Wildkins's Ammo Parts on Hover` — tooltip tweak (+1 line); revisit in polish.
+
+Result: the fork runs **pure base `itms_manager`**; the `item_use` event spine to
+ZONE survival/economy is functional (proven since F0). See `FORK_FLIP_PLAN.md`
+§F1.3.
+
 ## Finding (2026-06-19): the weapon-model web is all-or-nothing
 
 The batch crashed on a DLTX duplicate (`wpn_mk47_tcwp_snd_shoot` — template-
