@@ -27,6 +27,17 @@ penalty_rng_factor = 0.08
 [survival_medical]
 ; Engine hit amounts are ~0..1; limb pools are 50/100 hp (SURVEY_13 13.3)
 damage_scale = 100
+; F2.1 active-mode penalties/regen (mirror GAMMA BHS; a limb is "broken" at
+; hp <= broken_threshold). Broken leg => stamina drained above the speed cap
+; (can't run; both legs => can't walk). Broken arm => weapon camera-sway.
+; ZONE adds a gentle passive regen (GAMMA default is 0 / meds-only).
+regen_per_sec = 0.4
+broken_threshold = 1
+leg_run_speed_cap = 30
+leg_walk_speed_cap = 10
+leg_broken_power = 0.01
+arm_sway = true
+arm_sway_power = 1.0
 
 [survival_radiation]
 ; GAMMA curve (SURVEY_13 13.6): life loss = damage_k * rad^damage_exp

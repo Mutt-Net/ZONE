@@ -23,6 +23,27 @@ local BONE_TO_LIMB = {
 
 local LIMB_MAX = { torso = 100, head = 50, arm_l = 50, arm_r = 50, leg_l = 50, leg_r = 50 }
 
+-- F2.2 medical-item heal table — section -> per-limb restore, mirroring GAMMA
+-- BHS's `medkits` table (zzz_player_injuries §13.3) on ZONE limb keys
+-- (leftarm->arm_l etc.). Applied instantly on item_use in active mode (GAMMA
+-- spreads it over a timeregen window; instant is the ZONE simplification). A
+-- structured data table like BONE_TO_LIMB, so it lives in script, not ltx.
+local HEAL_BY_ITEM = {
+    bandage         = { torso = 2, arm_l = 3, arm_r = 3, leg_l = 3, leg_r = 3 },
+    medkit          = { head = 5,  torso = 5,  arm_l = 2, arm_r = 2, leg_l = 2, leg_r = 2 },
+    medkit_army     = { head = 7,  torso = 8,  arm_l = 3, arm_r = 3, leg_l = 3, leg_r = 3 },
+    medkit_scientic = { head = 10, torso = 8,  arm_l = 4, arm_r = 4, leg_l = 4, leg_r = 4 },
+    stimpack        = { head = 5,  torso = 5,  arm_l = 3, arm_r = 3, leg_l = 3, leg_r = 3 },
+    stimpack_army   = { head = 5,  torso = 7,  arm_l = 3, arm_r = 3, leg_l = 3, leg_r = 3 },
+    stimpack_scientic = { head = 6, torso = 9, arm_l = 4, arm_r = 4, leg_l = 4, leg_r = 4 },
+    morphine        = { head = 8,  torso = 5,  arm_l = 4, arm_r = 4, leg_l = 4, leg_r = 4 },
+    rebirth         = { head = 11, torso = 11, arm_l = 5, arm_r = 5, leg_l = 5, leg_r = 5 },
+    adrenalin       = { head = 10, torso = 10, arm_l = 5, arm_r = 5, leg_l = 5, leg_r = 5 },
+    analgetic       = { head = 3,  torso = 3,  arm_l = 2, arm_r = 2, leg_l = 2, leg_r = 2 },
+    survival_kit    = { torso = 11, arm_l = 3, arm_r = 3, leg_l = 3, leg_r = 3 },
+    jgut            = { arm_l = 5, arm_r = 5, leg_l = 5, leg_r = 5 },
+}
+
 zone_survival_medical.limbs = {}
 
 local function reset_limbs()
@@ -33,6 +54,14 @@ end
 
 function zone_survival_medical.init()
     cfg.damage_scale = zone_config.get_float("balance", "survival_medical", "damage_scale", 100)
+    -- F2.1 active-mode penalty/regen tuning (zone_balance.ltx [survival_medical]).
+    cfg.regen_per_sec      = zone_config.get_float("balance", "survival_medical", "regen_per_sec", 0.4)
+    cfg.broken_threshold   = zone_config.get_float("balance", "survival_medical", "broken_threshold", 1)
+    cfg.leg_run_speed_cap  = zone_config.get_float("balance", "survival_medical", "leg_run_speed_cap", 30)
+    cfg.leg_walk_speed_cap = zone_config.get_float("balance", "survival_medical", "leg_walk_speed_cap", 10)
+    cfg.leg_broken_power   = zone_config.get_float("balance", "survival_medical", "leg_broken_power", 0.01)
+    cfg.arm_sway           = zone_config.get_bool ("balance", "survival_medical", "arm_sway", true)
+    cfg.arm_sway_power     = zone_config.get_float("balance", "survival_medical", "arm_sway_power", 1.0)
     reset_limbs()
 end
 
@@ -67,8 +96,90 @@ function zone_survival_medical.on_hit(amount, bone_index)
         string.format("%.1f", old), string.format("%.1f", pool[limb]))
 end
 
+-- F2.1: active-mode limb regen + penalties, mirroring GAMMA BHS
+-- (zzz_player_injuries §13.3). A limb is "broken" at hp <= broken_threshold
+-- (GAMMA breaks at exactly 0). Penalties: a broken LEG drains stamina when the
+-- actor moves faster than the speed cap (can't run; both legs => can't walk);
+-- a broken ARM adds a camera-sway effector while a weapon is held. Regen is a
+-- gentle ZONE trickle (GAMMA's default is 0 / meds-only) so limbs recover
+-- without meds too — meds (F2.2) just heal faster. Shadow mode never calls this.
+local broken_arm_sway_ok = true  -- self-disables if the cam anm is absent in the fork
+
+local function is_broken(pool, limb)
+    return (pool[limb] or 0) <= cfg.broken_threshold
+end
+
+local function apply_arm_sway(actor)
+    local slot = actor:active_slot()
+    if not (slot == 1 or slot == 2 or slot == 3) then return end
+    if not actor:item_in_slot(slot) then return end
+    -- earthquake anm is base in most builds but ships via a GAMMA mod too; guard
+    -- so a missing anm in the fork degrades to "no sway" instead of erroring.
+    local ok = pcall(function()
+        level.add_cam_effector("camera_effects\\earthquake_1.anm", 9921, true, "", 0, true, cfg.arm_sway_power)
+    end)
+    if not ok then broken_arm_sway_ok = false end
+end
+
+function zone_survival_medical.apply(dt, actor)
+    local pool = zone_survival_medical.limbs
+
+    -- 1. Gentle passive regen.
+    if cfg.regen_per_sec > 0 then
+        for limb, max in pairs(LIMB_MAX) do
+            local hp = pool[limb] or max
+            if hp < max then
+                pool[limb] = zone_utils.clamp(hp + cfg.regen_per_sec * dt, 0, max)
+            end
+        end
+    end
+
+    -- 2. Leg penalty: a broken leg caps running; both broken caps walking.
+    local leg_l_broken = is_broken(pool, "leg_l")
+    local leg_r_broken = is_broken(pool, "leg_r")
+    if leg_l_broken or leg_r_broken then
+        local v = actor:get_movement_speed()
+        local speed2 = v.x * v.x + v.y * v.y + v.z * v.z
+        local both = leg_l_broken and leg_r_broken
+        local cap = both and cfg.leg_walk_speed_cap or cfg.leg_run_speed_cap
+        if speed2 > cap then
+            actor.power = both and 0.0 or math.min(actor.power, cfg.leg_broken_power)
+        end
+    end
+
+    -- 3. Arm penalty: a broken arm shakes the weapon (guarded, self-disabling).
+    if cfg.arm_sway and broken_arm_sway_ok and (is_broken(pool, "arm_l") or is_broken(pool, "arm_r")) then
+        apply_arm_sway(actor)
+    end
+end
+
+-- F2.2: medical-item heal routing, riding the F1.3 item_use spine (base
+-- actor_on_item_use -> zone_events item_use). Active mode only — shadow keeps
+-- GAMMA authoritative. Looks the used section up in HEAL_BY_ITEM and restores
+-- the listed limb pools (clamped to max). Engine HP/bleed restore from the item
+-- (boost_health_restore etc.) is still handled by base, untouched.
+function zone_survival_medical.on_item_use(item, sec)
+    if not zone_survival.is_active() then return end
+    sec = sec or (item and item:section())
+    local heal = sec and HEAL_BY_ITEM[sec]
+    if not heal then return end
+    local pool = zone_survival_medical.limbs
+    for limb, amount in pairs(heal) do
+        local max = LIMB_MAX[limb]
+        if max then
+            pool[limb] = zone_utils.clamp((pool[limb] or max) + amount, 0, max)
+        end
+    end
+    zone_utils.log("survival heal '%s' -> limbs %s/%s/%s/%s/%s/%s", sec,
+        string.format("%.0f", pool.head),  string.format("%.0f", pool.torso),
+        string.format("%.0f", pool.arm_l), string.format("%.0f", pool.arm_r),
+        string.format("%.0f", pool.leg_l), string.format("%.0f", pool.leg_r))
+end
+
 function zone_survival_medical.update(dt, actor)
-    -- Limb regeneration / penalties belong to active mode (later phase).
+    if zone_survival.is_active() then
+        zone_survival_medical.apply(dt, actor)
+    end
 end
 
 function zone_survival_medical.save(envelope)
