@@ -151,3 +151,19 @@ KEEP (models/anims/audio/maps) and start the F1 economy flip.
 Exact per-mod assignment is derived by applying the rules; this manifest is the
 policy + the boot-critical set. Approve / adjust, then it generates the `ZONE`
 profile modlist (the F0-correct version superseding `zone_profile_f0_modlist.txt`).
+
+---
+
+## Finding (2026-06-19): the weapon-model web is all-or-nothing
+
+The batch crashed on a DLTX duplicate (`wpn_mk47_tcwp_snd_shoot` — template-
+generated, not literal in any file). The weapon model/anim mods are a **tightly
+coupled DLTX override web**: a cherry-picked *subset* breaks the override/template
+chains (two TCWP templates collide), while the full GAMMA set or none both work.
+Name- and content-filters both leak (DLTX delta filenames don't match `wpn_*`).
+
+**Decision:** the asset KEEP batch is **non-weapon only** (creatures/world models/
+audio/particles/maps/fonts/item-anims — safe, independent). The weapon set is
+deferred to a **dedicated coherent-set pass**: enable the *full* GAMMA weapon-mod
+set minus the 10 culled bases (`WEAPON_MODEL_KEEPCULL`), preserving the chains —
+not a classifier subset.
