@@ -26,7 +26,7 @@ use std::process::ExitCode;
 
 /// Adopted legacy files (each carries a provenance header). R2 does not
 /// apply until their callbacks are normalised through zone_events.
-const ADOPTED: &[&str] = &["ui_inventory", "ui_pda_taskboard_tab"];
+const ADOPTED: &[&str] = &["ui_inventory", "ui_pda_taskboard_tab", "ui_workshop"];
 
 struct Violation {
     file: String,

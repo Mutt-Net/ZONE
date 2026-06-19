@@ -75,3 +75,63 @@ function zone_economy_crafting.craft(result_section)
     zone_utils.log("crafted %s x '%s' (tier %s)", tostring(recipe.count or 1), result_section, tostring(recipe.tier))
     return true
 end
+
+-- F1 full-takeover entry point: the adopted ui_workshop craft UI delegates its
+-- already-resolved selection here so ZONE owns the craft execution. Unlike
+-- craft() (the section-driven internal API), this consumes the exact instances
+-- the UI resolved — ingredient item ids, partial-discharge "remains", the
+-- result section/count — so ammo boxes and charged-item discharge match base.
+--
+-- The consume+spawn is mechanically identical to base, so it runs in BOTH modes
+-- (crafting must not break on the GAMMA-shadow profile). is_active() gates only
+-- ZONE's accounting: in active mode the craft is counted as ZONE-owned flow.
+--   craft_item:        array; craft_item[i] = list of object ids to release
+--   craft_item_remain: array; craft_item_remain[i] = { id, cnt } to discharge
+--   craft_item_r:      { result_section, count }
+function zone_economy_crafting.execute_resolved(craft_item, craft_item_remain, craft_item_r)
+    if not craft_item_r or not craft_item_r[1] then
+        zone_utils.log_error("zone_economy_crafting", "execute_resolved called with no result")
+        return false
+    end
+
+    -- Consume: release supportive ingredient instances + discharge partials.
+    for i = 1, #craft_item do
+        if #craft_item[i] > 0 then
+            for j = 1, #craft_item[i] do
+                alife_release_id(craft_item[i][j])
+            end
+        end
+        local rem = craft_item_remain[i]
+        local id_r = rem and rem.id
+        if id_r then
+            local obj_itm = level.object_by_id(id_r)
+            local cnt = rem.cnt
+            if obj_itm and cnt then
+                for _ = 1, cnt do
+                    utils_item.discharge(obj_itm)
+                end
+            end
+        end
+    end
+
+    -- Spawn the result (ammo packs carry a count; everything else is N items).
+    local result_section = craft_item_r[1]
+    local count = craft_item_r[2] or 1
+    if IsItem("ammo", result_section) then
+        alife_create_item(result_section, db.actor, { ammo = count })
+    else
+        for _ = 1, count do
+            alife_create_item(result_section, db.actor)
+        end
+    end
+
+    game_statistics.increment_statistic("items_crafted")
+
+    if zone_economy.is_active() then
+        zone_economy_crafting.session = zone_economy_crafting.session or { crafted = 0 }
+        zone_economy_crafting.session.crafted = zone_economy_crafting.session.crafted + 1
+        zone_utils.log("economy craft (owned): %s x '%s' (session %s)",
+            tostring(count), result_section, tostring(zone_economy_crafting.session.crafted))
+    end
+    return true
+end
