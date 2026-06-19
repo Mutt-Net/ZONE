@@ -1,9 +1,14 @@
 -- zone_economy_stash.script — stash system (sub-file of zone_economy, §4.3)
 --
--- §4.3 end state: procedural stash population, no meta stashes. GAMMA's
--- treasure manager (grok_treasure_manager.ltx, Stash Overhaul stack) is the
--- consolidation source. Skeleton in Phase 4 — population logic lands with
--- ownership at fork assembly.
+-- F1.4 decision (Mutt 2026-06-19): stash population = base behaviour, KEEP.
+-- Base Anomaly treasure_manager (778 lines) is fully config-driven by
+-- items\settings\treasure_manager.ltx and already does what §4.3 wants —
+-- procedural population by tier/kind/weight into INVBOX objects. GAMMA's stash
+-- mods (Stash Overhaul, New Stashes Location, despawner stash patches) are
+-- omitted in the fork, so base treasure_manager is the clean owner. Mutt chose
+-- "procedural + keep unique stashes" = base behaviour, so ZONE ships no stash
+-- config override; this module owns the policy slot and observes. Content/rarity
+-- tuning (a ZONE treasure_manager.ltx) is a later balance pass if wanted.
 
 zone_economy_stash = zone_economy_stash or {}
 

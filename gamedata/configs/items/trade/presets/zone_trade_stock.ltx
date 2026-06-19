@@ -1,0 +1,96 @@
+; zone_trade_stock.ltx — ZONE F1.4 authoritative trader sell-stock (ZONE_architecture.md §4.3)
+;
+; The stripped trader: traders SELL only consumables / ammo / crafting parts.
+; Weapons, armour, helmets, artefacts, and gear are NOT sold — they come from
+; loot + craft (Mutt's call 2026-06-19). The buy side (trade_*_buy) is untouched,
+; so traders still BUY looted gear and the loot→money economy holds.
+;
+; Every trader's [trader] buy_supplies repoints to [zone_trader_supplies] below.
+; Section names verified against base trade supplies. Counts are restock amounts;
+; the second column is the spawn probability. Specialised trader stocks
+; (medic-heavy meds, mechanic toolkits) are a later balance tuning pass.
+
+; ---- consumables: food / drink / cooking ----
+[zone_trader_consumables]
+bread                   = 4, 1
+breadold                = 4, 1
+kolbasa                 = 4, 1
+tushonka                = 4, 1
+conserva                = 4, 1
+sausage                 = 3, 1
+corn                    = 2, 1
+beans                   = 2, 1
+chili                   = 2, 1
+mre                     = 1, 1
+ration_ru               = 1, 1
+ration_ukr              = 1, 1
+mineral_water           = 4, 1
+water_drink             = 4, 1
+energy_drink            = 3, 1
+akvatab                 = 3, 1
+caffeine                = 2, 1
+tea                     = 2, 1
+vodka                   = 3, 1
+beer                    = 3, 1
+cigarettes              = 4, 1
+hand_rolling_tobacco    = 2, 1
+box_matches             = 4, 1
+cooking                 = 2, 1
+kerosene                = 1, 1
+charcoal                = 2, 1
+
+; ---- medical ----
+[zone_trader_meds]
+medkit                  = 4, 1
+medkit_army             = 3, 1
+medkit_scientic         = 2, 1
+bandage                 = 6, 1
+antirad                 = 4, 1
+army_bandage            = 4, 1
+medkit_simple           = 4, 1
+drug_antidot            = 2, 1
+drug_radioprotector     = 2, 1
+drug_psy_blockade       = 2, 1
+drug_booster            = 2, 1
+drug_coagulant          = 2, 1
+sok_limon               = 2, 1
+
+; ---- ammo (common calibres; full coverage tuned at F1.5) ----
+[zone_trader_ammo]
+ammo_9x18_fmj           = 4, 1
+ammo_9x18_pmm           = 3, 1
+ammo_9x19_fmj           = 4, 1
+ammo_9x19_pbp           = 3, 1
+ammo_9x39_pab9          = 3, 1
+ammo_9x39_ap            = 2, 1
+ammo_5.45x39_fmj        = 4, 1
+ammo_5.45x39_ap         = 3, 1
+ammo_5.56x45_ss190      = 4, 1
+ammo_5.56x45_ap         = 3, 1
+ammo_7.62x39_fmj        = 4, 1
+ammo_7.62x39_ap         = 3, 1
+ammo_7.62x54_7h1        = 3, 1
+ammo_7.62x54_ap         = 2, 1
+ammo_12x70_buck         = 4, 1
+ammo_12x76_zhekan       = 3, 1
+ammo_11.43x23_fmj       = 3, 1
+ammo_5.7x28_fmj         = 3, 1
+ammo_gauss              = 1, 1
+
+; ---- crafting parts / toolkits / repair ----
+[zone_trader_parts]
+toolkit_s               = 2, 1
+toolkit_p               = 2, 1
+device_torch            = 1, 1
+light_repair_kit        = 2, 1
+medium_repair_kit       = 1, 1
+helmet_repair_kit       = 1, 1
+armor_repair_fa         = 1, 1
+guide_to_repair         = 1, 1
+prt_i_resistors         = 4, 1
+prt_i_capacitors        = 4, 1
+prt_i_transistors       = 4, 1
+prt_i_copper            = 4, 1
+
+; ---- the composite stock every trader sells ----
+[zone_trader_supplies]:zone_trader_consumables,zone_trader_meds,zone_trader_ammo,zone_trader_parts

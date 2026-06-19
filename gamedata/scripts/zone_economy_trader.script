@@ -1,9 +1,14 @@
 -- zone_economy_trader.script — trade observation (sub-file of zone_economy, §4.3)
 --
--- §4.3 end state: stripped trader, consumables/ammo only, single economy
--- config. Shadow mode logs every trade through the verified actor_on_trade
--- callback (item, sell_bye, money) so real GAMMA price flows become the
--- baseline data for zone_economy.ltx pricing.
+-- §4.3 end state: stripped trader, consumables/ammo only, single economy config.
+-- F1.4 (Mutt 2026-06-19): the strip is realised as ZONE-authoritative trade
+-- config — configs\items\trade\*.ltx repoint every trader's buy_supplies to
+-- [zone_trader_supplies] (presets\zone_trade_stock.ltx): consumables/ammo/parts
+-- only. The buy side (trade_*_buy) is untouched so looted gear still sells and
+-- the loot->money loop holds. Pricing stays base coefficients (GAMMA-adjacent);
+-- per-item tuning toward the shadow captures is a balance pass. This module
+-- keeps observing actor_on_trade (item, sell_bye, money) — the money-delta log
+-- is the F1.5 trade-validation oracle.
 
 zone_economy_trader = zone_economy_trader or {}
 

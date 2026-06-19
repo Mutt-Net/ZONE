@@ -127,18 +127,29 @@ Investigation findings:
 - **Validate (at F1.5/F2):** use medkit/food/drink — `item_use` reaches ZONE,
   base plumbing (syringes/combination) still works, no double-processing.
 
-### F1.4 — Trader config + stash population
-- **Now:** `_trader` observes (`actor_trade` → sold/bought counts); `_stash` is
-  an empty `init()`.
-- **Owed:** trader = §4.3 stripped trader (consumables/ammo only, no gear) +
-  pricing authored from the shadow-captured GAMMA price flows → `zone_economy.ltx`
-  / `item_registry.ltx`. stash = procedural population (no meta stashes),
-  consolidating `grok_treasure_manager` (Stash Overhaul 60–63).
-- **Approach:** trader pricing is config-first (the shadow `economy trade` logs
-  are the price oracle); stash population is a `zone_economy_stash.populate(stash)`
-  hook on stash creation. Both `is_active`-gated.
-- **Validate:** trade prices match the curated table; found stashes contain
-  procedurally-rolled loot, no meta/duplicate stashes.
+### F1.4 — Trader config + stash population  ✅ DONE (2026-06-19)
+Both turned out config-centric (like F1.3): base substrate runs clean on the
+fork; the work is balance/design, decided with Mutt.
+- **Stash → base behaviour, KEEP** (Mutt: "procedural + keep unique stashes").
+  Base `treasure_manager` (778 lines) is fully config-driven by
+  `treasure_manager.ltx` and already does procedural tier/kind/weight population;
+  GAMMA's stash mods are omitted. ZONE ships **no** stash override;
+  `zone_economy_stash` owns the policy slot + observes. Content/rarity tuning is a
+  later pass if wanted.
+- **Trader → stripped to consumables/ammo/parts** (Mutt's call). Realised as
+  ZONE-authoritative trade config: `configs\items\trade\*.ltx` (33 files) repoint
+  every trader's `buy_supplies` to `[zone_trader_supplies]`
+  (`presets\zone_trade_stock.ltx` — consumables/meds/ammo/parts). The buy side
+  (`trade_*_buy`) is **untouched**, so looted gear still sells → loot→money holds.
+  Pricing = base coefficients (GAMMA-adjacent); per-item tuning toward the shadow
+  captures deferred. `zone_economy_trader` keeps observing `actor_trade` — its
+  money-delta log is the F1.5 trade oracle.
+- **Validate (at F1.5, in-game):** traders stock only consumables/ammo/parts,
+  you can still sell looted gear, stashes roll procedurally. Orphaned base
+  `[supplies_N]` sections are harmless dead config (trim later).
+- **GAMMA-profile note:** the ZONE trade configs shadow GAMMA's on the shared
+  ZONE Core, so the GAMMA profile also shows stripped traders (same accepted
+  divergence as loot; fork is the target).
 - **Omit at flip:** Economy* pricing mods, Stash Overhaul stack, Rare Stashes
   Balance, Lottery, Streamlined/Upgrades pricing.
 
@@ -331,8 +342,8 @@ wanted between hard ones. F5 depends on F2 for the status panel.
 | F1.1 craft | ✅ built, deployed | smoke-test |
 | F1.2 loot spawner | ✅ built, deployed | smoke-test |
 | F1.3 use spine | ✅ rescoped — spine already exists (no build); itms_manager = pure base | F2 unblocked |
-| F1.4 trader/stash | ⏳ next | — |
-| F1.5 flip+validate | ☐ | **F1 closed → F2** |
+| F1.4 trader/stash | ✅ trader stripped (ZONE trade config); stash = base/keep | in-game check at F1.5 |
+| F1.5 flip+validate | ⏳ next | **F1 closed → F2** |
 | F2 survival | ☐ (most built) | after F1.3 |
 | F3 alife | ☐ (most net-new) | independent |
 | F4 weapons | ☐ (config pass) | independent, lowest risk |
