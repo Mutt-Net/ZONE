@@ -216,6 +216,31 @@ dumped matrix), `_anomaly_fields` (~21 lines, stub).
   was a measurement harness, not a parallel implementation. Build incrementally:
   spawn_config first (data), then population control, then combat sub-schemes,
   then field placement. Consider sub-steps F3.1–F3.4 when reached.
+
+**Decisions (Mutt 2026-06-19):** (1) **Port ZCP dynamic A-Life** — the full
+net-new build, A-Life as ZONE's differentiator. (2) **Survey DAO first**, then
+decide `zone_anomalies` keep/cut.
+
+**Reality discovered:** the 4 alife sub-modules are **observation-only** (census/
+count/dump/detect) — no `apply()` bodies, so flipping `[alife] active` does
+nothing today; F3 is genuinely net-new. **ZCP is ~12k lines overriding core
+engine A-Life** (smart_terrain 60KB, sim_squad 49KB, sim_board, smr_* family).
+`SURVEY_08_ZCP.md` already maps it — the authoritative port guide. Port scope
+(per §8.7), all into `zone_alife` except where noted:
+- **F3.1 relations** → authoritative `faction_relations` (base values, owned).
+- **F3.2 spawn templates** → `zone_alife.ltx`: ZCP per-level weighted mutant
+  tables (the hardcoded `mutant_spawn_per_level` → config) + spawn groups.
+- **F3.3 population control** (smr_pop) → hook `simulation_board:fill_start_position`
+  (§8.5 flow) → `zone_alife` population/faction/squad logic + respawn control.
+  Hook the callback, don't fork `smart_terrain` wholesale.
+- **F3.4 combat sub-schemes** (SURVEY_17 6-scheme + zone_events dispatch).
+- **F3.5 anomaly fields + Pulse** (bind_anomaly_field) → `zone_alife_anomaly_fields`:
+  spawn fields from config, shuffle on emissions, The Pulse.
+- **CUT:** civil war (smr_civil_war — not in ZONE design, §3.2).
+- **Routed elsewhere:** smr_loot → `zone_economy` (≈F1.2), game_setup world items
+  → `zone_economy`, bind_awr workshop → crafting.
+- **DAO (mod 234):** survey first → `zone_anomalies` keep/rewrite/cut. Not yet
+  surveyed (no SURVEY for drx_da_main).
 - **Validate:** census numbers hold post-flip, spawns populate to the configured
   density, faction relations from the dumped matrix, fields place + Pulse fires.
 - **Omit at flip:** AI Rework, NPC Spawns, Mutants Overhaul, NPC Loadouts, Guards
@@ -343,9 +368,9 @@ wanted between hard ones. F5 depends on F2 for the status panel.
 | F1.2 loot spawner | ✅ built, deployed | smoke-test |
 | F1.3 use spine | ✅ rescoped — spine already exists (no build); itms_manager = pure base | F2 unblocked |
 | F1.4 trader/stash | ✅ trader stripped (ZONE trade config); stash = base/keep | in-game check at F1.5 |
-| F1.5 flip+validate | ⏳ next | **F1 closed → F2** |
-| F2 survival | ☐ (most built) | after F1.3 |
-| F3 alife | ☐ (most net-new) | independent |
+| F1.5 flip+validate | ✅ economy active=true (fork omits GAMMA economy stack) | in-game check |
+| F2 survival | ✅ F2.1 penalties + F2.2 heal routing + F2.3 active=true | in-game check |
+| F3 alife | ⏳ next (most net-new) | independent |
 | F4 weapons | ☐ (config pass) | independent, lowest risk |
 | F5 UI | ☐ (mostly promotion) | after F2 |
 | F6 assets | ☐ (built, needs profile) | independent / Phase 9 |
