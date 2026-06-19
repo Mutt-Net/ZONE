@@ -6,6 +6,15 @@
 -- the registry snapshots the live ballistics row of every weapon the actor
 -- touches, degradation measures real wear-per-shot and jam conditions —
 -- empirical data instead of hand-copying 138 upgrade configs (SURVEY_14).
+--
+-- F4 resolution (Mutt 2026-06-19): weapons = base authoritative, KEEP. The fork
+-- omits the entire GAMMA weapon-balance pile (GBOOBS 181-183, Enhanced Recoil,
+-- Guns Have No Condition, easier cleaning, Detailed Stats, the 138 upgrade
+-- configs), so base ballistics/degradation/upgrades ARE the single source — the
+-- 138→1 collapse by omission (like relations F3.1 / combat F3.4). These
+-- sub-modules stay observe-only (no apply body); [weapons] active is an
+-- ownership marker. They keep capturing live data for any future retune. Weapon
+-- models/anims = the coherent-set pass (F4/F6 deferred, all-or-nothing DLTX web).
 
 zone_weapons = zone_weapons or {}
 

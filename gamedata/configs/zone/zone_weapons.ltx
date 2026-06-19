@@ -4,9 +4,17 @@
 ; rows + measured wear-per-shot), not hand-copied from GAMMA's 138 configs.
 
 [weapons]
-; Master switch for zone_weapons applying overrides. Shadow (capture only)
-; while GAMMA's weapon configs are live.
-active = false
+; Master switch for zone_weapons. FLIPPED true at F4 (2026-06-19): the fork omits
+; the whole GAMMA weapon-balance pile (GBOOBS Ballistics 181-183, Enhanced
+; Recoil, Guns Have No Condition, Guns easier cleaning, Detailed Weapon Stats,
+; the 138 upgrade configs + pricing), so BASE weapon ballistics/degradation/
+; upgrades run clean as the single authoritative source — the "138→1 collapse"
+; achieved by omission (same pattern as relations F3.1 / combat F3.4). The
+; zone_weapons sub-modules are observe-only (no apply body), so this flag is an
+; ownership marker, not behaviour; they keep capturing live ballistics/wear data
+; for any future ZONE retune. Weapon MODELS/anims are the coherent-set pass
+; (F4/F6 deferred — the all-or-nothing DLTX web, FORK_KEEPOMIT finding).
+active = true
 
 [weapons_degradation]
 ; Log measured wear stats every N shots per weapon.
