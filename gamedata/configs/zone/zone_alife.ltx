@@ -22,3 +22,13 @@ zombie_chance = 4
 faction_random_chance = 20
 stalker_pop_factor = 1.0
 mutant_pop_factor = 1.0
+
+[anomaly_fields]
+; F3.5 dynamic anomaly fields (ZCP bind_anomaly_field port + DAO harvest). Active
+; mode only — spawns anomalies near smart terrains and REGENERATES them after
+; every emission, so the Zone reshapes each surge. Capped so it can't flood the
+; sim. (The Pulse + DAO type→artefact seeding are F3.5b/c follow-ons.)
+spawn_chance_per_smart = 25
+max_total = 120
+radius = 3
+max_offset = 30

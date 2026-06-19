@@ -1,21 +1,121 @@
--- zone_alife_anomaly_fields.script — dynamic field placement + The Pulse (sub-file of zone_alife, §4.4)
+-- zone_alife_anomaly_fields.script — dynamic anomaly fields (sub-file of zone_alife, §4.4)
 --
--- Consolidation target: ZCP's bind_anomaly_field (dynamic anomaly-field
--- placement + the weather-triggered Pulse event, SURVEY_08). DISTINCT from
--- Demonized's Dynamic Anomalies Overhaul (drx_da_main) which becomes the
--- separate zone_anomalies module — §4.4 says do not conflate them.
--- Phase 5 skeleton: detect whether ZCP's binder is present in the live pack
--- so the consolidation source is confirmed; placement logic lands at fork
--- assembly.
+-- F3.5: ZCP's bind_anomaly_field (SURVEY_08 §8.3-E) ported §5-clean, harvesting
+-- DAO's approach (SURVEY_20 §20.8): smart-terrain-relative random placement +
+-- emission-driven *regeneration* (remove and respawn, not just on/off shuffle).
+-- Anomalies are spawned near smart terrains (DAO's offset model) using the
+-- engine spawn primitive ZCP/DAO share (alife_create + utils_stpk anom-zone
+-- data). On each emission end the field is regenerated, so the Zone reshapes
+-- after every surge.
+--
+-- Active mode only; defensive throughout (pcall, section_exist) and shadow-safe
+-- — inert until the F3 flip. Spawn is capped so it can't flood the sim.
+--
+-- F3.5b TODO: The Pulse (electro-psy sky strike on emission, bind_anomaly_field
+--            pulse_anomaly_*). F3.5c TODO: DAO type→artefact seeding into the
+--            generated zones (SURVEY_20 §20.4, anomaly_type_to_artefacts).
 
 zone_alife_anomaly_fields = zone_alife_anomaly_fields or {}
 
-zone_alife_anomaly_fields.zcp_present = false
+local cfg = {}
+
+-- Anomaly section pool (zone_mine_* — verified against base/DAO region configs).
+-- Weak/average variants kept so fields aren't uniformly lethal.
+local ANOMALY_TYPES = {
+    "zone_mine_blast", "zone_mine_vortex", "zone_mine_springboard",
+    "zone_mine_electric_weak", "zone_mine_gravitational_weak",
+    "zone_mine_gravitational_average", "zone_mine_sphere",
+}
+
+zone_alife_anomaly_fields.spawned = {}   -- [server_id] = true, the dynamic set
+local was_surging = false
+local seeded = false
 
 function zone_alife_anomaly_fields.init()
-    -- _G lookup auto-loads the script if it exists; pcall guards the miss.
-    local ok, binder = pcall(function() return _G["bind_anomaly_field"] end)
-    zone_alife_anomaly_fields.zcp_present = ok and binder ~= nil
-    zone_utils.log("anomaly_fields: ZCP bind_anomaly_field %s",
-        zone_alife_anomaly_fields.zcp_present and "present" or "absent")
+    cfg.spawn_chance = zone_config.get_float("alife", "anomaly_fields", "spawn_chance_per_smart", 25)
+    cfg.max_total    = zone_config.get_float("alife", "anomaly_fields", "max_total", 120)
+    cfg.radius       = zone_config.get_float("alife", "anomaly_fields", "radius", 3)
+    cfg.offset       = zone_config.get_float("alife", "anomaly_fields", "max_offset", 30)
+end
+
+local function exists(sec)
+    return sec and ini_sys:section_exist(sec)
+end
+
+local function spawn_one(smart)
+    local sec = ANOMALY_TYPES[math.random(#ANOMALY_TYPES)]
+    if not exists(sec) then return end
+    local p = smart:position()
+    local pos = vector():set(
+        p.x + (math.random() * 2 - 1) * cfg.offset,
+        p.y,
+        p.z + (math.random() * 2 - 1) * cfg.offset)
+    local se = alife_create(sec, pos, smart:level_vertex_id(), smart:game_vertex_id())
+    if not se then return end
+    -- Give it a concrete shape/radius (ZCP/DAO both set anom-zone data).
+    local data = utils_stpk.get_anom_zone_data(se)
+    if data then
+        data.shapes = { [1] = { shtype = 0,
+            offset = vector():set(0, 0, 0), center = vector():set(0, 0, 0), radius = cfg.radius } }
+        utils_stpk.set_anom_zone_data(data, se)
+    end
+    zone_alife_anomaly_fields.spawned[se.id] = true
+end
+
+local function clear_fields()
+    for id in pairs(zone_alife_anomaly_fields.spawned) do
+        local se = alife_object(id)
+        if se then alife_release(se) end
+    end
+    zone_alife_anomaly_fields.spawned = {}
+end
+
+-- Generate a fresh field across the registered smart terrains (capped).
+local function generate_fields()
+    clear_fields()
+    local board = sim_board and sim_board.get_sim_board()
+    if not (board and board.smarts) then return end
+    local count = 0
+    for _, entry in pairs(board.smarts) do
+        if count >= cfg.max_total then break end
+        local smart = entry.smrt
+        if smart and math.random(1, 100) <= cfg.spawn_chance then
+            spawn_one(smart)
+            count = count + 1
+        end
+    end
+    zone_utils.log("alife anomaly_fields (owned): generated %s dynamic anomalies", tostring(count))
+end
+
+function zone_alife_anomaly_fields.update(dt, actor)
+    if not zone_alife.is_active() then return end
+
+    -- Initial seed once per session after the sim is up.
+    if not seeded then
+        seeded = true
+        pcall(generate_fields)
+        return
+    end
+
+    -- Regenerate on emission END (surging -> not surging transition).
+    local mgr = surge_manager and surge_manager.get_surge_manager()
+    local surging = mgr and mgr.started or false
+    if was_surging and not surging then
+        pcall(generate_fields)
+    end
+    was_surging = surging
+end
+
+function zone_alife_anomaly_fields.save(envelope)
+    -- Persist the dynamic set so a reload doesn't orphan/duplicate the field.
+    local ids = {}
+    for id in pairs(zone_alife_anomaly_fields.spawned) do ids[#ids + 1] = id end
+    envelope.anomaly_fields = { ids = ids, seeded = seeded }
+end
+
+function zone_alife_anomaly_fields.load(envelope)
+    local t = envelope.anomaly_fields or {}
+    zone_alife_anomaly_fields.spawned = {}
+    for _, id in ipairs(t.ids or {}) do zone_alife_anomaly_fields.spawned[id] = true end
+    seeded = t.seeded or false
 end

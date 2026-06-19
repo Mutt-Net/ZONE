@@ -36,6 +36,25 @@ function zone_alife.on_update(binder, delta_ms)
     end
 end
 
+-- rawget per the snd_open-class lesson: m.save/load on a hookless sub-module
+-- would fall through _G to the Lua builtins and abort the loop.
+function zone_alife.on_save(m_data)
+    local envelope = {}
+    for _, m in ipairs(zone_alife._submodules) do
+        local fn = rawget(m, "save")
+        if fn then fn(envelope) end
+    end
+    m_data.zone_alife = envelope
+end
+
+function zone_alife.on_load(m_data)
+    local envelope = m_data.zone_alife or {}
+    for _, m in ipairs(zone_alife._submodules) do
+        local fn = rawget(m, "load")
+        if fn then fn(envelope) end
+    end
+end
+
 function zone_alife.init()
     zone_alife._active = zone_config.get_bool("alife", "alife", "active", false)
 
@@ -52,6 +71,8 @@ function zone_alife.init()
     zone_events.subscribe("actor_update", "zone_alife", zone_alife.on_update, 70)
     zone_events.subscribe("npc_death",    "zone_alife", function(victim, who) zone_alife_simulation.on_npc_death(victim, who) end, 70)
     zone_events.subscribe("fill_start_position", "zone_alife", function() zone_alife_population.on_fill_start_position() end, 70)  -- F3.3 dynamic population
+    zone_events.subscribe("save_state",   "zone_alife", zone_alife.on_save, 70)
+    zone_events.subscribe("load_state",   "zone_alife", zone_alife.on_load, 70)
 
     zone_utils.log("zone_alife ready (%s sub-modules, mode=%s)",
         tostring(#zone_alife._submodules),
