@@ -70,19 +70,22 @@ GAMMA interface sounds the fork omits/re-encodes. Inventory opens fine; just
 logs warnings. Fix in the polish pass (ship the interface sounds in ZONE Core or
 guard the sound_object calls).
 
-## Engine (deferred, significant): DX12 render broken without the shader stack
+## Engine: DX12 render broken without the shader stack — RESOLVED 2026-06-19
 
-The DX12 exe (renderer_r5) expects the Screen Space Shaders / ssfx shader library
-(`ssfx_water_ssr`, `ssfx_ao`, the SSAO phase). With the shader stack omitted
-(§3.3), the render PIPELINE crashes — `CRenderTarget::phase_ssao` access-violation
-on load (null RT), independent of `r2_ssao` value. So DX12 render isn't deferrable
-polish — it's blocking play. Resolution paths (all later/§3.3 track):
-- keep an interim shader stack (Enhanced Shaders 188 + SSS 190) IF r5-compatible;
-- author ZONE's §3.3 shader/render set;
-- or rebuild a DX11 exe from the current engine tree (has the native DDS loader)
-  so DX11 + ZONE Textures works.
+The DX12 exe (renderer_r5) expected the Screen Space Shaders / ssfx stack to
+create the standard SSAO render resources. The SSS integration had commented out /
+mis-gated those creations, so with the shader stack omitted (§3.3) the render
+PIPELINE crashed on load — `CRenderTarget::phase_ssao` access-violation, two nulls
+in sequence:
+- `rt_ssao_temp` (used at phase_ssao:16) — creation was commented out entirely.
+- `s_ssao` shader (bound at phase_ssao:67) — created only under `o.ssao_opt_data`,
+  but `phase_ssao()` runs on `o.ssao_blur_on`.
 
-**For fork-assembly validation now: use DX11 (R4) — base shaders, no ssfx, stable
-(Phase 1 confirmed). The existing DX11AVX exe (Jun 6) predates the native DDS
-loader (Jun 13), so run it with ZONE Textures DISABLED (BC7 would assert on
-D3DX11). Gameplay/domain validation is renderer-independent.**
+**Fix (engine, `r4_rendertarget.cpp`):** restored both creations in a block gated on
+`o.ssao_blur_on && !(hdao && ultra)` — matching the phase's own gate. Commits
+`9016b26da` (rt_ssao_temp) + `79608e0cc` (s_ssao) on engine `dev`; rebuilt
+`AnomalyDX12AVX2.exe`, deployed to `bin`. **DX12 + ZONE Textures now boots and
+plays** (native DDS loader handles BC7). Player-confirmed 2026-06-19.
+
+If a further ssfx-conditional standard-path resource surfaces a null later, it's
+the same class — harden it the same way (gate the creation on the phase's own flag).
