@@ -53,3 +53,19 @@ deferred to the polish pass.
 
 **Focus instead:** game-breaking issues only + the structural fork assembly —
 next is **F1, the economy/itms_manager keystone flip** (`FORK_ASSEMBLY_RUNBOOK.md`).
+
+## Engine (deferred): DX12 device-reset crash on applying video options
+
+`CHW::Reset` → `m_pSwapChain->ResizeBuffers` FATALs (dx12HW.cpp:510) when video
+options are applied (`ui_options On_Accept` → device reset). Separate path from
+the present-path hardening done earlier. **Do not change video settings in the
+DX12 exe** until this reset path is hardened. (Surfaced 2026-06-19 chasing the
+deferred graphics — stop touching render entirely.)
+
+## Inventory interface sounds (cosmetic): missing/invalid .ogg
+
+Non-fatal: `inv_move_all.ogg` / `inv_trade.ogg` not found, and `inv_open/close/
+slot/ruck.ogg` "Invalid ogg-comment version". The adopted ui_inventory expects
+GAMMA interface sounds the fork omits/re-encodes. Inventory opens fine; just
+logs warnings. Fix in the polish pass (ship the interface sounds in ZONE Core or
+guard the sound_object calls).
