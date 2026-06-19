@@ -1,9 +1,16 @@
 -- zone_alife_relations.script — faction relations seed (sub-file of zone_alife, §4.4)
 --
--- §4.4 end state: faction_relations.ltx, ONE authoritative relations table
--- (GAMMA spreads relations across base configs + Fluid Relations remnants +
--- script mutations). Shadow mode dumps the live relation_registry matrix
--- once per session — the empirical snapshot that table is authored from.
+-- F3.1 decision (Mutt 2026-06-19): faction relations = base behaviour, KEEP.
+-- §4.4 wants "ONE authoritative relations table" because GAMMA spreads relations
+-- across base configs + Fluid Relations (223) + script mutations. On the fork
+-- those are all omitted (Fluid Relations, Killing Friends Goodwill, the
+-- game_relations.ltx overrides — all disabled), so base
+-- configs\creatures\game_relations.ltx [communities_relations] IS the single
+-- authoritative table — the spreading is gone by omission (same pattern as
+-- itms_manager F1.3 / stash F1.4). Relations are unchanged from base (no ZONE
+-- tuning), so ZONE ships no relations override; this module owns the slot and
+-- dumps the live relation_registry matrix once per session for verification.
+-- If ZONE later wants to TUNE relations, author a config then.
 
 zone_alife_relations = zone_alife_relations or {}
 

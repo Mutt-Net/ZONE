@@ -227,7 +227,12 @@ nothing today; F3 is genuinely net-new. **ZCP is ~12k lines overriding core
 engine A-Life** (smart_terrain 60KB, sim_squad 49KB, sim_board, smr_* family).
 `SURVEY_08_ZCP.md` already maps it — the authoritative port guide. Port scope
 (per §8.7), all into `zone_alife` except where noted:
-- **F3.1 relations** → authoritative `faction_relations` (base values, owned).
+- **F3.1 relations** ✅ DONE — base behaviour, KEEP. Base
+  `game_relations.ltx [communities_relations]` IS the single authoritative table
+  on the fork (Fluid Relations 223 / Killing Friends / game_relations overrides
+  all omitted — spreading gone by omission). Relations unchanged from base, so no
+  ZONE override shipped; `zone_alife_relations` owns the slot + dumps the matrix
+  for verification. Same pattern as F1.3/F1.4.
 - **F3.2 spawn templates** → `zone_alife.ltx`: ZCP per-level weighted mutant
   tables (the hardcoded `mutant_spawn_per_level` → config) + spawn groups.
 - **F3.3 population control** (smr_pop) → hook `simulation_board:fill_start_position`
