@@ -29,6 +29,7 @@ local ENGINE_EVENTS = {
     { engine = "actor_on_weapon_fired",  zone = "weapon_fired" },      -- (obj, wpn, ammo_elapsed, grenade_elapsed, ammo_type, grenade_type)
     { engine = "actor_on_weapon_jammed", zone = "weapon_jammed" },     -- (wpn)
     { engine = "npc_on_death_callback",  zone = "npc_death" },
+    { engine = "fill_start_position",    zone = "fill_start_position" }, -- sender: base sim_board.script:300 (broadcast before its default population loop)
     { engine = "save_state",             zone = "save_state" },
     { engine = "load_state",             zone = "load_state" },
     { engine = "on_key_release",         zone = "key_release" },        -- (dik) — sender verified: base ui_pda_radio_tab.script:717 registers it

@@ -1,0 +1,159 @@
+-- zone_alife_population.script — dynamic population control (sub-file of zone_alife, §4.4)
+--
+-- F3.3: the ZCP `smr_pop` port (SURVEY_08 §8.3-A/§8.5), re-implemented §5-clean.
+-- Base `sim_board:fill_start_position()` broadcasts SendScriptCallback(
+-- "fill_start_position") BEFORE its own default population loop, which is
+-- guarded by `start_position_filled`. So ZONE hooks that callback, runs its own
+-- dynamic spawn, and sets `start_position_filled=true` to suppress the base loop
+-- — no sim_board fork needed.
+--
+-- The ZCP differentiator (vs base's flat config spawn): per-spawn TRANSFORM —
+-- mutant-squad variety, zombie invasions, stalker faction randomization — plus
+-- density factors. Defensive throughout: every replacement squad is
+-- section_exist-checked and falls back to the original; the whole pass is
+-- pcall-wrapped so a population error can never brick a new game. Active mode
+-- only — in shadow, base populates and this does nothing.
+
+zone_alife_population = zone_alife_population or {}
+
+local cfg = {}
+-- Safe common-mutant pool for variety: deliberately NO endgame mutants
+-- (chimera/burer/controller/pseudogiant) so random replacement can't drop a
+-- chimera into Cordon. Dangerous mutants stay only where simulation.ltx places
+-- them explicitly. Weights are relative.
+local MUTANT_POOL = {
+    { sec = "simulation_mix_dogs",       w = 25 },
+    { sec = "simulation_mix_boar_flesh", w = 25 },
+    { sec = "simulation_pseudodog",      w = 18 },
+    { sec = "simulation_snork",          w = 16 },
+    { sec = "simulation_bloodsucker",    w = 10 },
+    { sec = "simulation_fracture",       w = 6 },
+}
+local ZOMBIE_POOL = { "zombied_sim_squad_novice", "zombied_sim_squad_advanced", "zombied_sim_squad_veteran" }
+local STALKER_FACTIONS = { "stalker", "bandit", "csky", "dolg", "freedom", "killer", "army", "ecolog", "renegade" }
+local STALKER_TIERS = { "novice", "advanced", "veteran" }
+
+function zone_alife_population.init()
+    cfg.mutant_variety_chance = zone_config.get_float("alife", "population", "mutant_variety_chance", 35)
+    cfg.zombie_chance         = zone_config.get_float("alife", "population", "zombie_chance", 4)
+    cfg.faction_random_chance = zone_config.get_float("alife", "population", "faction_random_chance", 20)
+    cfg.stalker_pop_factor    = zone_config.get_float("alife", "population", "stalker_pop_factor", 1.0)
+    cfg.mutant_pop_factor     = zone_config.get_float("alife", "population", "mutant_pop_factor", 1.0)
+end
+
+-- update() is a no-op: this module acts on the fill_start_position event, not
+-- the per-frame tick. (zone_alife fans out update() to all sub-modules.)
+function zone_alife_population.update(dt, actor) end
+
+local function exists(sec)
+    return sec and ini_sys:section_exist(sec)
+end
+
+local function weighted_mutant()
+    local total = 0
+    for _, e in ipairs(MUTANT_POOL) do if exists(e.sec) then total = total + e.w end end
+    if total <= 0 then return nil end
+    local r = math.random() * total
+    for _, e in ipairs(MUTANT_POOL) do
+        if exists(e.sec) then
+            r = r - e.w
+            if r <= 0 then return e.sec end
+        end
+    end
+    return nil
+end
+
+local function random_valid(list)
+    -- one shuffle-free pick attempt set; returns first existing
+    local n = #list
+    local start = math.random(1, n)
+    for i = 0, n - 1 do
+        local sec = list[((start + i - 1) % n) + 1]
+        if exists(sec) then return sec end
+    end
+    return nil
+end
+
+local function random_zombie()
+    return random_valid(ZOMBIE_POOL)
+end
+
+local function random_faction_squad()
+    local fac = STALKER_FACTIONS[math.random(#STALKER_FACTIONS)]
+    local tier = STALKER_TIERS[math.random(#STALKER_TIERS)]
+    return fac .. "_sim_squad_" .. tier
+end
+
+-- The per-squad transform (ZONE's smr_handle_spawn). Returns the squad section
+-- to actually spawn — always a valid, existing section (or the original).
+local function transform(squad_section)
+    local common  = ini_sys:r_bool_ex(squad_section, "common")
+    local faction = ini_sys:r_string_ex(squad_section, "faction")
+    local is_monster = is_squad_monster and is_squad_monster[faction]
+
+    if not common then return squad_section end  -- only common squads are dynamic
+
+    if is_monster then
+        -- zombie invasion takes priority
+        if math.random(1, 100) <= cfg.zombie_chance then
+            local z = random_zombie()
+            if z then return z end
+        end
+        if math.random(1, 100) <= cfg.mutant_variety_chance then
+            local m = weighted_mutant()
+            if m then return m end
+        end
+    else
+        -- stalker faction randomization
+        if math.random(1, 100) <= cfg.faction_random_chance then
+            local s = random_faction_squad()
+            if exists(s) then return s end
+        end
+    end
+    return squad_section
+end
+
+local function scaled_count(squad_section, count)
+    local faction = ini_sys:r_string_ex(squad_section, "faction")
+    local factor = (is_squad_monster and is_squad_monster[faction]) and cfg.mutant_pop_factor or cfg.stalker_pop_factor
+    local c = count * factor
+    if c == 0.5 then return math.random(0, 1) end
+    return round_idp(c)
+end
+
+local function do_fill(board)
+    local ini = IsSurvivalMode() and ini_file("misc\\simulation_survival_mode.ltx")
+                or ini_file("misc\\simulation.ltx")
+    ini:section_for_each(function(section)
+        local smart = board.smarts_by_names[section]
+        if not smart then return end
+        local lc = ini:line_count(section)
+        for li = 0, lc - 1 do
+            local ok, squad_section, count = ini:r_line(section, li, "", "")
+            if ok and squad_section and squad_section ~= "" and exists(squad_section) then
+                local n = scaled_count(squad_section, tonumber(count) or 1)
+                for _ = 1, n do
+                    board:create_squad(smart, transform(squad_section))
+                end
+            end
+        end
+    end)
+end
+
+-- Hooked to the fill_start_position event (bridged by zone_events). Active mode
+-- only; suppresses the base default loop by marking the board filled.
+function zone_alife_population.on_fill_start_position()
+    if not zone_alife.is_active() then return end
+    local board = sim_board and sim_board.get_sim_board()
+    if not board or board.start_position_filled then return end
+
+    local ok, err = pcall(do_fill, board)
+    if ok then
+        board.start_position_filled = true
+        zone_utils.log("alife population (owned): dynamic fill complete")
+    else
+        -- On any failure, leave start_position_filled false so base fills
+        -- normally — never leave the zone unpopulated.
+        zone_utils.log_error("zone_alife_population", "dynamic fill failed, base will populate: %s", tostring(err))
+    end
+end

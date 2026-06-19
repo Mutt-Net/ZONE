@@ -14,6 +14,7 @@ zone_alife = zone_alife or {}
 
 local SUBMODULE_NAMES = {
     "zone_alife_simulation",
+    "zone_alife_population",
     "zone_alife_combat",
     "zone_alife_anomaly_fields",
     "zone_alife_relations",
@@ -50,6 +51,7 @@ function zone_alife.init()
 
     zone_events.subscribe("actor_update", "zone_alife", zone_alife.on_update, 70)
     zone_events.subscribe("npc_death",    "zone_alife", function(victim, who) zone_alife_simulation.on_npc_death(victim, who) end, 70)
+    zone_events.subscribe("fill_start_position", "zone_alife", function() zone_alife_population.on_fill_start_position() end, 70)  -- F3.3 dynamic population
 
     zone_utils.log("zone_alife ready (%s sub-modules, mode=%s)",
         tostring(#zone_alife._submodules),

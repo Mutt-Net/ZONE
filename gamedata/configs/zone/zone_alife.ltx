@@ -9,3 +9,16 @@ active = false
 [alife_census]
 ; Faction population census interval in seconds; 0 disables.
 period_seconds = 300
+
+[population]
+; F3.3 dynamic population (the ZCP smr_pop port). Active mode only — hooks base
+; sim_board fill_start_position and replaces its flat config spawn with a
+; per-squad transform: a percent chance to swap a common mutant squad for a
+; weighted-random one from the safe common pool, a chance for a zombie invasion,
+; and a chance to randomize a stalker squad's faction. Density factors scale the
+; base spawn counts.
+mutant_variety_chance = 35
+zombie_chance = 4
+faction_random_chance = 20
+stalker_pop_factor = 1.0
+mutant_pop_factor = 1.0
