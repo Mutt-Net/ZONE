@@ -1,9 +1,15 @@
 -- zone_alife_combat.script — combat pressure observation (sub-file of zone_alife, §4.4)
 --
--- Shadow counterpart of the future combat_ai.script (threat response, squad
--- behaviour, retreat logic — SURVEY_17 keeps the 6 base combat sub-schemes
--- and replaces the 5+ monkey-patches with zone_events dispatch). In shadow
--- it tracks the actor-local combat load: online stalkers around the player —
+-- F3.4 decision (Mutt 2026-06-19): combat AI = base behaviour, KEEP. SURVEY_17
+-- §17.11 keeps the 6 base GOAP combat sub-schemes, enemy filtering
+-- (xr_combat_ignore), post_combat_idle, and cover_manager — and the fork omits
+-- every GAMMA combat mod (AI Rework, Close Quarter Combat, AI tweaks, Useful
+-- Idiots, NPC Loot Claim), so base combat IS the clean single source (the
+-- monkey-patch pile §17.11 meant to replace is gone by omission — same pattern
+-- as relations F3.1). No net-new combat code; ZONE keeps base GOAP as substrate.
+-- Optional later refinement: fold danger-inertion / training-tier tuning into
+-- zone_alife.ltx (config consolidation, not behaviour change). This module
+-- keeps observing actor-local combat load: online stalkers around the player —
 -- the per-frame cost driver §10.4 measured.
 
 zone_alife_combat = zone_alife_combat or {}
