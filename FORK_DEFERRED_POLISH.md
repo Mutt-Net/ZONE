@@ -114,3 +114,22 @@ plays** (native DDS loader handles BC7). Player-confirmed 2026-06-19.
 
 If a further ssfx-conditional standard-path resource surfaces a null later, it's
 the same class — harden it the same way (gate the creation on the phase's own flag).
+
+## F6 weapon coherent-set — blocked on ZONE Weapon Sounds missing sound_layers (2026-06-20)
+
+F6 weapon/animation batch (82 mods, `zone_profile_f6_modlist.txt`) crashes at
+`InitSettings` / `CInifile::Load`: `Can't find include file:
+sound_layers\wpn_AR_sounds.ltx`. Root cause: weapon packs `#include` the
+weapon sound-LAYER configs (`configs\items\weapons\sound_layers\wpn_*_sounds.ltx`)
+which live in `274- Dark Signal Audio Pack` (omitted, superseded by **ZONE Weapon
+Sounds**) — but ZONE Weapon Sounds shipped only the normalized `.ogg`, NOT the
+`sound_layers\*.ltx` scaffolding. So the weapon configs' includes dangle.
+
+**Fix (next F6 attempt):** add the `sound_layers\*.ltx` layer-configs to the ZONE
+Weapon Sounds mod (source: Dark Signal 274's set — wpn_ar/rifle/pistol/lmg/
+shotgun/sd/explosion_sounds.ltx etc.), so the `#include`s resolve with ZONE's
+audio underneath. Verify ZONE's `.ogg` names match what the layer-LTX reference.
+Then regenerate `zone_profile_f6_modlist.txt` and boot-test the coherent block
+again (watch for the next coupled dependency — the web is deep). NB the crash
+referenced `wpn_AR_sounds.ltx` (caps) vs the on-disk `wpn_ar_sounds.ltx` —
+confirm it's the include path, not a case issue.
