@@ -133,3 +133,16 @@ Then regenerate `zone_profile_f6_modlist.txt` and boot-test the coherent block
 again (watch for the next coupled dependency — the web is deep). NB the crash
 referenced `wpn_AR_sounds.ltx` (caps) vs the on-disk `wpn_ar_sounds.ltx` —
 confirm it's the include path, not a case issue.
+
+## Lesson (2026-06-20): DX12 device hangs wedge the GPU driver — reboot to clear
+
+Symptom seen: after the F6 InitSettings crash + an exclusive-fullscreen launch
+hang, every subsequent launch HUNG before the log even opened (log never
+truncated from the prior crash content). Ruled out screenmode, branding, shader
+cache, MO2 overwrite — all software-clean. Cause: a wedged GPU driver / DX12
+device state from the string of DX12 device crashes/hangs. **Fix: reboot the PC.**
+A pre-log launch hang that survives every software change, after DX12 device
+crashes, == wedged driver — reboot first, don't chase configs. Also reaffirmed:
+**do not use exclusive `rs_screenmode fullscreen` on the DX12 build** (flaky
+device path, same family as the deferred alt+enter/options device-reset crash);
+use `borderless`.
