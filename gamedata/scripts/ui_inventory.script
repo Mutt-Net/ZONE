@@ -1823,21 +1823,10 @@ function UIInventory:UpdateStats()
 		health_color = clr_bars_text[2]  
 	end
 
-	-- ZONE F5: append the worst-damaged limb to the health readout (the
-	-- inventory-screen limb-damage UI, per Phase 7 — status here, no HUD bars).
-	local hp_str = strformat("%s%s", math.floor(player_health * 100), perc)
-	if zone_survival_medical and zone_survival_medical.limbs then
-		local worst, wfrac
-		for limb, hp in pairs(zone_survival_medical.limbs) do
-			local maxhp = (zone_survival_medical.limb_max and zone_survival_medical.limb_max(limb)) or 100
-			local frac = hp / maxhp
-			if (not wfrac) or frac < wfrac then worst, wfrac = limb, frac end
-		end
-		if worst and wfrac < 0.999 then
-			hp_str = strformat("%s  [%s %s%%]", hp_str, worst, math.floor(wfrac * 100))
-		end
-	end
-	self.stat["health"].text:SetText(hp_str)
+	-- ZONE F5: health readout stays clean — limb damage is shown by the HUD
+	-- limb indicator (zone_hud). The richer body-status display lands with the
+	-- owned zone_inventory replacement.
+	self.stat["health"].text:SetText(strformat("%s%s", math.floor(player_health * 100), perc))
 	self.stat["health"].text:SetTextColor(health_color)
 	self.stat["health"].bar:SetProgressPos( clamp( actor.health, 0, 1) )
 	local radia_val = ((self.stat_outfit["radia"] + self.stat_helm["radia"]))
