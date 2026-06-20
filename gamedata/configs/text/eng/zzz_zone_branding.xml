@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="windows-1251"?>
+
+<!-- zzz_zone_branding.xml - F5 main-menu identity. ZONE-owned string-table
+     override (zzz_ + ZONE Core priority => wins over GAMMA UI). Replaces the
+     GAMMA version + disclaimer on the main menu. The full visual identity
+     (logo/background art) is the deferred polish pass; this is the text-level
+     identity, doable without art. -->
+<string_table>
+	<string id="ui_st_game_version">
+		<text>S.T.A.L.K.E.R. Z.O.N.E</text>
+	</string>
+	<string id="ui_mm_disclaimer">
+		<text>Z.O.N.E - Zone Optimised Native Engine. A distilled fork of S.T.A.L.K.E.R. Anomaly: GAMMA's 746 mods reduced to a handful of owned modules. Based on GSC Game World's S.T.A.L.K.E.R. games.</text>
+	</string>
+</string_table>
