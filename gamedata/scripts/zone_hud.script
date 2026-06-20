@@ -14,6 +14,7 @@ local cfg = {}
 local wnd = nil
 local text_wnd = nil
 local accum = 0
+local diag_accum = 0     -- TEMP: throttle for the diagnostic log
 local alpha = 0          -- current fade alpha 0..255
 local FADE_PER_SEC = 510 -- ~0.5 s in/out
 
@@ -51,6 +52,7 @@ local function ensure_window()
         zone_utils.log_error("zone_hud", "render init failed, indicator disabled: %s", tostring(err))
         return false
     end
+    zone_utils.log("zone_hud: window created + added to render (get_hud ok)")
     return true
 end
 
@@ -94,6 +96,15 @@ function zone_hud.on_update(binder, delta_ms)
     if not ensure_window() then return end
 
     local report, worst = limb_report()
+
+    -- TEMP diagnostic (throttled ~3s): what the HUD actually computes, to pin
+    -- down render-vs-data. Remove once the indicator is confirmed.
+    diag_accum = (diag_accum or 0) + dt
+    if diag_accum >= 3 then
+        diag_accum = 0
+        zone_utils.log("zone_hud DIAG: report=%s worst=%.2f alpha=%d",
+            report and ("[" .. report:gsub("\n", " | ") .. "]") or "nil", worst, math.floor(alpha))
+    end
     -- Fade toward visible when damaged, toward 0 when healthy.
     local target = report and 255 or 0
     if alpha < target then
