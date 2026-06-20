@@ -101,13 +101,13 @@
 -377- GAMMA Portugues Brasileiro Traducao - PedroAmaral89
 +SaloEater's Use Package Only Once
 +SaloEater's Remember HFE's Stove Slot
--SaloEater's Double Click to Use Tools
++SaloEater's Double Click to Use Tools
 +G.A.M.M.A. Accurate Defense Values
 -Anomaly 1.5.3 Shaders Fix
 +G.A.M.M.A. New Main Menu
 -G.A.M.M.A. No Copyrighted Music
 -343- G.A.M.M.A. Traduccion Espanola - vdltman
--Momopate's Barrel Condition Effects Display
++Momopate's Barrel Condition Effects Display
 -340- Black Market (Buyable Gear) - SalamanderAnder & nox
 -Demonized Death Animations
 +Serious Tasks QoL Pack
@@ -119,7 +119,7 @@
 -457- RETUNE Ambiant Sounds - Aphrodite_child
 +Alternative Addons & Patches_separator
 +G.A.M.M.A. Inspect on double tap F disabler
--G.A.M.M.A. Unjam Reload on the same key
++G.A.M.M.A. Unjam Reload on the same key
 -ATHI's Mags Redux Mod Madness 19.1.2025+
 -Anomaly Magazines Redux (need to disable GAMMA unjam reload same key)
 -261- Ammo Check - Ishmaeel
@@ -139,7 +139,7 @@
 +429- The Covenant Weapon Pack 3DSS - Andtheherois & TCWP Team
 +430- M98B 3DSS Update - Andtheherois & frostychun
 +G.A.M.M.A. Repair Kit Renaming
--G.A.M.M.A. Guns Have No Condition
++G.A.M.M.A. Guns Have No Condition
 +417- New Extensible RF Sources - Catspaw
 +416- Devices of Anomaly Redone - BarryBogs
 -No BNVG FDDA Redone Patch
@@ -200,7 +200,7 @@
 +Norfair's Saiga12 Textures Improvements
 +Maid's and Grok's BaS Dynamic Zoom Enabler
 +Momopate's Improved Pulses
--Momopate's Detailed Weapon Stats
++Momopate's Detailed Weapon Stats
 +Momopate's Loot Stabilizer
 -LVutner's Shader Corner Shadow Fix
 -Lizzardman's Field Strip Colors
@@ -245,7 +245,7 @@
 +AlphaLion's Reworked Stash Quest and Map Markers
 +G.A.M.M.A. MCM values - Rename to keep your personal changes
 -G.A.M.M.A. ZCP 1.4 Balanced Spawns
--G.A.M.M.A. X10 spawn rebalance
++G.A.M.M.A. X10 spawn rebalance
 +G.A.M.M.A. Voiced Actor
 +G.A.M.M.A. Vehicles Edits
 -G.A.M.M.A. Vehicles in Darkscape
@@ -265,7 +265,7 @@
 +G.A.M.M.A. Heavy Metal Magazines
 +G.A.M.M.A. Hands Legs Models Swap
 +G.A.M.M.A. Fast Transfer fix
--G.A.M.M.A. Keybinds fixes
++G.A.M.M.A. Keybinds fixes
 +G.A.M.M.A. Items Parts Fixes
 +G.A.M.M.A. Quests Rebalance
 +G.A.M.M.A. Disguise does not remove patches
@@ -314,13 +314,13 @@
 +G.A.M.M.A. Miracle Machine Remake
 +G.A.M.M.A. MP7 Replacer EFT position
 +G.A.M.M.A. Guns easier cleaning
--G.A.M.M.A. Enhanced Recoil
++G.A.M.M.A. Enhanced Recoil
 -G.A.M.M.A. Close Quarter Combat
 +G.A.M.M.A. Better Quick Release System
 -G.A.M.M.A. BAS anm fixes
 +G.A.M.M.A. Bandage and Tourniquet Reanimation
 +G.A.M.M.A. Armors Balancing
--G.A.M.M.A. Actor Damage Balancer
++G.A.M.M.A. Actor Damage Balancer
 +G.A.M.M.A. Combat and Balance_separator
 -Roadside's Lens Flares
 -G.A.M.M.A. Postprocess Effects
@@ -360,7 +360,7 @@
 +G.A.M.M.A. Achievements Balance
 +G.A.M.M.A. Economy and Craft_separator
 +459- Afterglow Ending Crash Fix - yaaargle
--458- Repair Notifications - SaloEater
++458- Repair Notifications - SaloEater
 +455- EFT RSH-12 - frostychun
 +454- Spawning Shenanigans Prevention - Kute
 +453- Items Model Drop After Usage - Kute
@@ -385,7 +385,7 @@
 -415- M98B Reanimation - frostychun
 +440- Alternative Snorks - KynesPeace
 +414- Alternative Pseudogiants - KynesPeace
--413- Milspec PDA - Catspaw
++413- Milspec PDA - Catspaw
 -412- Busyhands Detection and Blame - RavenAscendant
 +408- BAS Pistols Reanimation Pack - frostychun
 +407- IWP MP9 - frostychun
@@ -429,7 +429,7 @@
 +353- RPD Reanimation - NickolasNikova
 +352- SV98 Reanimation - NickolasNikova
 +351- M249 Reanimation - NickolasNikova
--350- Ledge Grabbing - Demonized
++350- Ledge Grabbing - Demonized
 +349- Hideout Furniture Expansion - Maid & HarukaSai
 +348- FN F2000 Remodel and Reanimation - SeDzhiMol
 +347- MP7 Remodel and Reanimation - SeDzhiMol
@@ -571,9 +571,9 @@
 -186- Shader Driven Scopes BAS patch - CrookR
 -185- Shader Driven Scopes - CrookR
 -184- Body Health System - Grokitach
--183- GBOOBS BWRR patch - Grokitach
--182- GBOOBS vanilla ammo - Grokitach
--181- Ballistics Overhaul (GBOOBS) - Grokitach
++183- GBOOBS BWRR patch - Grokitach
++182- GBOOBS vanilla ammo - Grokitach
++181- Ballistics Overhaul (GBOOBS) - Grokitach
 +180- High Priority_separator
 +178- Free Zoom - SlowVibe
 +177- Minimap Toggle - RavenAscendant
@@ -608,9 +608,9 @@
 -146- Ammo Maker BAS Patch - arti
 -145- Ammo Maker - arti
 +144- Prefer Best Disassembly Tool - Demonized
--143- Keep Crafting Window Opened - Demonized
--141- Fixed Crafting with Multi-Use Items - thisisntmysteamid
--140- Weapon Parts Overhaul - arti
++143- Keep Crafting Window Opened - Demonized
++141- Fixed Crafting with Multi-Use Items - thisisntmysteamid
++140- Weapon Parts Overhaul - arti
 -139- Craft and Repair Overhaul - Grokitach
 +138- Craft and Repair_separator
 -137- Auto-Zoomed Out Scope Draw - Demonized
@@ -694,7 +694,7 @@
 +58- New Stashes Location - Tweaki_Breeki
 +57- Stashes_separator
 +56- Phantoms at low psy health - xcvb
--52- Perk-Based Artefacts - Demonized
++52- Perk-Based Artefacts - Demonized
 -51- Tougher important NPCs and companions - hexef
 -50- Disable Burnt Fuzz - _STYX_
 -49- Skill System - Haruka
