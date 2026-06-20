@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="windows-1251"?>
 <!-- zone_hud.xml - ZONE owned HUD (ZONE_architecture.md 4.6).
-     The limb-damage indicator: bottom-left, shows only when a limb is damaged,
-     fades when healthy (alpha driven from zone_hud.script). Multi-line so each
-     damaged limb gets a row. The rest of the HUD is blank (maingame_16.xml
-     override removes minimap/ammo/bars). -->
+     The limb-damage indicator: TOP-LEFT (where the minimap was), shows only when
+     a limb is damaged, fades when healthy (alpha driven from zone_hud.script).
+     Multi-line, top-aligned so each damaged limb stacks downward. The rest of the
+     HUD is blank (maingame_16.xml / zone_map_16.xml overrides). -->
 <window>
-	<zone_hud x="22" y="582" width="300" height="120">
-		<status_line x="0" y="0" width="300" height="120" complex_mode="1">
-			<text font="letterica16" r="200" g="200" b="200" a="255" align="l" vert_align="b"/>
+	<zone_hud x="22" y="22" width="300" height="140">
+		<status_line x="0" y="0" width="300" height="140" complex_mode="1">
+			<text font="letterica16" r="200" g="200" b="200" a="255" align="l" vert_align="t"/>
 		</status_line>
 	</zone_hud>
 </window>

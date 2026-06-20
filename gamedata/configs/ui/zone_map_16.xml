@@ -12,7 +12,7 @@
 		</background>
 
 		<clock_wnd x="0" y="0" width="0" height="0" alignment="c">
-			<text x="0" y="0" font="letterica16" r="170" g="170" b="170" vert_align="c"/>
+			<text x="0" y="0" font="letterica16" r="170" g="170" b="170" a="0" vert_align="c"/>
 		</clock_wnd>
 
 		<compass x="0" y="0" width="0" height="0" stretch="1" heading="1" alignment="c">
