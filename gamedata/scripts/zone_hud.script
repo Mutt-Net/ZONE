@@ -90,21 +90,24 @@ function zone_hud.on_update(binder, delta_ms)
     if not cfg.enabled then return end
     if not db.actor then return end
     accum = accum + (delta_ms or 0) / 1000
+
+    -- TEMP diagnostic at the TOP (throttled ~3s): proves on_update runs, what
+    -- delta_ms/get_hud return, and whether the window exists. Remove once fixed.
+    diag_accum = diag_accum + (delta_ms or 0) / 1000
+    if diag_accum >= 3 then
+        diag_accum = 0
+        local rep = limb_report()
+        zone_utils.log("zone_hud DIAG: dms=%s accum=%.2f get_hud=%s wnd=%s report=%s",
+            tostring(delta_ms), accum, tostring(get_hud() ~= nil), tostring(wnd ~= nil),
+            rep and ("[" .. rep:gsub("\n", " | ") .. "]") or "nil")
+    end
+
     if accum < cfg.update_period then return end
     local dt = accum
     accum = 0
     if not ensure_window() then return end
 
     local report, worst = limb_report()
-
-    -- TEMP diagnostic (throttled ~3s): what the HUD actually computes, to pin
-    -- down render-vs-data. Remove once the indicator is confirmed.
-    diag_accum = (diag_accum or 0) + dt
-    if diag_accum >= 3 then
-        diag_accum = 0
-        zone_utils.log("zone_hud DIAG: report=%s worst=%.2f alpha=%d",
-            report and ("[" .. report:gsub("\n", " | ") .. "]") or "nil", worst, math.floor(alpha))
-    end
     -- Fade toward visible when damaged, toward 0 when healthy.
     local target = report and 255 or 0
     if alpha < target then
