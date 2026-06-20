@@ -153,3 +153,15 @@ crashes, == wedged driver — reboot first, don't chase configs. Also reaffirmed
 **do not use exclusive `rs_screenmode fullscreen` on the DX12 build** (flaky
 device path, same family as the deferred alt+enter/options device-reset crash);
 use `borderless`.
+
+## Magazine system (deferred — Mutt 2026-06-20)
+
+The F6 weapon block excludes the magazine mods (`207- Mags Redux` / `Anomaly
+Magazines` variants). NB GAMMA itself ships them **disabled** (every `207-` line
+is `-` in the GAMMA profile) — Mutt's experience is the mag system was always
+broken/WIP on GAMMA. The enabled weapon mods that reference its globals
+(`magazines`/`magazine_binder`/`stack`/`actor_stash_patch` — Weapon Parts
+Overhaul, UDP-9, Quick Action Wheel, etc.) **guard** those calls, so they run
+fine with mags off (as in GAMMA). **Decision: keep mags off for now; Mutt would
+consider adding it later** — would mean picking one `207-` variant + verifying the
+guards/stack interplay. Not a blocker; the weapon block runs without it.
