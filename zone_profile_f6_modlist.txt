@@ -381,7 +381,7 @@
 +425- Dynamic News Manager Fixes and Tweaks - dEmergence
 +424- Weapon Inertia Expanded - lizzardman
 +419- Artefacts Belt Scroller - Demonized
-+418- Dynamic Icons Indicators - HarukaSai
+-418- Dynamic Icons Indicators - HarukaSai
 -415- M98B Reanimation - frostychun
 +440- Alternative Snorks - KynesPeace
 +414- Alternative Pseudogiants - KynesPeace
@@ -434,7 +434,7 @@
 +348- FN F2000 Remodel and Reanimation - SeDzhiMol
 +347- MP7 Remodel and Reanimation - SeDzhiMol
 -346- Controller Sound Replacer - TJGSASQUATCH
-+345- HUD Icons Time - bvcx
+-345- HUD Icons Time - bvcx
 +344- Lesser Camera Sway When Hit - PsychologicalBit
 +341- Extra Level Transitions Rostok Garbage Yantar Facing Fix - Qball
 +339- XM4 Rifle - KeatonB_08
