@@ -9,7 +9,7 @@ ui_workshop: actor_effects alife alife_release_id clamp class CScriptXmlInit CUI
 zone_alife: _G db ipairs rawget tostring type zone_alife zone_alife_population zone_alife_simulation zone_config zone_events zone_utils
 zone_alife_anomaly_fields: alife_create alife_object alife_release ini_sys ipairs math pairs pcall sim_board surge_manager tostring utils_stpk vector zone_alife zone_alife_anomaly_fields zone_config zone_utils
 zone_alife_combat: db pairs zone_alife_combat
-zone_alife_population: ini_file ini_sys ipairs is_squad_monster IsSurvivalMode math pcall round_idp sim_board tonumber tostring zone_alife zone_alife_population zone_config zone_utils
+zone_alife_population: game_difficulties ini_file ini_sys ipairs is_squad_monster IsSurvivalMode math pcall round_idp sim_board tonumber tostring zone_alife zone_alife_population zone_config zone_utils
 zone_alife_relations: ipairs relation_registry string table zone_alife_relations zone_utils
 zone_alife_simulation: ipairs pairs sim_board string table tostring zone_alife_simulation zone_config zone_utils
 zone_config: ini_file tostring zone_config zone_utils

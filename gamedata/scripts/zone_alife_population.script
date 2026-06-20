@@ -147,6 +147,16 @@ function zone_alife_population.on_fill_start_position()
     local board = sim_board and sim_board.get_sim_board()
     if not board or board.start_position_filled then return end
 
+    -- The weapon mods' loadouts_injector reads game_difficulties eco-factors when
+    -- an NPC's weapon is created (e.g. scope_chance). Those are normally primed on
+    -- game-load, AFTER our fill_start_position spawn, so an early NPC hits a nil
+    -- factor and crashes. Prime them here — safe: setup_eco_factors only reads the
+    -- difficulty.ltx defaults; the real on-load setup overwrites them afterwards.
+    if game_difficulties and game_difficulties.setup_eco_factors
+       and game_difficulties.get_eco_factor("scope_chance") == nil then
+        pcall(game_difficulties.setup_eco_factors, 1)
+    end
+
     local ok, err = pcall(do_fill, board)
     if ok then
         board.start_position_filled = true
