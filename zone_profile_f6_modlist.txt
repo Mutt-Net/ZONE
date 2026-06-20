@@ -127,7 +127,7 @@
 -G.A.M.M.A. Deer Hunter as 338 Federal
 -442- Expanded & Fixed Maps - HailTheMonolith
 -438- Sights and Optics Retexture - Meowie
--437- Weighted NPC Random Loadouts - SD
++437- Weighted NPC Random Loadouts - SD
 -428- Authentic Reticle for 3DSS - Napolemon
 -360- GAMMA Reload Timing Fix - aegis27
 +441- HOWA20 Makeover - Andtheherois & Phant0m
@@ -179,8 +179,8 @@
 -Wildkins's Ammo Parts on Hover
 -Serious Workshop optimization
 -Slugler's & Andtheherois's No old ammo in wheel
--SixSloth's & Veerserif's Hideout Furnitures 2.2.1 GAMMA patch
--Veerserif's Hideout Furniture Craft and Trade
++SixSloth's & Veerserif's Hideout Furnitures 2.2.1 GAMMA patch
++Veerserif's Hideout Furniture Craft and Trade
 +Simpington's Cocaine Animation for GAMMA
 -SilverBlack's Gas Mask Sounds
 -SaloEater's Replace Shows Parts Health
@@ -266,8 +266,8 @@
 -G.A.M.M.A. Hands Legs Models Swap
 -G.A.M.M.A. Fast Transfer fix
 -G.A.M.M.A. Keybinds fixes
--G.A.M.M.A. Items Parts Fixes
--G.A.M.M.A. Quests Rebalance
++G.A.M.M.A. Items Parts Fixes
++G.A.M.M.A. Quests Rebalance
 -G.A.M.M.A. Disguise does not remove patches
 -G.A.M.M.A. Crook's Identification UI Fix
 -G.A.M.M.A. Camera reanimation fixes
@@ -335,7 +335,7 @@
 -G.A.M.M.A. Starting Locations
 -G.A.M.M.A. Starting Loadouts
 -G.A.M.M.A. Starter items are not broken
--G.A.M.M.A. Rare Stashes Balance
++G.A.M.M.A. Rare Stashes Balance
 -G.A.M.M.A. NPC Loot Claim Remade
 -G.A.M.M.A. NPC Loadouts
 -G.A.M.M.A. No trade with random stalkers
@@ -343,19 +343,19 @@
 -G.A.M.M.A. Lottery Rebalance
 -G.A.M.M.A. Killing Friends Reduces Goodwill
 -G.A.M.M.A. Helmets need armor repair kits
--G.A.M.M.A. Expert toolkits tier 5
--G.A.M.M.A. Exo Balance
++G.A.M.M.A. Expert toolkits tier 5
++G.A.M.M.A. Exo Balance
 -G.A.M.M.A. Economy no BAS injection
 -G.A.M.M.A. Economy (don't disable, turn on Black Market to buy gear)
--G.A.M.M.A. Dynamic Tasks Balance
++G.A.M.M.A. Dynamic Tasks Balance
 -G.A.M.M.A. Dynamic Loot Balance
 -G.A.M.M.A. Dynamic Despawner
--G.A.M.M.A. Disable WPO Overheat
++G.A.M.M.A. Disable WPO Overheat
 -G.A.M.M.A. Difficulty Presets Rebalance
 -G.A.M.M.A. Crafting Tools Weight Reduce
 -G.A.M.M.A. Cooking Overhaul
 -G.A.M.M.A. Arti Recipes Overhaul
--G.A.M.M.A. Armors no integrated helmet
++G.A.M.M.A. Armors no integrated helmet
 -G.A.M.M.A. Armors repair like WPO
 -G.A.M.M.A. Achievements Balance
 +G.A.M.M.A. Economy and Craft_separator
@@ -367,7 +367,7 @@
 -451- Ashot and Yar Special Delivery Quest - FreeStalkerLhan
 -450- Useful Idiots - bellyillish
 +Yet Another Knife Reanimation - lizzardman
--448- New Player Experience - strangerism
++448- New Player Experience - strangerism
 -446- Quick Action Wheel - HarukaSai
 -445- M60 Texture Improved - Kryiron
 +443- Photo of a Loved One Animated - Apathy_Knight
@@ -514,7 +514,7 @@
 -248- Night Mutants - xcvb
 -247- Player Icon Fix - MissingnoBW
 -246- Gunslinger Controller Suicide - Demonized
--245- Hideout Furniture - Aoldri
++245- Hideout Furniture - Aoldri
 +243- AUGmented Weapon Pack Addons - Firebreath
 -242- Gardener of the Zone Textures - YuriVernadsky
 -241- Simple Autumn Retexture No leaves - Daedalus-Prime
@@ -687,10 +687,10 @@
 -65- Fluid Aim - Skieppy
 +64- Gunplay_separator
 -63- Stash Overhaul BAS - Grokitach
--62- Stash Overhaul No Loot - Grokitach
++62- Stash Overhaul No Loot - Grokitach
 -61- Stash Overhaul TBFix - Grokitach
--60- Stash Overhaul - Grokitach
--59- Fixes bugged stashes - Tweaki_Breeki
++60- Stash Overhaul - Grokitach
++59- Fixes bugged stashes - Tweaki_Breeki
 -58- New Stashes Location - Tweaki_Breeki
 +57- Stashes_separator
 -56- Phantoms at low psy health - xcvb
@@ -699,8 +699,8 @@
 -50- Disable Burnt Fuzz - _STYX_
 -49- Skill System - Haruka
 -48- Powered Exos ExoServomotorSounds patch - arti
--47- Powered Exos - arti
--46- Outfits Affects Movespeed - arti
++47- Powered Exos - arti
++46- Outfits Affects Movespeed - arti
 -45- Stealth Overhaul - xcvb
 +43- Gameplay_separator
 +42- Camera Reanimation INERTIA - IENCE
