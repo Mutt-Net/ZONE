@@ -152,10 +152,10 @@
 -189- Beef's NVG - theRealBeef
 -188- Enhanced Shaders - KennShade
 -289- Grass Tweaks (reinstall for different options) - Aydin
--410- 3DSS for GAMMA - Redotix99 & Andtheherois & party50
++410- 3DSS for GAMMA - Redotix99 & Andtheherois & party50
 +436- Alpha AKM Reanimation - SeDzhiMol
 -411- Renegades Fixed Ports Collection - Cr3pis
--409- Mark Switch - party50 & meowie
++409- Mark Switch - party50 & meowie
 +422- Desert Eagle Re-animated - TheShinyHaxorus
 +Retrogue's Additional Weapons
 +G.A.M.M.A. Dark Signal Audio Lite
@@ -191,7 +191,7 @@
 -Tiskar's colored upgrade kit icons
 -Teepo's Speed Fix
 -368- Attachment Alignment Fixes - Tiskar & Burn
--Teivaz's Gunslinger Exo Animations Port
++Teivaz's Gunslinger Exo Animations Port
 -Solarint's New Piano Songs
 +Redotix99's Walking Reanimation
 -Razfarg's Scroll Fix
@@ -296,7 +296,7 @@
 +G.A.M.M.A. Weapon Pack
 +423- Mossberg 590 Reanimation - SoulCrystal
 +421- AK Family Reanimation - NickolasNikova
--G.A.M.M.A. Large Files
++G.A.M.M.A. Large Files
 -G.A.M.M.A. UMP Position
 -G.A.M.M.A. Sleep Balance
 -G.A.M.M.A. Skill System Balance
@@ -320,10 +320,10 @@
 -G.A.M.M.A. BAS anm fixes
 +G.A.M.M.A. Bandage and Tourniquet Reanimation
 -G.A.M.M.A. Armors Balancing
-+G.A.M.M.A. Actor Damage Balancer
+-G.A.M.M.A. Actor Damage Balancer
 +G.A.M.M.A. Combat and Balance_separator
 -Roadside's Lens Flares
-+G.A.M.M.A. Postprocess Effects
+-G.A.M.M.A. Postprocess Effects
 -G.A.M.M.A. Icons replacer and fixes
 +G.A.M.M.A. Icons Cr3pis Ammo
 +G.A.M.M.A. Icons
@@ -429,7 +429,7 @@
 +353- RPD Reanimation - NickolasNikova
 +352- SV98 Reanimation - NickolasNikova
 +351- M249 Reanimation - NickolasNikova
-+350- Ledge Grabbing - Demonized
+-350- Ledge Grabbing - Demonized
 -349- Hideout Furniture Expansion - Maid & HarukaSai
 +348- FN F2000 Remodel and Reanimation - SeDzhiMol
 +347- MP7 Remodel and Reanimation - SeDzhiMol
@@ -571,8 +571,8 @@
 -186- Shader Driven Scopes BAS patch - CrookR
 -185- Shader Driven Scopes - CrookR
 -184- Body Health System - Grokitach
-+183- GBOOBS BWRR patch - Grokitach
-+182- GBOOBS vanilla ammo - Grokitach
+-183- GBOOBS BWRR patch - Grokitach
+-182- GBOOBS vanilla ammo - Grokitach
 -181- Ballistics Overhaul (GBOOBS) - Grokitach
 +180- High Priority_separator
 -178- Free Zoom - SlowVibe
@@ -626,7 +626,7 @@
 -126- Companions no headlamps in Stealth - Tweaki_Breeki
 -125- New Safe Zones - Tweaki_Breeki
 -124- Nitpickers Modpack - Ishmaeel
-+123- Modular Tweaks - Vintar0
+-123- Modular Tweaks - Vintar0
 -122- Zone Tales in Loading Screens - Oni
 -121- He is with me - RavenAscendant
 -120- Glowsticks position - Kidzukami
@@ -672,8 +672,8 @@
 +79- Better silenced BAS shotguns - Karlack
 +78- EFT Reposition BAS JSRS patch - sneaky
 +77- EFT Reposition BAS patch - sneaky
--76- BAS patch 28-12-21 (2nd 76) - Mich
--76- Boomsticks and Sharpsticks - Mich
++76- BAS patch 28-12-21 (2nd 76) - Mich
++76- Boomsticks and Sharpsticks - Mich
 +75- JSRS BWRR patch - sneaky
 +74- EFT Reposition BWRR vanilla stats patch - sneaky
 +73- EFT Reposition BWRR patch - sneaky
@@ -694,7 +694,7 @@
 -58- New Stashes Location - Tweaki_Breeki
 +57- Stashes_separator
 -56- Phantoms at low psy health - xcvb
-+52- Perk-Based Artefacts - Demonized
+-52- Perk-Based Artefacts - Demonized
 -51- Tougher important NPCs and companions - hexef
 -50- Disable Burnt Fuzz - _STYX_
 -49- Skill System - Haruka
@@ -705,7 +705,7 @@
 +43- Gameplay_separator
 +42- Camera Reanimation INERTIA - IENCE
 -41- LowerSprintAnimaiton - Skieppy
--40- Food Drugs and Drinks Animations FDDA - Feel_Fried
++40- Food Drugs and Drinks Animations FDDA - Feel_Fried
 -39- RemadeAnimations - ChadSTALKEREnjoyer
 +38- Animations_separator
 -36- Better Rain texture - Detron
