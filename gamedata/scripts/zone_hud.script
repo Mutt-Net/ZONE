@@ -33,8 +33,14 @@ local function ensure_window()
     wnd = UIZoneHud()
     text_wnd = wnd.status_line
     hud:AddDialogToRender(wnd)
+    -- Keep the window permanently in render (the actor_status pattern); the
+    -- TEXT content + alpha control visibility, not the window's Show state.
+    wnd:Show(true)
+    text_wnd:SetText("")
     return true
 end
+
+local logged_once = false
 
 -- Returns the damaged-limb report string + the worst fraction (1 = all full).
 local function limb_report()
@@ -82,12 +88,17 @@ function zone_hud.on_update(binder, delta_ms)
         alpha = math.max(target, alpha - FADE_PER_SEC * dt)
     end
 
+    -- Content controls visibility: empty text + 0 alpha = nothing drawn; the
+    -- window stays in render so it never needs re-adding.
     if alpha <= 0 then
-        wnd:Show(false)
+        text_wnd:SetText("")
         return
     end
 
-    wnd:Show(true)
+    if not logged_once then
+        logged_once = true
+        zone_utils.log("zone_hud: limb indicator showing (%s)", (report or ""):gsub("\n", " | "))
+    end
     text_wnd:SetText(report or "")
     local r, g, b = severity_rgb(worst)
     text_wnd:SetTextColor(GetARGB(math.floor(alpha), r, g, b))
