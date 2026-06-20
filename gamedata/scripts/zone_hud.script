@@ -1,18 +1,15 @@
 -- zone_hud.script — owned HUD module (ZONE_architecture.md §4.6, §11 Phase 7)
 -- Manifest module id: "zone_hud", deps: zone_survival (§5.2)
 --
--- HUD direction (settled 2026-06-11, refined 2026-06-19 by Mutt): the HUD is
--- BLANK (no minimap/ammo/bars — see the ZONE maingame_16.xml override). The one
--- on-screen readout is this: a limb-damage indicator, bottom-left, that shows
--- ONLY when a limb is damaged and FADES OUT when back to full health. Status
--- detail still lives on the inventory screen; ambient cues stay audio. Replaces
--- the 3 base-HUD bars.
---
--- NOTE: no enable/disable gate — the indicator is inherently unobtrusive (drawn
--- only while a limb is hurt). An earlier [ui]/hud/enabled toggle was removed
--- because a stale MCM-saved value forced it off after load (init read true, the
--- config_changed re-read got false). Timing uses time_global(), not the
--- per-frame delta (which is 0 on the first update).
+-- HUD direction (settled 2026-06-11, refined 2026-06-19/20 by Mutt): the HUD is
+-- BLANK (no minimap/ammo/bars/clock — see the maingame_16 / zone_map_16
+-- overrides). The one on-screen readout is the CONDITION INDICATOR, TOP-LEFT:
+-- it lists every active injury/survival condition (fractures, limb damage,
+-- bleeding, radiation, hunger, thirst, exhaustion) so the player can read the
+-- complex med system and respond — and it is INVISIBLE unless something is
+-- wrong, fading out when you're clear. Per-condition lines, coloured by the
+-- worst severity. No enable gate (inherently unobtrusive). Timing uses
+-- time_global(), not the per-frame delta (0 on the first update).
 
 zone_hud = zone_hud or {}
 
@@ -23,12 +20,18 @@ local alpha = 0            -- current fade alpha 0..255
 local last_tg = 0          -- time_global of the last processed tick
 local FADE_PER_SEC = 510   -- ~0.5 s fade in/out
 
+local LIMB_LABEL = {
+    head = "HEAD", torso = "TORSO",
+    arm_l = "LEFT ARM", arm_r = "RIGHT ARM",
+    leg_l = "LEFT LEG", leg_r = "RIGHT LEG",
+}
+local LIMB_ORDER = { "head", "torso", "arm_l", "arm_r", "leg_l", "leg_r" }
+
 class "UIZoneHud" (CUIScriptWnd)
 
 function UIZoneHud:__init() super()
     local xml = CScriptXmlInit()
     xml:ParseFile("zone_hud.xml")
-    -- actor_status.script pattern: a static container into self, text child of it.
     self.dialog = xml:InitStatic("zone_hud", self)
     self.status_line = xml:InitTextWnd("zone_hud:status_line", self.dialog)
 end
@@ -37,7 +40,6 @@ local function ensure_window()
     if wnd then return true end
     local hud = get_hud()
     if not hud then return false end
-    -- Crash-safe: a render-init failure must never bring the game down.
     local ok, err = pcall(function()
         wnd = UIZoneHud()
         text_wnd = wnd.status_line
@@ -53,30 +55,68 @@ local function ensure_window()
     return true
 end
 
--- Returns the damaged-limb report string + the worst fraction (1 = all full).
-local function limb_report()
+-- Gather every active condition into readable lines + the worst urgency
+-- (0 = critical .. 1 = fine). nil when nothing is wrong.
+local function condition_report()
     local lines, worst = {}, 1
-    local limbs = zone_survival_medical and zone_survival_medical.limbs
-    if not limbs then return nil, 1 end
-    for _, limb in ipairs({ "head", "torso", "arm_l", "arm_r", "leg_l", "leg_r" }) do
-        local hp = limbs[limb]
-        if hp then
-            local frac = hp / zone_survival_medical.limb_max(limb)
-            if frac < 0.999 then
-                lines[#lines + 1] = string.format("%s  %d%%", string.upper(limb), math.floor(frac * 100))
-                if frac < worst then worst = frac end
+    local function add(text, urgency)
+        lines[#lines + 1] = text
+        if urgency < worst then worst = urgency end
+    end
+
+    -- Injuries: fractures, limb damage, bleeding.
+    local med = zone_survival_medical
+    if med and med.limbs then
+        for _, limb in ipairs(LIMB_ORDER) do
+            local hp = med.limbs[limb]
+            if hp then
+                if hp <= cfg.fracture_hp then
+                    add("FRACTURED " .. LIMB_LABEL[limb], 0.1)
+                else
+                    local frac = hp / med.limb_max(limb)
+                    if frac < 0.995 then
+                        add(string.format("%s  %d%%", LIMB_LABEL[limb], math.floor(frac * 100)), frac)
+                    end
+                end
             end
         end
+        local bleed = med.get_bleeding and med.get_bleeding() or 0
+        if bleed > cfg.bleed_min then
+            add(bleed > cfg.bleed_bad and "HEAVY BLEEDING" or "BLEEDING",
+                bleed > cfg.bleed_bad and 0.15 or 0.45)
+        end
     end
+
+    -- Radiation.
+    local rad = (zone_survival_radiation and zone_survival_radiation.exposure) or 0
+    if rad > cfg.rad_min then
+        add(string.format("RADIATION  %d%%", math.floor(rad * 100)),
+            rad > cfg.rad_bad and 0.2 or 0.55)
+    end
+
+    -- Hunger (engine satiety, 1 = full .. 0 = starving).
+    local c = zone_survival.actor_conditions and zone_survival.actor_conditions()
+    local sat = c and c:GetSatiety() or 1
+    if sat < cfg.starve_sat then add("STARVING", 0.2)
+    elseif sat < cfg.hunger_sat then add("HUNGRY", 0.6) end
+
+    -- Thirst / sleep (ZONE-modelled, 0 = good .. 10000 = critical).
+    local needs = zone_survival_needs
+    if needs then
+        if needs.thirst >= cfg.thirst_bad then add("DEHYDRATED", 0.25)
+        elseif needs.thirst >= cfg.thirst_warn then add("THIRSTY", 0.6) end
+        if needs.sleep >= cfg.sleep_bad then add("EXHAUSTED", 0.3)
+        elseif needs.sleep >= cfg.sleep_warn then add("TIRED", 0.65) end
+    end
+
     if #lines == 0 then return nil, 1 end
     return table.concat(lines, "\n"), worst
 end
 
--- Severity colour: red (critical) -> amber -> pale green as the worst limb rises.
+-- A shown condition is always at least a warning: amber, or red when critical.
 local function severity_rgb(worst)
-    if worst < 0.34 then return 220, 70, 60 end
-    if worst < 0.67 then return 220, 180, 70 end
-    return 190, 210, 150
+    if worst < 0.34 then return 225, 70, 60 end   -- red, critical
+    return 225, 175, 75                            -- amber, warning
 end
 
 function zone_hud.on_update(binder, delta_ms)
@@ -87,8 +127,7 @@ function zone_hud.on_update(binder, delta_ms)
     last_tg = tg
     if not ensure_window() then return end
 
-    local report, worst = limb_report()
-    -- Fade toward visible when damaged, toward 0 when healthy.
+    local report, worst = condition_report()
     local target = report and 255 or 0
     if alpha < target then
         alpha = math.min(target, alpha + FADE_PER_SEC * dt)
@@ -96,7 +135,6 @@ function zone_hud.on_update(binder, delta_ms)
         alpha = math.max(target, alpha - FADE_PER_SEC * dt)
     end
 
-    -- Content controls visibility: empty text = nothing drawn; window stays in render.
     if alpha <= 0 then
         text_wnd:SetText("")
         return
@@ -107,7 +145,18 @@ function zone_hud.on_update(binder, delta_ms)
 end
 
 function zone_hud.init()
-    cfg.period_ms = zone_config.get_float("ui", "hud", "update_period", 0.25) * 1000
+    cfg.period_ms   = zone_config.get_float("ui", "hud", "update_period", 0.25) * 1000
+    cfg.fracture_hp = zone_config.get_float("ui", "hud", "fracture_hp", 1)
+    cfg.bleed_min   = zone_config.get_float("ui", "hud", "bleed_min", 0.0005)
+    cfg.bleed_bad   = zone_config.get_float("ui", "hud", "bleed_bad", 0.4)
+    cfg.rad_min     = zone_config.get_float("ui", "hud", "rad_min", 0.08)
+    cfg.rad_bad     = zone_config.get_float("ui", "hud", "rad_bad", 0.35)
+    cfg.hunger_sat  = zone_config.get_float("ui", "hud", "hunger_sat", 0.35)
+    cfg.starve_sat  = zone_config.get_float("ui", "hud", "starve_sat", 0.12)
+    cfg.thirst_warn = zone_config.get_float("ui", "hud", "thirst_warn", 4000)
+    cfg.thirst_bad  = zone_config.get_float("ui", "hud", "thirst_bad", 7000)
+    cfg.sleep_warn  = zone_config.get_float("ui", "hud", "sleep_warn", 4000)
+    cfg.sleep_bad   = zone_config.get_float("ui", "hud", "sleep_bad", 7000)
     zone_events.subscribe("actor_update", "zone_hud", zone_hud.on_update, 200)
-    zone_utils.log("zone_hud ready (limb indicator)")
+    zone_utils.log("zone_hud ready (condition indicator)")
 end
