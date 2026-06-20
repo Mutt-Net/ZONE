@@ -3,30 +3,32 @@
 --
 -- HUD direction (settled 2026-06-11, refined 2026-06-19 by Mutt): the HUD is
 -- BLANK (no minimap/ammo/bars — see the ZONE maingame_16.xml override). The one
--- on-screen readout is this: a **limb-damage indicator, bottom-left**, that shows
+-- on-screen readout is this: a limb-damage indicator, bottom-left, that shows
 -- ONLY when a limb is damaged and FADES OUT when back to full health. Status
 -- detail still lives on the inventory screen; ambient cues stay audio. Replaces
--- the 3 base-HUD bars. Enabled by default now ([hud] enabled in zone_ui.ltx).
+-- the 3 base-HUD bars.
+--
+-- NOTE: no enable/disable gate — the indicator is inherently unobtrusive (drawn
+-- only while a limb is hurt). An earlier [ui]/hud/enabled toggle was removed
+-- because a stale MCM-saved value forced it off after load (init read true, the
+-- config_changed re-read got false). Timing uses time_global(), not the
+-- per-frame delta (which is 0 on the first update).
 
 zone_hud = zone_hud or {}
 
 local cfg = {}
 local wnd = nil
 local text_wnd = nil
-local accum = 0
-local diag_accum = 0     -- TEMP: throttle for the diagnostic log
-local diag_fired = false  -- TEMP: one-shot proof that on_update is called
-local alpha = 0          -- current fade alpha 0..255
-local FADE_PER_SEC = 510 -- ~0.5 s in/out
+local alpha = 0            -- current fade alpha 0..255
+local last_tg = 0          -- time_global of the last processed tick
+local FADE_PER_SEC = 510   -- ~0.5 s fade in/out
 
 class "UIZoneHud" (CUIScriptWnd)
 
 function UIZoneHud:__init() super()
     local xml = CScriptXmlInit()
     xml:ParseFile("zone_hud.xml")
-    -- actor_status.script pattern: a static container into self, then the text
-    -- as a child of that static (NOT InitWindow on the script window, which is
-    -- what the earlier dev line used and never rendered).
+    -- actor_status.script pattern: a static container into self, text child of it.
     self.dialog = xml:InitStatic("zone_hud", self)
     self.status_line = xml:InitTextWnd("zone_hud:status_line", self.dialog)
 end
@@ -35,41 +37,31 @@ local function ensure_window()
     if wnd then return true end
     local hud = get_hud()
     if not hud then return false end
-    -- Crash-safe: a render-init failure must NEVER bring the game down — a load
-    -- crash here can drop the engine to windowed mode. pcall it; on failure,
-    -- give up quietly (no retry spam) instead of destabilising the renderer.
+    -- Crash-safe: a render-init failure must never bring the game down.
     local ok, err = pcall(function()
         wnd = UIZoneHud()
         text_wnd = wnd.status_line
         hud:AddDialogToRender(wnd)
-        -- Window stays permanently in render (actor_status pattern); the TEXT
-        -- content + alpha control visibility, not the window's Show state.
         wnd:Show(true)
         text_wnd:SetText("")
     end)
     if not ok then
         wnd, text_wnd = nil, nil
-        cfg.enabled = false
-        zone_utils.log_error("zone_hud", "render init failed, indicator disabled: %s", tostring(err))
+        zone_utils.log_error("zone_hud", "render init failed: %s", tostring(err))
         return false
     end
-    zone_utils.log("zone_hud: window created + added to render (get_hud ok)")
     return true
 end
-
-local logged_once = false
 
 -- Returns the damaged-limb report string + the worst fraction (1 = all full).
 local function limb_report()
     local lines, worst = {}, 1
     local limbs = zone_survival_medical and zone_survival_medical.limbs
     if not limbs then return nil, 1 end
-    -- stable order so the list doesn't jump around frame-to-frame
     for _, limb in ipairs({ "head", "torso", "arm_l", "arm_r", "leg_l", "leg_r" }) do
         local hp = limbs[limb]
         if hp then
-            local maxhp = zone_survival_medical.limb_max(limb)
-            local frac = hp / maxhp
+            local frac = hp / zone_survival_medical.limb_max(limb)
             if frac < 0.999 then
                 lines[#lines + 1] = string.format("%s  %d%%", string.upper(limb), math.floor(frac * 100))
                 if frac < worst then worst = frac end
@@ -80,7 +72,7 @@ local function limb_report()
     return table.concat(lines, "\n"), worst
 end
 
--- Severity colour: green-ish -> amber -> red as the worst limb drops.
+-- Severity colour: red (critical) -> amber -> pale green as the worst limb rises.
 local function severity_rgb(worst)
     if worst < 0.34 then return 220, 70, 60 end
     if worst < 0.67 then return 220, 180, 70 end
@@ -88,29 +80,11 @@ local function severity_rgb(worst)
 end
 
 function zone_hud.on_update(binder, delta_ms)
-    if not diag_fired then
-        diag_fired = true
-        zone_utils.log("zone_hud: ON_UPDATE FIRED (dms=%s actor=%s enabled=%s)",
-            tostring(delta_ms), tostring(db.actor ~= nil), tostring(cfg.enabled))
-    end
-    if not cfg.enabled then return end
     if not db.actor then return end
-    accum = accum + (delta_ms or 0) / 1000
-
-    -- TEMP diagnostic at the TOP (throttled ~3s): proves on_update runs, what
-    -- delta_ms/get_hud return, and whether the window exists. Remove once fixed.
-    diag_accum = diag_accum + (delta_ms or 0) / 1000
-    if diag_accum >= 3 then
-        diag_accum = 0
-        local rep = limb_report()
-        zone_utils.log("zone_hud DIAG: dms=%s accum=%.2f get_hud=%s wnd=%s report=%s",
-            tostring(delta_ms), accum, tostring(get_hud() ~= nil), tostring(wnd ~= nil),
-            rep and ("[" .. rep:gsub("\n", " | ") .. "]") or "nil")
-    end
-
-    if accum < cfg.update_period then return end
-    local dt = accum
-    accum = 0
+    local tg = time_global()
+    if tg < last_tg + cfg.period_ms then return end
+    local dt = (tg - last_tg) / 1000
+    last_tg = tg
     if not ensure_window() then return end
 
     local report, worst = limb_report()
@@ -122,16 +96,10 @@ function zone_hud.on_update(binder, delta_ms)
         alpha = math.max(target, alpha - FADE_PER_SEC * dt)
     end
 
-    -- Content controls visibility: empty text + 0 alpha = nothing drawn; the
-    -- window stays in render so it never needs re-adding.
+    -- Content controls visibility: empty text = nothing drawn; window stays in render.
     if alpha <= 0 then
         text_wnd:SetText("")
         return
-    end
-
-    if not logged_once then
-        logged_once = true
-        zone_utils.log("zone_hud: limb indicator showing (%s)", (report or ""):gsub("\n", " | "))
     end
     text_wnd:SetText(report or "")
     local r, g, b = severity_rgb(worst)
@@ -139,15 +107,7 @@ function zone_hud.on_update(binder, delta_ms)
 end
 
 function zone_hud.init()
-    cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
-    cfg.update_period = zone_config.get_float("ui", "hud", "update_period", 0.25)
+    cfg.period_ms = zone_config.get_float("ui", "hud", "update_period", 0.25) * 1000
     zone_events.subscribe("actor_update", "zone_hud", zone_hud.on_update, 200)
-    -- Live MCM re-read: toggling [ui]/hud/enabled shows/hides the indicator.
-    zone_events.subscribe("config_changed", "zone_hud", function()
-        cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
-        if wnd and not cfg.enabled then wnd:Show(false) end
-    end, 100)
-    local au = zone_events._handlers and zone_events._handlers["actor_update"]
-    zone_utils.log("zone_hud ready (limb indicator, %s; actor_update handlers=%s)",
-        cfg.enabled and "enabled" or "disabled", au and tostring(#au) or "0")
+    zone_utils.log("zone_hud ready (limb indicator)")
 end

@@ -20,7 +20,7 @@ zone_economy_registry: ini_file ini_sys string tonumber tostring zone_economy_re
 zone_economy_stash: zone_economy_stash
 zone_economy_trader: tostring zone_economy_trader zone_utils
 zone_events: ipairs pcall RegisterScriptCallback table tostring zone_events zone_utils
-zone_hud: class CScriptXmlInit CUIScriptWnd db get_hud GetARGB ipairs math pcall string super table tostring UIZoneHud zone_config zone_events zone_hud zone_survival_medical zone_utils
+zone_hud: class CScriptXmlInit CUIScriptWnd db get_hud GetARGB ipairs math pcall string super table time_global tostring UIZoneHud zone_config zone_events zone_hud zone_survival_medical zone_utils
 zone_inventory: CInventory__eat class CScriptXmlInit CUIScriptWnd db DIK_keys Frect GetARGB ini_sys ipairs IsArtefact IsItem IsWeapon level math Register_UI string super SYS_GetParam table time_global tostring ui_events UIZoneInventory Unregister_UI utils_ui zone_config zone_events zone_inventory zone_survival zone_survival_environment zone_survival_medical zone_survival_needs zone_survival_radiation zone_utils
 zone_manifest: _G ipairs pcall printf tostring type zone_manifest ZONE_MODULES
 zone_mcm: ipairs tostring ui_mcm zone_config zone_events zone_mcm zone_utils
