@@ -6,6 +6,17 @@ cosmetic gaps, and non-blocking bugs are deferred to a **dedicated polish pass**
 gameplay-logic validation; the fork boots and plays (F0 passed, 10/10 modules).
 Recorded here so nothing is lost.
 
+## Limb UI — graphical body-diagram (polish pass, Mutt 2026-06-19)
+
+The HUD limb indicator (`zone_hud`, bottom-left, damage-gated, fading) and the
+inventory health readout currently show limb damage as **text** (`LIMB NN%`).
+Mutt wants a **graphical body-diagram** — a limb silhouette with each part
+tinting red as it's hurt — but deferred to the polish pass. Scope when reached:
+limb-part textures/sprites (head/torso/2 arms/2 legs), a layout (HUD indicator
+and/or the owned `zone_inventory` status surface, `status_body`), and tinting
+driven by `zone_survival_medical.limbs` (the data + severity colour logic already
+exist in `zone_hud.severity_rgb`). The text version stays until then.
+
 ## Render / §3.3 (the big one)
 
 The fork omits GAMMA's shader/weather/tonemap stack; ZONE's replacement isn't
