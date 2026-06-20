@@ -3,12 +3,12 @@
 ; configs\ui\zone_*.xml - the owned UI definition set (4.6).
 
 [hud]
-; ZONE dev status line (zone_hud module). Default OFF per the Phase 7 HUD
-; decision (2026-06-11): no persistent bars/stat overlays - status detail
-; lives on the inventory screen, ambient signals stay audio. Flip on for
-; shadow-model debugging.
-enabled = false
-update_period = 0.5
+; ZONE limb-damage indicator (zone_hud module). ON (Mutt 2026-06-19): bottom-left,
+; shows only when a limb is damaged, fades when healed - the one on-screen readout
+; on an otherwise blank HUD (maingame_16.xml override removes minimap/ammo/bars).
+; Status detail still lives on the inventory screen; ambient signals stay audio.
+enabled = true
+update_period = 0.25
 
 [pda]
 ; Owned PDA tab strip (modxml_zone_pda_tabs). Space/comma-separated tab ids

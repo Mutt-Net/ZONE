@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- zone_hud.xml - ZONE owned HUD definition (ZONE_architecture.md 4.6).
-     First element: the survival status line rendering zone_survival's live
-     model. Grows into the full hud.xml as Phase 7 proceeds. -->
+<!-- zone_hud.xml - ZONE owned HUD (ZONE_architecture.md 4.6).
+     The limb-damage indicator: bottom-left, shows only when a limb is damaged,
+     fades when healthy (alpha driven from zone_hud.script). Multi-line so each
+     damaged limb gets a row. The rest of the HUD is blank (maingame_16.xml
+     override removes minimap/ammo/bars). -->
 <window>
-	<zone_hud x="20" y="130" width="420" height="40">
-		<status_line x="0" y="0" width="420" height="16" complex_mode="0">
-			<text font="letterica16" r="180" g="210" b="180" a="200" align="l"/>
+	<zone_hud x="22" y="582" width="300" height="120">
+		<status_line x="0" y="0" width="300" height="120" complex_mode="1">
+			<text font="letterica16" r="200" g="200" b="200" a="255" align="l" vert_align="b"/>
 		</status_line>
 	</zone_hud>
 </window>
