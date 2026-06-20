@@ -15,6 +15,7 @@ local wnd = nil
 local text_wnd = nil
 local accum = 0
 local diag_accum = 0     -- TEMP: throttle for the diagnostic log
+local diag_fired = false  -- TEMP: one-shot proof that on_update is called
 local alpha = 0          -- current fade alpha 0..255
 local FADE_PER_SEC = 510 -- ~0.5 s in/out
 
@@ -87,6 +88,11 @@ local function severity_rgb(worst)
 end
 
 function zone_hud.on_update(binder, delta_ms)
+    if not diag_fired then
+        diag_fired = true
+        zone_utils.log("zone_hud: ON_UPDATE FIRED (dms=%s actor=%s enabled=%s)",
+            tostring(delta_ms), tostring(db.actor ~= nil), tostring(cfg.enabled))
+    end
     if not cfg.enabled then return end
     if not db.actor then return end
     accum = accum + (delta_ms or 0) / 1000
@@ -141,5 +147,7 @@ function zone_hud.init()
         cfg.enabled = zone_config.get_bool("ui", "hud", "enabled", true)
         if wnd and not cfg.enabled then wnd:Show(false) end
     end, 100)
-    zone_utils.log("zone_hud ready (limb indicator, %s)", cfg.enabled and "enabled" or "disabled")
+    local au = zone_events._handlers and zone_events._handlers["actor_update"]
+    zone_utils.log("zone_hud ready (limb indicator, %s; actor_update handlers=%s)",
+        cfg.enabled and "enabled" or "disabled", au and tostring(#au) or "0")
 end
