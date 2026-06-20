@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding="UTF-8"?>
-<!-- ZONE F5: PDA message list moved to the true bottom-left. The base window was
-     only 480 tall (it occupies the top ~62% of the screen), so its "bottom"
-     (y=465) landed mid-screen, leaving a gap below to the real bottom. Full
-     768-height window + list anchored near the bottom-left. -->
-<_window x="0" y="0" w="640" h="768" r="227" g="121" b="222" texture="1">
-	<list x="15" y="600" width="525" height="160" item_height="70"></list>
-</window>
