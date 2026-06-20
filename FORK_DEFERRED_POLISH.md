@@ -125,14 +125,21 @@ which live in `274- Dark Signal Audio Pack` (omitted, superseded by **ZONE Weapo
 Sounds**) — but ZONE Weapon Sounds shipped only the normalized `.ogg`, NOT the
 `sound_layers\*.ltx` scaffolding. So the weapon configs' includes dangle.
 
-**Fix (next F6 attempt):** add the `sound_layers\*.ltx` layer-configs to the ZONE
-Weapon Sounds mod (source: Dark Signal 274's set — wpn_ar/rifle/pistol/lmg/
-shotgun/sd/explosion_sounds.ltx etc.), so the `#include`s resolve with ZONE's
-audio underneath. Verify ZONE's `.ogg` names match what the layer-LTX reference.
-Then regenerate `zone_profile_f6_modlist.txt` and boot-test the coherent block
-again (watch for the next coupled dependency — the web is deep). NB the crash
-referenced `wpn_AR_sounds.ltx` (caps) vs the on-disk `wpn_ar_sounds.ltx` —
-confirm it's the include path, not a case issue.
+**Fix DONE (2026-06-20):** copied the 10 `sound_layers\*.ltx` from **JSRS (67)**
+into `ZONE Weapon Sounds/gamedata/configs/items/weapons/sound_layers/`
+(wpn_ar/rifle/pistol/lmg/shotgun/smg/sniper/sd/sd_upgraded/explosion). JSRS is
+the right source — ZWS's `.ogg` was normalised from JSRS's layout (the `_gunfire`
+pool + `_shared/545` far/dist/mid/tail all match): a 60-ref sample resolved
+59/60 (~98%) against ZWS. So the weapon packs' `#include` now resolves with ZONE
+audio underneath. NB the crash's `wpn_AR_sounds.ltx` (caps) is the same file on
+the case-insensitive FS — was purely a missing-file issue.
+
+**TODO:** the ZWS build tool (`tools/zone_sound_*`) should copy these layer-LTX
+as part of building the mod, so it's reproducible — currently added by hand.
+
+**Re-test:** re-apply `zone_profile_f6_modlist.txt` (82 weapon mods) and boot.
+Expect it to clear the sound_layers crash; the weapon DLTX web is deep, so watch
+for the NEXT missing coupled dependency and chase it the same way.
 
 ## Lesson (2026-06-20): DX12 device hangs wedge the GPU driver — reboot to clear
 
