@@ -333,7 +333,7 @@
 +G.A.M.M.A. HUD_separator
 -G.A.M.M.A. Artefacts Reinvention
 +G.A.M.M.A. Starting Locations
--G.A.M.M.A. Starting Loadouts
++G.A.M.M.A. Starting Loadouts
 -G.A.M.M.A. Starter items are not broken
 +G.A.M.M.A. Rare Stashes Balance
 +G.A.M.M.A. NPC Loot Claim Remade
