@@ -22,21 +22,35 @@ class "UIZoneHud" (CUIScriptWnd)
 function UIZoneHud:__init() super()
     local xml = CScriptXmlInit()
     xml:ParseFile("zone_hud.xml")
-    xml:InitWindow("zone_hud", 0, self)
-    self.status_line = xml:InitTextWnd("zone_hud:status_line", self)
+    -- actor_status.script pattern: a static container into self, then the text
+    -- as a child of that static (NOT InitWindow on the script window, which is
+    -- what the earlier dev line used and never rendered).
+    self.dialog = xml:InitStatic("zone_hud", self)
+    self.status_line = xml:InitTextWnd("zone_hud:status_line", self.dialog)
 end
 
 local function ensure_window()
     if wnd then return true end
     local hud = get_hud()
     if not hud then return false end
-    wnd = UIZoneHud()
-    text_wnd = wnd.status_line
-    hud:AddDialogToRender(wnd)
-    -- Keep the window permanently in render (the actor_status pattern); the
-    -- TEXT content + alpha control visibility, not the window's Show state.
-    wnd:Show(true)
-    text_wnd:SetText("")
+    -- Crash-safe: a render-init failure must NEVER bring the game down — a load
+    -- crash here can drop the engine to windowed mode. pcall it; on failure,
+    -- give up quietly (no retry spam) instead of destabilising the renderer.
+    local ok, err = pcall(function()
+        wnd = UIZoneHud()
+        text_wnd = wnd.status_line
+        hud:AddDialogToRender(wnd)
+        -- Window stays permanently in render (actor_status pattern); the TEXT
+        -- content + alpha control visibility, not the window's Show state.
+        wnd:Show(true)
+        text_wnd:SetText("")
+    end)
+    if not ok then
+        wnd, text_wnd = nil, nil
+        cfg.enabled = false
+        zone_utils.log_error("zone_hud", "render init failed, indicator disabled: %s", tostring(err))
+        return false
+    end
     return true
 end
 
