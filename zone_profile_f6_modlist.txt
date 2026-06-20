@@ -701,7 +701,7 @@
 +48- Powered Exos ExoServomotorSounds patch - arti
 +47- Powered Exos - arti
 +46- Outfits Affects Movespeed - arti
--45- Stealth Overhaul - xcvb
++45- Stealth Overhaul - xcvb
 +43- Gameplay_separator
 +42- Camera Reanimation INERTIA - IENCE
 +41- LowerSprintAnimaiton - Skieppy
