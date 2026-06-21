@@ -58,18 +58,22 @@ are thin renderer-variant layers over shared `xrRenderPC_R4`/`xrRenderDX10` logi
 backends; `AnomalyVulkanAVX2.exe` + its `.pdb` ship in the standalone; no bindless/indirect
 infra on either yet.
 
-**The decision + its test (ARDOUGNE knows the VK path best):**
-1. Is the VK backend stable + at feature parity with DX12 — does the fork run and look
-   right on `AnomalyVulkanAVX2.exe` (SSAO fix / native-BC7 equivalent present)?
-2. Does it genuinely exploit Vulkan (threaded submission, low overhead), or is it a thin
-   shim where the CPU win still has to be built?
-3. CPU-profile the same Rostok run, DX12 vs Vulkan — if VK already reclaims CPU, the
-   choice makes itself.
+**Resolved (Mutt, 2026-06-21):** the API is **Vulkan**, being built as a **real
+threaded backend** (not a shim) — exactly the CPU/netcode lever this program needs. It
+is **not yet functional**; it was deferred mid-build for more fundamental architecture
+work. So E0 is not a decision, it's a **build task: finish the threaded Vulkan backend.**
 
-**Default lean:** if the VK backend is viable, **Vulkan is the strategic foundation** —
-it's the only option that pays all three ledger lines (CPU, GPU-driven, Linux). DX12 is
-the safe fallback if VK isn't mature enough to carry a multi-year program. **Resolve E0
-before cutting E1.1.**
+**E0 = complete the Vulkan backend.** Acceptance:
+- Fork boots, plays, and is visually correct on `AnomalyVulkanAVX2.exe` (feature parity
+  with the DX12 path: SSAO, native BC7, no missing render).
+- Threaded command submission actually exploited (the CPU win is *present*, measured —
+  CPU-profile the Rostok run DX12 vs VK; VK should reclaim CPU).
+- Once green, the DX12 path becomes legacy/fallback and all E1+ work targets Vulkan.
+
+**Open dependency:** the "fundamental architecture work" Vulkan was deferred for — confirm
+it's complete (Vulkan resumes) or sequence it ahead of finishing Vulkan. *(Likely the
+fork-assembly/ownership architecture, now done — to confirm with Mutt.)* This is the real
+first move of the engine program.
 
 ## Phase E1 — Performance reclamation (the budget)
 
