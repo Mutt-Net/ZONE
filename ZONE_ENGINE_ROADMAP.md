@@ -70,10 +70,22 @@ work. So E0 is not a decision, it's a **build task: finish the threaded Vulkan b
   CPU-profile the Rostok run DX12 vs VK; VK should reclaim CPU).
 - Once green, the DX12 path becomes legacy/fallback and all E1+ work targets Vulkan.
 
-**Open dependency:** the "fundamental architecture work" Vulkan was deferred for — confirm
-it's complete (Vulkan resumes) or sequence it ahead of finishing Vulkan. *(Likely the
-fork-assembly/ownership architecture, now done — to confirm with Mutt.)* This is the real
-first move of the engine program.
+**Why it was deferred (resolved, Mutt 2026-06-21):** Vulkan *was* the big piece — and it
+had too many unknowns because **the shape of Z.O.N.E wasn't known yet**: you can't build
+an engine to support a game you haven't defined. The fork assembly answered that. We now
+know exactly what Z.O.N.E is — owned modules, the kept asset set, the render surface the
+standalone actually touches, and the whole omitted stack it does *not* need. So Vulkan is
+no longer a blind general port of all of xray; it's **purpose-fit: build a Vulkan engine
+that supports what Z.O.N.E uses, and fill the gaps as necessary** — the same
+build-to-the-known-surface, handle-gaps-as-they-surface discipline that carried fork
+assembly, now applied to the engine.
+
+**First move — E0.0: the Z.O.N.E render-requirements spec.** Derive, from the standalone,
+the bounded render surface the Vulkan engine must cover: the shaders/features/asset
+formats the fork actually uses (MUST support), vs the omitted shader/weather/ssfx stack +
+dead renderer paths (can SKIP). That spec is the Vulkan build's target and its gap-list —
+it turns "port xray to Vulkan" (unbounded) into "make these N features run on threaded
+Vulkan" (finite). Then E0.1+ builds/finishes the backend against it.
 
 ## Phase E1 — Performance reclamation (the budget)
 
