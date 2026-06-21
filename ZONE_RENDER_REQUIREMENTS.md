@@ -76,9 +76,33 @@ What the Vulkan backend provides under the shared render code (to be specified a
 2. Threaded submission real + measured: CPU-profile the Rostok run DX12 vs VK; VK reclaims CPU.
 3. The DX12 path becomes legacy/fallback; E1+ targets Vulkan.
 
+## VK backend — current state (reconstructed from source 2026-06-21, not from recall)
+
+Where the Vulkan work actually stands in `xrRenderVK` / `xrRenderPC_R5VK` (~1,326 lines):
+
+**✅ Built — the foundation (Vulkan alive + a swapchain; the hardest part to start):**
+- `vkHW.cpp` (896 L) — VK instance + device init
+- `vkSwapchain.cpp` (153 L) — swapchain
+- `vkFrame.cpp` (66 L) — frame management + basic command buffer
+- `vkAllocator.cpp` (66 L) — memory allocator
+- `xrRender_R5VK.cpp` / `r5vk.h` — renderer-variant scaffold
+
+**❌ Owed — the render implementation (the bulk of E0), in build order:**
+1. **HLSL → SPIR-V** shader-compile path — *not started*. The largest single piece; the
+   shared r3 HLSL set can't run on VK without it.
+2. **Graphics pipelines + descriptors** (bindless/descriptor-indexing — doubles as the
+   E1.2 GPU-driven foundation) — *not there*.
+3. **The MUST-support deferred phases** bound to the VK backend — the checklist above,
+   each a parity item against the DX12 reference.
+4. **Threaded command submission** (secondary command buffers / per-thread pools) — *not
+   scaffolded*. The CPU-reclaim point — the whole reason for Vulkan. Architected toward,
+   parked before landing.
+
+**Read:** the unglamorous bootstrap is done; the long haul (shaders→pipelines→phases→
+threading) is ahead. Parked in a good place — the foundation is the part that stalls people.
+
 ## Gaps / open (fill iteratively)
 
-- The HW-abstraction surface above needs a code-level survey of the current VK backend
-  (`xrRenderVK`/`R5VK`) vs DX12 to see how much exists vs is owed.
-- Confirm the HLSL→SPIR-V approach (DXC reflect + the blender system, or a translation layer).
+- Confirm the HLSL→SPIR-V approach (DXC compile + the blender system feeding it, vs a
+  translation layer) — this is owed-item #1 and gates everything visual.
 - Per-phase parity is the test list — each MUST phase is a checklist item against the DX12 reference.
