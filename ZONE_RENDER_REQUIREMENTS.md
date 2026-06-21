@@ -88,8 +88,15 @@ Where the Vulkan work actually stands in `xrRenderVK` / `xrRenderPC_R5VK` (~1,32
 - `xrRender_R5VK.cpp` / `r5vk.h` — renderer-variant scaffold
 
 **❌ Owed — the render implementation (the bulk of E0), in build order:**
-1. **HLSL → SPIR-V** shader-compile path — *not started*. The largest single piece; the
-   shared r3 HLSL set can't run on VK without it.
+1. **HLSL → SPIR-V** shader-compile path — *IN PROGRESS (2026-06-21).* The DXC wrapper
+   is cut: `xrRenderVK/vkShaderCompile.{h,cpp}` (`vk_compile_hlsl_to_spirv` via DXC
+   `-spirv`, register→binding shifts t:0/s:128/b:256/u:384, define passthrough), added to
+   the `XRay.Render.R5VK.Refactored.HW` CMake sources. DXC already linked; `<dxc/dxcapi.h>`
+   resolves via the Vulkan SDK include; ship `dxcompiler.dll` by the exe. **Owed next:**
+   (a) engine-FS include handler (the r3 shaders `#include common.h` etc.; the default
+   filesystem handler won't resolve `$game_shaders$`), (b) hook it into `R5VK::shader_compile`
+   replacing the D3DCompile call, reusing its `D3D_SHADER_MACRO` defines. First build test:
+   compile one r3 shader → SPIR-V (toolchain validation) before the include handler.
 2. **Graphics pipelines + descriptors** (bindless/descriptor-indexing — doubles as the
    E1.2 GPU-driven foundation) — *not there*.
 3. **The MUST-support deferred phases** bound to the VK backend — the checklist above,
