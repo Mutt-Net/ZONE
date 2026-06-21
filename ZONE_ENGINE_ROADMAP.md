@@ -27,7 +27,7 @@ Networking's appetite, and what pays for it:
 
 | Networking cost | The hard reality | Funded by |
 |---|---|---|
-| **CPU** | host runs authoritative alife + AI + physics for *all* clients, then serialises deltas. STALKER alife is already CPU-heavy single-player; ×N is brutal. | GPU-driven rendering, modern occlusion culling (move render-thread + cull work off CPU) |
+| **CPU** | host runs authoritative alife + AI + physics for *all* clients, then serialises deltas. STALKER alife is already CPU-heavy single-player; ×N is brutal. | **Vulkan** (lower driver overhead + threaded submission), GPU-driven rendering, modern occlusion culling (move render-thread + cull work off CPU) |
 | **Bandwidth** | the genuine white-whale problem — STALKER's world/alife state is *enormous* and dynamic; full sync is infeasible. | interest management + delta compression (netcode), enabled by having CPU spare to compute them |
 | **VRAM / streaming** | N players' worth of loaded world + the authoritative server copy | virtual texturing (tile-stream vs whole textures) |
 | **GPU** | rendering for more simultaneous viewpoints/effects | temporal upscaling (render low, present high) |
@@ -36,6 +36,40 @@ Every perf item below maps to a line in this ledger. That's the gate for "is it 
 building": does it reclaim a resource networking needs.
 
 ---
+
+## Phase E0 — Render-API foundation (decide before E1)
+
+Vulkan vs DX12 is **not** a backend detail — it's the foundation E1 builds on; choosing
+wrong means cutting the deep tech twice. And for this program it maps straight onto the
+goal:
+
+- **Vulkan is itself a CPU-reclamation item** — lower driver overhead + multi-threaded
+  command-buffer recording = CPU back, the same ledger line as GPU-driven rendering, and
+  CPU is the netcode lever. If the VK backend genuinely threads submission, it's an E1
+  item in its own right.
+- **Cleaner GPU-driven target** — bindless (descriptor indexing), indirect draws, compute
+  (the E1.2/E1.3 techniques) are more capable on Vulkan than the DX11-era shared path.
+  Neither backend has this infra today, so build it on the better API.
+- **Linux / Steam Deck for friends** — co-op with the people you play with; Vulkan opens
+  native Linux/Proton, DX12 doesn't. Directly serves *who this is for*.
+
+**Current state (survey):** both DX12 (`xrRenderDX12`+R5) and Vulkan (`xrRenderVK`+R5VK)
+are thin renderer-variant layers over shared `xrRenderPC_R4`/`xrRenderDX10` logic + HW
+backends; `AnomalyVulkanAVX2.exe` + its `.pdb` ship in the standalone; no bindless/indirect
+infra on either yet.
+
+**The decision + its test (ARDOUGNE knows the VK path best):**
+1. Is the VK backend stable + at feature parity with DX12 — does the fork run and look
+   right on `AnomalyVulkanAVX2.exe` (SSAO fix / native-BC7 equivalent present)?
+2. Does it genuinely exploit Vulkan (threaded submission, low overhead), or is it a thin
+   shim where the CPU win still has to be built?
+3. CPU-profile the same Rostok run, DX12 vs Vulkan — if VK already reclaims CPU, the
+   choice makes itself.
+
+**Default lean:** if the VK backend is viable, **Vulkan is the strategic foundation** —
+it's the only option that pays all three ledger lines (CPU, GPU-driven, Linux). DX12 is
+the safe fallback if VK isn't mature enough to carry a multi-year program. **Resolve E0
+before cutting E1.1.**
 
 ## Phase E1 — Performance reclamation (the budget)
 
@@ -129,7 +163,8 @@ and it's why E1's CPU/bandwidth reclamation comes first. "It can be done, so it 
 
 ## Current state / immediate next
 
-Standalone runs, 2× GAMMA, AA + exposure tuned. **Next concrete step: E1.1 — design the
-velocity/motion-vector buffer + camera jitter** in the render path (DX12/R5 → R4/DX10
-sources), the foundation that unlocks temporal upscaling and TAA. Then E1.2 GPU-driven
-rendering, the CPU lever co-op lives or dies on.
+Standalone runs, 2× GAMMA, AA + exposure tuned. **Next concrete step: resolve E0 —
+the render-API foundation (Vulkan vs DX12).** Everything downstream (E1.1 velocity
+buffer → E1.2 GPU-driven rendering → the netcode CPU budget) builds on that choice, so
+it's the one decision that can't be deferred. Once E0 lands, E1.1 (velocity/motion-vector
+buffer + jitter) is the first code on the chosen API.
