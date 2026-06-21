@@ -97,10 +97,16 @@ Where the Vulkan work actually stands in `xrRenderVK` / `xrRenderPC_R5VK` (~1,32
    Build deltas needed: `vkShaderCompile.cpp`+`.h` added to `R5VK.Refactored.HW` sources;
    **`xrRenderDX10/dx10DDSLoad.cpp`+`.h` added to `R5VK.Core` sources** (the native-BC7
    loader `DDSNative_Load2D` was in the R5/DX12 target but missing from R5VK — a real gap).
-   **Owed next:** (a) self-test calls a *trivial* shader — next prove a real `r3` shader
-   compiles (exercises the include handler + the defines); (b) then hook into
-   `R5VK::shader_compile`, replacing D3DCompile — but that needs the VK pipeline to consume
-   the SPIR-V (coupled to owed-item #2), so the interop stays until then.
+   **Real shaders proven (2026-06-21):** `editor.vs` → 1932 SPIR-V bytes, `effects_sun.ps`
+   → 3924 — both compiled through the path, with the include handler resolving the nested
+   `.db` chain (`common.h`→`common_functions.h`→`hdr10.h`). **Key flag: `-HV 2016`** — the
+   r3 set is FXC-era HLSL (vector `?:` etc.); DXC defaults to HLSL 2021 which rejects it.
+   `-HV 2016` clears that whole class. Owed-item #1's *compile path* is DONE.
+   **Remaining (now owed-item #2 territory, coupled):** the real `R5VK::shader_compile`
+   hook drives per-shader entry/target/defines + a full 100-shader sweep — but it only
+   pays off once the VK pipeline consumes the SPIR-V (`VkShaderModule`→`VkPipeline`,
+   descriptor layout mirroring the t:0/s:128/b:256/u:384 shifts). The D3D11-interop stays
+   until that lands.
 2. **Graphics pipelines + descriptors** (bindless/descriptor-indexing — doubles as the
    E1.2 GPU-driven foundation) — *not there*.
 3. **The MUST-support deferred phases** bound to the VK backend — the checklist above,
