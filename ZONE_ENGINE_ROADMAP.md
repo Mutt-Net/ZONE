@@ -169,9 +169,15 @@ and it's why E1's CPU/bandwidth reclamation comes first. "It can be done, so it 
 
 ## Workflow & cadence
 
-- Engine source = `engine/` submodule (xray-monolith); exes are built from the ARDOUGNE
-  working copy. Loop: design + cut code here → build at ARDOUGNE → deploy exe to
-  `B:\STALKER-ZONE\bin` → test on the standalone → measure (frametime protocol for E1).
+- Engine source = `engine/` submodule (xray-monolith). **The full loop runs locally now
+  (proven 2026-06-21)** — no ARDOUGNE hand-back needed for the Vulkan path: VS 2022
+  BuildTools + the Vulkan SDK build it here. Loop: cut code → `cmake --build
+  _build\MSVS.MSVC.Ninja --config RelWithDebInfo --target Anomaly.Vulkan -- -k 0` (via
+  `vcvars64`) → copy `AnomalyVulkan.exe` + `dxcompiler.dll` to `B:\STALKER-ZONE\bin` →
+  launch → read `appdata\logs\xray_*.log`. **Use `--target Anomaly.Vulkan`** — the legacy
+  R1/R2/R3 renderers don't compile on this box's Windows SDK 10.0.26100 (`d3dcommon.h`
+  redefinitions), but each Anomaly exe links only its own renderer, so the Vulkan exe
+  (R5VK only) is unaffected. ARDOUGNE remains the canonical full-renderer build.
 - Each E1 item ships with a **before/after resource measurement** — the ledger is the
   acceptance test, not vibes.
 - Config-lane wins (already banked: SMAA, exposure tune) don't need a build; engine-lane

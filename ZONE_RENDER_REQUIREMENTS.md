@@ -88,15 +88,19 @@ Where the Vulkan work actually stands in `xrRenderVK` / `xrRenderPC_R5VK` (~1,32
 - `xrRender_R5VK.cpp` / `r5vk.h` — renderer-variant scaffold
 
 **❌ Owed — the render implementation (the bulk of E0), in build order:**
-1. **HLSL → SPIR-V** shader-compile path — *IN PROGRESS (2026-06-21).* The DXC wrapper
-   is cut: `xrRenderVK/vkShaderCompile.{h,cpp}` (`vk_compile_hlsl_to_spirv` via DXC
-   `-spirv`, register→binding shifts t:0/s:128/b:256/u:384, define passthrough), added to
-   the `XRay.Render.R5VK.Refactored.HW` CMake sources. DXC already linked; `<dxc/dxcapi.h>`
-   resolves via the Vulkan SDK include; ship `dxcompiler.dll` by the exe. **Owed next:**
-   (a) engine-FS include handler (the r3 shaders `#include common.h` etc.; the default
-   filesystem handler won't resolve `$game_shaders$`), (b) hook it into `R5VK::shader_compile`
-   replacing the D3DCompile call, reusing its `D3D_SHADER_MACRO` defines. First build test:
-   compile one r3 shader → SPIR-V (toolchain validation) before the include handler.
+1. **HLSL → SPIR-V** shader-compile path — *FOUNDATION PROVEN (2026-06-21).* The DXC
+   wrapper `xrRenderVK/vkShaderCompile.{h,cpp}` (`vk_compile_hlsl_to_spirv` via DXC
+   `-spirv`, register→binding shifts t:0/s:128/b:256/u:384, define passthrough, engine-FS
+   `$game_shaders$` include handler) **built and ran locally**: `AnomalyVulkan.exe` logged
+   `VK shader selftest OK: 336 SPIR-V bytes` on the standalone (RTX 3060 Ti, VK API 1.4.329).
+   The whole chain — DXC links, `dxcompiler.dll` loads, HLSL→SPIR-V emits — is validated.
+   Build deltas needed: `vkShaderCompile.cpp`+`.h` added to `R5VK.Refactored.HW` sources;
+   **`xrRenderDX10/dx10DDSLoad.cpp`+`.h` added to `R5VK.Core` sources** (the native-BC7
+   loader `DDSNative_Load2D` was in the R5/DX12 target but missing from R5VK — a real gap).
+   **Owed next:** (a) self-test calls a *trivial* shader — next prove a real `r3` shader
+   compiles (exercises the include handler + the defines); (b) then hook into
+   `R5VK::shader_compile`, replacing D3DCompile — but that needs the VK pipeline to consume
+   the SPIR-V (coupled to owed-item #2), so the interop stays until then.
 2. **Graphics pipelines + descriptors** (bindless/descriptor-indexing — doubles as the
    E1.2 GPU-driven foundation) — *not there*.
 3. **The MUST-support deferred phases** bound to the VK backend — the checklist above,
