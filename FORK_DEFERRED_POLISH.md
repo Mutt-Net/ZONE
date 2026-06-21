@@ -38,6 +38,42 @@ authored. Symptoms on the current profile:
 weather mod (Enhanced Shaders + a weather) as substrate. ZONE render authoring is
 orthogonal to the domain flips — it can be its own track later.
 
+### Renderer-tech candidates (Mutt 2026-06-21)
+
+Engine-team work (ARDOUGNE / `engine/` submodule) — xray-monolith is a pre-PBR
+X-Ray derivative, so the heavy items are genuine renderer rewrites, not config
+flips. Split by which problem they attack:
+
+**A. Graphics LOAD / frametime stability** — the concrete justification is the
+**F6 validation σ finding** (2026-06-20): the fork's avg FPS + 1% lows beat the
+lean Rostok anchor, but frametime **σ was ~20–24 ms vs the anchor's 12–13** —
+texture/mesh **streaming hitches** from the full 340-mod weapon set. These target
+that directly:
+- **Virtual texturing** — most on-target; streams texture tiles vs whole textures,
+  kills the streaming-σ spikes. High value, deep work.
+- **GPU-driven rendering** — indirect draws + GPU-side submission/cull; cuts the
+  CPU-side frametime where xray spikes. Big lift, big payoff for draw-heavy scenes.
+- **Modern occlusion culling** (HiZ/GPU) — replaces xray portal/sector + HOM; less
+  overdraw, fewer draws → steadier frametimes.
+- **Temporal upscaling** (FSR/XeSS/TAAU) — render lower, upscale; straight perf
+  headroom. Shares temporal infra with TAA — do them together.
+
+**B. §3.3 authored visual identity** — the deferred render-rebuild itself (black
+sky, no AA, tonemapping):
+- **PBR material system** — biggest visual jump + biggest rework (renderer is
+  pre-PBR).
+- **Clustered lighting** — efficient many-dynamic-lights; underpins PBR + volumetrics.
+- **TAA** — closes the AA gap noted above (`r2_aa off` graininess); tames specular
+  shimmer.
+- **Volumetric fog** — atmosphere quality, part of the weather rebuild.
+- **Material layering** + **height-blended terrain** — authoring/terrain fidelity;
+  lower priority, polish-on-top.
+
+**Suggested sequencing:** TAA + temporal upscaling first (cheapest near-term; hits
+the AA gap *and* perf headroom), then virtual texturing / GPU-driven culling as the
+real fix for the streaming σ, then PBR + clustered lighting + volumetrics as the
+full visual-identity rebuild.
+
 ## Weapon models (coherent-set pass)
 
 Weapon model/anim mods are a tightly-coupled DLTX override web — a cherry-picked
