@@ -92,11 +92,23 @@ Vulkan" (finite). Then E0.1+ builds/finishes the backend against it.
 Engine work, `engine/` submodule, built at ARDOUGNE. Sequenced by dependency then by
 CPU-reclaim value (CPU is where co-op dies).
 
-1. **Motion-vector / velocity buffer + camera jitter** *(foundation)*
-   Net-new — the only temporal infra today lives inside the omitted `ssfx` stack
-   (`PrevPos` reprojection in `phase_combine`), which the fork drops for perf. Building
-   a standalone velocity buffer + sub-pixel jitter (Halton) unlocks **both** TAA (E2)
-   and temporal upscaling (E1.4). Smallest of the E1 items; gates two others. **Start here.**
+1. **Motion-vector / velocity buffer + camera jitter** *(foundation)* — **STARTED 2026-06-22.**
+   Unlocks **both** TAA (E2) and temporal upscaling (E1.4); also retires the `r2_aa` ghost
+   (a broken temporal AA — see [[vk-r2aa-ghost]], currently `r2_aa off`).
+   **Survey result — most of the scaffold already exists** (R4, built in the D3D11 interop
+   path for now; ports to native VK at E0.2):
+   - RTs present: `rt_ssfx_motion_vectors`, `rt_ssfx_prev_frame` (history), `rt_ssfx_taa`,
+     `rt_ssfx_prevPos` (`r4_rendertarget.h:212-216`); `phase_ssfx_taa` still wired
+     (`phase_combine.cpp:576`, gated on the shader existing + `ps_ssfx_taa.x>0`).
+   - Reprojection matrices computed every frame: `Matrix_previous`/`Matrix_current`/
+     `m_saved_viewproj` (`phase_combine.cpp:91-93`). `jitter.h` is the *old AA dither*
+     textures, NOT TAA jitter — the Halton sub-pixel jitter is the real net-new bit.
+   **Net-new to write:** (a) velocity-gen shader — reconstruct world pos from `rt_depth`,
+   reproject via `Matrix_previous`, write screen velocity into `rt_ssfx_motion_vectors`;
+   (b) Halton(2,3) projection jitter per frame; (c) TAA resolve shader — blend current vs
+   reprojected history (`rt_ssfx_prev_frame`) with neighbourhood clamp. These are the
+   `r3\ssfx_taa*.ps` the log reports stubbed — writing them lights up the existing pipeline.
+   Careful blind shader work (no live shader test) — a focused build, not a tail-end one.
 
 2. **GPU-driven rendering** *(biggest CPU reclaim — the netcode lever)*
    Indirect draws + GPU-side submission and culling. Moves the per-draw CPU cost off
