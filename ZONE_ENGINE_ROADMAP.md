@@ -109,6 +109,16 @@ CPU-reclaim value (CPU is where co-op dies).
    reprojected history (`rt_ssfx_prev_frame`) with neighbourhood clamp. These are the
    `r3\ssfx_taa*.ps` the log reports stubbed — writing them lights up the existing pipeline.
    Careful blind shader work (no live shader test) — a focused build, not a tail-end one.
+   **Pipeline mapped** (`rendertarget_phase_smaa.cpp:102 phase_ssfx_taa`, `USE_DX11`) — a
+   wired 3-pass chain on `s_ssfx_taa->E[0/1/2]`, all RTs/copies already in place:
+   - `E[0]` velocity/prepare → `rt_ssfx_accum`, then `CopyResource` → `rt_ssfx_taa`.
+   - `E[1]` TAA resolve → `dest_rt` (`rt_Color`/`rt_Generic`), then copy → `rt_ssfx_prev_frame`
+     (the history that feeds next frame).
+   - `E[2]` sharpen → `rt_Generic_0`, const `taa_setup = ps_ssfx_taa`.
+   So the implementation is exactly: write the three `r3\ssfx_taa*.ps` to match this contract
+   (velocity from `rt_depth`+`Matrix_previous`; resolve = current vs reprojected history with
+   neighbourhood clamp; sharpen) + add Halton jitter feeding `Matrix_previous`. Then flip
+   `ps_ssfx_taa.x>0` and turn `r2_aa off`. Write the shaders against this spec next session.
 
 2. **GPU-driven rendering** *(biggest CPU reclaim — the netcode lever)*
    Indirect draws + GPU-side submission and culling. Moves the per-draw CPU cost off
