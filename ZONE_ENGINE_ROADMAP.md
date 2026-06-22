@@ -119,6 +119,15 @@ CPU-reclaim value (CPU is where co-op dies).
    (velocity from `rt_depth`+`Matrix_previous`; resolve = current vs reprojected history with
    neighbourhood clamp; sharpen) + add Halton jitter feeding `Matrix_previous`. Then flip
    `ps_ssfx_taa.x>0` and turn `r2_aa off`. Write the shaders against this spec next session.
+   **Crux (deeper than a drop-in, found 2026-06-22):** `rt_ssfx_motion_vectors` is bound as
+   MRT slot 3 of the scene g-buffer (`r__dsgraph_render.cpp:612`) but fed by the *omitted* ssfx
+   scene-shader `SV_Target3` velocity output — bound-but-unfed. The proven `ssfx_taa*.ps` (GAMMA
+   SSS mod 190, `common.h`-only includes) are droppable but consume that empty buffer. So real
+   E1.1 = a multi-file feature build: (1) a self-contained **camera-velocity pass** (new
+   blender+phase+shader: reproject `s_position` via `Matrix_previous` → screen velocity; covers
+   the camera motion behind the ghost, skips the deep per-object scene-shader route) to fill
+   `rt_ssfx_motion_vectors`; (2) re-include the 3 `ssfx_taa*.ps`; (3) Halton jitter; (4) config
+   flip. Interconnected, testable only as a whole — a focused multi-cycle build, not tail-end.
 
 2. **GPU-driven rendering** *(biggest CPU reclaim — the netcode lever)*
    Indirect draws + GPU-side submission and culling. Moves the per-draw CPU cost off
