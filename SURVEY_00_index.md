@@ -30,6 +30,7 @@
 | 18 | `SURVEY_18_pda_ui.md` | PDA & UI: tab system, inventory grid, MCM framework, main menu, XML layouts | ~8K |
 | 19 | `SURVEY_19_weather_environment.md` | Weather/environment: surge/emission system, psi-storms, NPC rush-to-cover, 9 mods | ~12K |
 | 20 | `SURVEY_20_dynamic_anomalies_dao.md` | DAO (drx_da_main): dynamic anomaly generator, emission regeneration, type→artefact seeding, §5 audit + ZCP overlap, zone_anomalies keep/cut | ~8K |
+| 21 | `SURVEY_21_gpu_driven_rendering.md` | E1.2 render survey: dsgraph state tree, culling inventory (portal/HOM/SSA), pooled static VB/IB, zero instancing/indirect, D3D11 vs VK ceiling, 3-phase plan | ~9K |
 
 ---
 
