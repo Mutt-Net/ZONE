@@ -12,6 +12,10 @@ Commands:
                               against a REF-vs-REF-later pair to know the noise floor.
   transfer REF TARGET         binned luma transfer curve REF -> TARGET (shape of a
                               difference: uniform scale vs highlight compression etc.).
+  matrix FILE FILE [FILE...]  all-pairs mean abs diff, plus the same restricted to the
+                              brightest 2% of pixels of the first file (e.g. a sun/flare
+                              region). For phase sequences: compare each phase with its
+                              neighbours, not only with the first.
   preview FILE [FILE...]      write FILE.png. PQ frames are decoded to nits, mapped to
                               Rec.709 and tonemapped for viewing (prints nits stats).
 
@@ -59,6 +63,17 @@ def cmd_diff(ref_path: str, others: list[str]) -> None:
               f"{d[..., 2].mean():6.2f} {(img @ LUMA - rl).mean():6.2f} {(sat - rs).mean():6.2f} {np.percentile(absd, 99):6.1f}")
 
 
+def cmd_matrix(paths: list[str]) -> None:
+    ims = [load(p)[1] for p in paths]
+    names = [os.path.splitext(os.path.basename(p))[0] for p in paths]
+    print(" " * 12 + " ".join(f"{n[:9]:>9}" for n in names))
+    for i, a in enumerate(ims):
+        print(f"{names[i][:12]:>12}" + " ".join(f"{np.abs(a - b).mean():9.2f}" for b in ims))
+    lum = ims[0] @ LUMA
+    m = lum > np.percentile(lum, 98)
+    print("brightest-2%-of-first region:", " ".join(f"{np.abs(x - ims[0])[m].mean():.2f}" for x in ims))
+
+
 def cmd_transfer(ref_path: str, target_path: str) -> None:
     _, ref = load(ref_path)
     _, tgt = load(target_path)
@@ -101,11 +116,13 @@ def cmd_preview(paths: list[str], ref_white: float = 200.0) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[0] not in ("diff", "transfer", "preview"):
+    if len(argv) < 2 or argv[0] not in ("diff", "transfer", "preview", "matrix"):
         print(__doc__)
         return 2
     if argv[0] == "diff":
         cmd_diff(argv[1], argv[2:])
+    elif argv[0] == "matrix":
+        cmd_matrix(argv[1:])
     elif argv[0] == "transfer":
         cmd_transfer(argv[1], argv[2])
     else:

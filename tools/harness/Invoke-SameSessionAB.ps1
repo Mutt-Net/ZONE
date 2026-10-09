@@ -38,6 +38,9 @@ param(
     [string]$Mode = "load",
     [string]$SaveName,
     [System.Collections.IDictionary]$PreLaunch = @{},
+    # Lua run once after the warm-up, before the first phase (e.g. aim the camera:
+    # "db.actor:set_actor_direction(h, p)"). Must return a value; a failure aborts.
+    [string]$SetupLua,
     [string[]]$ExtraArgs = @(),
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
@@ -80,6 +83,12 @@ try {
         Start-ZoneGame -Mode $Mode -SaveName $SaveName -Process $st.proc -Port $Port
         Write-Host "In game. Warm-up ${WarmupSec}s..." -ForegroundColor Green
         Start-Sleep -Seconds $WarmupSec
+        if ($SetupLua) {
+            $r = Invoke-ZoneLua $SetupLua 10 $Port
+            if (-not $r.ok) { throw "-SetupLua failed: $($r.error)" }
+            Write-Host "SetupLua -> $($r.result | ConvertTo-Json -Compress)" -ForegroundColor Cyan
+            Start-Sleep -Seconds 2
+        }
         foreach ($ph in $phases) {
             Set-ZoneCvars $ph.Cvars $Port
             Start-Sleep -Seconds $SettleSec
