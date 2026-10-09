@@ -2873,11 +2873,21 @@ didn't move because the other 16 bridges still drain the GPU.
 - Found: the Stage 1 `r__vk_skin_test` diagnostic now reaches skinned models on the bunker,
   and its native_gbuffer_pass_model_flat pipeline has a push-constant range mismatch
   (112 vs 104) and a null UBO write (validation). This belongs to the Stage 1 track.
+- **Increment 8b DONE (engine dea2ea7f): colour-map phase_pp (E[4]).** Frames with a
+  post-process effector colour map used to drop the whole tail to D3D11. The host now runs
+  that variant from the game's own postprocess_cm.ps + hdr10.h.
+  - $user$cmap0/1 load by ColorMapManager's names; an empty name samples a zeroed 1x1, like
+    D3D11's null SRV.
+  - Inputs load in prepare, before any pass is taken, so a load failure leaves the frame
+    wholly on D3D11.
+  - The hdr10_parameters1..10 binders now share hdr10_get_parameters() with the host.
+  - Verified bit-identical with a colour map forced by a temporary uncommitted hook
+    (visibly graded frame).
 - **Stage 5 status:** every post-process pass that can run natively before the geometry
   boundary now does. Left for Stage 6 (with the geometry they border): sunshafts,
   3DSSReticle, bloom build, luminance, RenderFlares (its additive layer), and the
   distortion mask. Left on this stage: the host's +0.5-1 ms of main-thread CPU (snapshot
-  copies + recording) and the colour-map phase_pp variant (E[4], weather cmap).
+  copies + recording).
 
 ---
 
