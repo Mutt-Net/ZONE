@@ -53,6 +53,9 @@ param(
     # Lua run once after the warm-up, before the first phase (e.g. aim the camera:
     # "db.actor:set_actor_direction(h, p)"). Must return a value; a failure aborts.
     [string]$SetupLua,
+    # Seconds to wait after -SetupLua before pausing / the first phase (e.g. for actions it
+    # schedules with CreateTimeEvent -- drawing a weapon, aiming).
+    [int]$SetupWaitSec = 2,
     [switch]$Pause,
     [string[]]$ExtraArgs = @(),
     [int]$Port = 9000,
@@ -100,7 +103,7 @@ try {
             $r = Invoke-ZoneLua $SetupLua 10 $Port
             if (-not $r.ok) { throw "-SetupLua failed: $($r.error)" }
             Write-Host "SetupLua -> $($r.result | ConvertTo-Json -Compress)" -ForegroundColor Cyan
-            Start-Sleep -Seconds 2
+            Start-Sleep -Seconds $SetupWaitSec
         }
         if ($Pause) {
             $r = Invoke-ZoneLua "device():pause(true); return device():is_paused()" 10 $Port

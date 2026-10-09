@@ -2574,12 +2574,12 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 | 4 | blur | not an SVP frame | VK bridge |
 | 5 | pp_bloom | always here (`o.ssfx_bloom` false: shader absent) | **D3D11 only (unported)** |
 | 6 | dof | `R2FLAG_DOF` | VK bridge |
-| 7 | lut | always | VK bridge |
+| 7 | lut | always | **VK post host** (increment 5; D3D11 while #8-#11 or ssfx_taa run) |
 | 8 | gasmask_dudv | `ps_r2_mask_control.x > 0` | VK bridge |
 | 9 | gasmask_drops | mask on and drops on | **D3D11 only (unported)** |
 | 10 | nightvision | `ps_r2_nightvision > 0` | VK bridge |
 | 11 | heatvision | `ps_r2_heatvision > 0` | **D3D11 only (skipped in E0.1)** |
-| 12 | fakescope | `scope_fake_enabled` | VK bridge |
+| 12 | fakescope | `scope_fake_enabled` (`r__fakescope`, on = every frame) | **VK post host** (increment 5) |
 | 13 | smaa | `ps_smaa_quality` | **VK post host** (increment 4; D3D11 while ssfx_taa is on) |
 | 14 | ssfx_taa | `o.ssfx_taa && ps_ssfx_taa.x` | D3D11 (deprioritised: own baseline bugs) |
 | 15 | **combine_2** (tonemap + AA composite) | always | **VK post host** (increment 3) |
@@ -2763,11 +2763,43 @@ didn't move because the other 16 bridges still drain the GPU.
   match reads 0.00, while unpaused clouds/particles/flicker add 0.1-1+ of noise even
   with game time slowed to ~0. It waits 10 s after pausing because exposure adaptation
   keeps converging.
-- **Next: increment 5** -- lut (#7) and dof (#6) run every frame in the shipped config.
-  The conditional passes between them and SMAA must either move into the host first or
-  make the host decline while they are active: fakescope (#12), heatvision (#11),
-  nightvision (#10), gasmask_drops (#9) and gasmask_dudv (#8). heatvision and
-  gasmask_drops were never ported. Each pass moved in shifts the snapshot point up.
+- **Increment 5 DONE (engine 626496ff): pass chain + LUT (#7) + fakescope (#12).** The
+  host now runs a chain upstream of combine_2. The first hosted pass snapshots
+  rt_Generic_0; later ones continue from its output. Once a pass is hosted, every later
+  one up to combine_2 must be too. If one can't be, phase_combine aborts the chain and
+  runs the hosted passes in D3D11, in order; rt_Generic_0 was never modified, so that is
+  exact. The vkLutLive/vkFakescopeLive bridges and their cvars are deleted.
+  - **LUT:** the game's pp_lut.ps is verified to be a passthrough (`float4(rgb, 1)`); the
+    lut atlas and `ssfx_lut` are never read. LUT is hosted only when gasmask/nightvision/
+    heatvision (#8-#11, still D3D11) and ssfx_taa are off.
+  - **fakescope** runs every frame with `r__fakescope 1`, so it gated LUT. It is compiled
+    from the game's own fakescope.ps: its #includes and loose globals are replaced by an
+    explicit prelude, with each stripped line asserted to occur exactly once.
+    `smp_base` is anisotropic wrap at `r__tf_aniso`; `m_VP` comes from
+    `RCache.xforms.m_vp`. The `eye_*_lerp` binders are stateful, so their state now
+    lives in shared step functions.
+  - **Matrix upload bug (bridges + host):** D3D11 uploads float4x4 constants transposed
+    (`dx10ConstantBuffer::set`, RC_4x4) into shaders compiled with
+    PACK_MATRIX_ROW_MAJOR, so shaders see A^T. The ports memcpy'd the raw Fmatrix.
+    `put_matrix()` now mirrors the upload, for fakescope's m_VP and combine_2's motion-blur
+    matrices (motion blur is off in the shipped config, which is why increment 3's A/B
+    couldn't see it).
+  - **Verification:** paused A/B bit-identical on the test level and the bunker. Synthetic
+    aiming did not work: `level.press_action` and `/input` both reach the game, but the
+    actor never zooms in the test level (cause not found). So the scoped branch was
+    forced with a temporary uncommitted hook (`hud_params.x = 1`, `scope_radius 0.4`):
+    11.0 mean / p99 112 before the matrix fix, 0.00 after. Cost on the test level is ~1%
+    (frame +0.15 ms), down from ~3.5%. `--vk-dbg` soaks show no new VUIDs; shutdown leaks
+    are down 229 -> 191.
+  - Harness: `Invoke-SameSessionAB -SetupWaitSec` (wait after -SetupLua, e.g. for
+    CreateTimeEvent actions).
+- **Next: increment 6** -- DOF (#6, `R2FLAG_DOF`, on in the shipped config), then
+  gasmask_dudv/gasmask_drops (#8-#9), nightvision (#10) and heatvision (#11). Those four
+  are conditional, so today they just make the host fall back for LUT; moving them in
+  removes the fallback. heatvision and gasmask_drops were never ported. Then pp_bloom
+  (#5, unported), blur (#4), 3DSSReticle (#3), sunshafts (#1). Still open: the host's
+  "ready" log line doesn't list LUT/fakescope yet (cosmetic); motion-blur matrices are
+  fixed by derivation but not A/B-tested, because a paused camera has zero velocity.
 
 ---
 
