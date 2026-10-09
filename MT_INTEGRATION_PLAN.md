@@ -73,9 +73,16 @@ attribution (c6369d5d), Vulkan HDR10 swapchain (3ae19360).
 - **One-frame lag in the experimental `r__gpu_driven` path** (pre-existing, only when
   that cvar is on): `render_forward()`'s second capture re-populates priority-0 `g_gpud`
   buckets that aren't flushed until the next frame.
-- **DX11/DX12 AVX2 targets don't build** (pre-existing since d9dc3e85, not MT-related):
-  unused `vk_blur_ready` in `rendertarget_phase_blur.cpp:32` and
-  `r4_rendertarget_phase_combine.cpp:28` is an error under `/WX` in non-VK builds.
+- ~~DX11/DX12 AVX2 targets don't build~~ **FIXED 2026-10-10** (engine 9598aae5, c52ab73f):
+  XRay.Render.R4.cmake lacked the CDSGraphManager sources added for R5VK only (13 link
+  errors), plus USE_VK-only unused variables (/WX). `Build-Zone.ps1 -CheckDX11` now checks it.
+  DX12 (R5) target not rechecked.
+- ~~Particle action-list race~~ **FIXED 2026-10-10** (engine 5681a6fc): `R_ASSERT(!m_bLocked)`
+  in `ParticleActions::lock` from `CParticlesObject::shedule_Update` on the game thread (~1 in
+  3 bunker soaks). Ported upstream's scheme: bool lock removed, SRW-locked effect/action
+  vectors, in-flight Play/Stop counter gating action-list create/destroy. 5/5 soaks clean.
+  Not ported: upstream's refcounted effects and `ParticleEffect::mParticleRemoveCS` (a
+  non-deferred StopEffect zeroing `p_count` while Update runs is still unguarded).
 - `r_dsgraph_capture_lights()` was never implemented; light handling is inline in the
   dynamic capture (matches this fork's existing R4 behaviour).
 
