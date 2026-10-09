@@ -14,7 +14,7 @@ Install location assumptions (edit `ZoneHarness.psm1` if they change): game at
 | Script | What it does |
 |---|---|
 | `Test-Zone.ps1` | Entry point: build + deploy, smoke test, optionally `-Gameplay` soak and `-Frametime` band. |
-| `Build-Zone.ps1` | Builds the AVX2 Vulkan exe (`-KeepGoing` = `ninja -k 0`, surfaces every error in one run) and copies exe+pdb into `B:\STALKER-ZONE\bin`. |
+| `Build-Zone.ps1` | Builds the AVX2 Vulkan exe (`-KeepGoing` = `ninja -k 0`, surfaces every error in one run) and copies exe+pdb into `B:\STALKER-ZONE\bin`. `-CheckDX11` also compiles `AnomalyDX11AVX2.exe` (not deployed): use it for any change to shared renderer code. |
 | `Invoke-SmokeTest.ps1` | Boot to main menu, clean shutdown, log + crash-dump checks. |
 | `Invoke-GameplaySoakTest.ps1` | Into a level, soak, actor sanity, real frame, clean shutdown. Scenarios: `load` (pinned real save) and `new` (test level); both by default. |
 | `Invoke-FrametimeTest.ps1` | N fresh launches, per-frame timings from the engine's `FrameTimeRecorder`, CSVs + band summary, `-Baseline` band-vs-band verdicts. |
