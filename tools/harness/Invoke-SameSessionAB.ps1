@@ -17,6 +17,18 @@
 
   Image comparison uses frame_tools.py (python, numpy, Pillow) if available.
 
+  -Pause pauses the game (device():pause(true)) after -SetupLua: the world stops but
+  rendering continues, so every phase sees the same scene and the image diff measures
+  only the switched path. Use it for any image-correctness question -- clouds, weather
+  and particles move even with a near-zero time factor, which buries small differences
+  (an SMAA texture-swizzle bug at 0.31 mean / p99 9 was invisible without it and exact
+  with it). Frametimes under -Pause exclude game logic.
+
+.EXAMPLE
+  # Is the native VK post host pixel-identical to the D3D11 passes it replaces?
+  .\Invoke-SameSessionAB.ps1 -Label host -LabelA host -LabelB d3d11 -A @{ r__vk_post_host = "1" } `
+      -B @{ r__vk_post_host = "0" } -Sequence ABABAB -SettleSec 2 -RecordSec 3 -Pause
+
 .EXAMPLE
   # Cost and image effect of all bridged VK passes, measured in one session:
   $bridges = @{}; Get-Content B:\STALKER-ZONE\appdata\user.ltx | Where-Object { $_ -match '^r__vk_\S+_test 1$' } |
@@ -41,6 +53,7 @@ param(
     # Lua run once after the warm-up, before the first phase (e.g. aim the camera:
     # "db.actor:set_actor_direction(h, p)"). Must return a value; a failure aborts.
     [string]$SetupLua,
+    [switch]$Pause,
     [string[]]$ExtraArgs = @(),
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
@@ -88,6 +101,12 @@ try {
             if (-not $r.ok) { throw "-SetupLua failed: $($r.error)" }
             Write-Host "SetupLua -> $($r.result | ConvertTo-Json -Compress)" -ForegroundColor Cyan
             Start-Sleep -Seconds 2
+        }
+        if ($Pause) {
+            $r = Invoke-ZoneLua "device():pause(true); return device():is_paused()" 10 $Port
+            if (-not $r.ok -or -not $r.result) { throw "-Pause failed: $($r.error)" }
+            Write-Host "Game paused (rendering continues)." -ForegroundColor Cyan
+            Start-Sleep -Seconds 10  # exposure adaptation keeps converging after the pause (3 s left phase 1 at 0.4 off)
         }
         foreach ($ph in $phases) {
             Set-ZoneCvars $ph.Cvars $Port

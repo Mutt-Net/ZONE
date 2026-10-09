@@ -2580,7 +2580,7 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 | 10 | nightvision | `ps_r2_nightvision > 0` | VK bridge |
 | 11 | heatvision | `ps_r2_heatvision > 0` | **D3D11 only (skipped in E0.1)** |
 | 12 | fakescope | `scope_fake_enabled` | VK bridge |
-| 13 | smaa | `ps_smaa_quality` | VK bridge |
+| 13 | smaa | `ps_smaa_quality` | **VK post host** (increment 4; D3D11 while ssfx_taa is on) |
 | 14 | ssfx_taa | `o.ssfx_taa && ps_ssfx_taa.x` | D3D11 (deprioritised: own baseline bugs) |
 | 15 | **combine_2** (tonemap + AA composite) | always | **VK post host** (increment 3) |
 | 16 | hdr10 bloom / lens flare | HDR10 on | **VK post host** (increment 2b) |
@@ -2736,10 +2736,38 @@ didn't move because the other 16 bridges still drain the GPU.
   `CParticlesObject::shedule_Update` on the MT game thread. The "lock" is a plain bool, so
   two threads updating or transforming the same action list concurrently trip it. This is
   an MT-integration race, logged here for the MT track.
-- **Next: increment 4** -- upstream of combine_2: ssfx_taa (#14, only when enabled;
-  D3D11 baseline has its own bugs) and smaa (#13), then fakescope / heatvision /
-  nightvision / gasmask (#12-#8). Each pass moved in shifts the snapshot point up,
-  replacing combine_2's rt_Generic_0 snapshot with the host's own output for that pass.
+- **Increment 4 DONE (engine d91ae623): SMAA (#13).** The host snapshots rt_Generic_0 at
+  SMAA's point in the frame; edge detection, blend weights and neighbourhood blending
+  feed combine_2 directly. The vkSmaaLive bridge and `r__vk_smaa_test` are deleted.
+  ssfx_taa (#14) is D3D11 and sits between the two, so SMAA stays on D3D11 while it is
+  on (it is off in the shipped config). The host compiles the **game's own r3\smaa.h**,
+  read from `$game_shaders$` through the existing DXC path, instead of the bridge's hand
+  copy; the only edit pins its two samplers to registers. Three findings:
+  - **vkDdsLoader swizzle bug.** Legacy 24-bit RGB DDS stores B,G,R but was expanded
+    without a swap; SMAA's area LUT (read as .rg) is the only such asset loaded.
+    Paused A/B on the test level: old loader 0.31 mean / p99 9.0 at every switch,
+    fixed loader 0.00.
+  - The pp_smaa_*.vs never map SMAA_QUALITY to a preset, so the game's VSs always use
+    `SMAA_MAX_SEARCH_STEPS` 16. The bridge used the preset, which differs at
+    low/medium/ultra.
+  - D3D11 binds NULL to both of smaa.h's own samplers: blender_smaa.cpp names only
+    smp_nofilter/smp_rtlinear, which smaa.h never reads. NULL means the D3D11 default,
+    bilinear clamp, so "PointSampler" is bilinear in the shipped game; the host matches
+    that.
+
+  Verified with `-Pause` A/B: the test level facing the sun is bit-identical at capture
+  precision; the bunker save is 0.01 mean / p99 0.3. `--vk-dbg` soaks show no new VUIDs,
+  and shutdown leaks are down 371 -> 229.
+- **Harness: `Invoke-SameSessionAB -Pause`** pauses the game, so the world stops but
+  rendering continues. This is now the method for image-correctness questions: an exact
+  match reads 0.00, while unpaused clouds/particles/flicker add 0.1-1+ of noise even
+  with game time slowed to ~0. It waits 10 s after pausing because exposure adaptation
+  keeps converging.
+- **Next: increment 5** -- lut (#7) and dof (#6) run every frame in the shipped config.
+  The conditional passes between them and SMAA must either move into the host first or
+  make the host decline while they are active: fakescope (#12), heatvision (#11),
+  nightvision (#10), gasmask_drops (#9) and gasmask_dudv (#8). heatvision and
+  gasmask_drops were never ported. Each pass moved in shifts the snapshot point up.
 
 ---
 

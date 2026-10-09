@@ -42,6 +42,10 @@ captures, logs and PNGs are gitignored; summaries and CSVs can be committed).
 - Comparing two **live settings** (e.g. the `r__vk_*_test` bridges): `Invoke-SameSessionAB.ps1`.
   Session-to-session drift is ~1 ms / ~2 fps and a new game randomises weather and time
   of day; inside one session the repeated-A noise floor can be as low as 0.1 luma.
+- Asking whether two paths render the **same image**: add `-Pause`. The world stops,
+  rendering doesn't, so the diff contains only the switched path (exact matches read
+  0.00). Without it, clouds/particles/light flicker add 0.1-1+ of noise even with game
+  time slowed to ~0.
 
 Frametime columns: `frame`, `move` (FrameMove), `render` (Begin..End incl. present),
 `present`, `join` (waiting on MT secondary tasks), `main_cpu`/`render_cpu` (main-thread
