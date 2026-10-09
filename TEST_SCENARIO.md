@@ -1,5 +1,13 @@
 # Phase 1 Fixed Test Scenario
 
+> **2026-10-09:** for engine work this manual CapFrameX protocol is superseded by the
+> automated harness in `tools/harness` (see its README): `Invoke-FrametimeTest.ps1` keeps
+> the same rules (fresh launch per run, warm-up, 3 runs, band vs band) using the engine's
+> own per-frame recorder on the pinned real save `zone-harness-bunker`, and
+> `Invoke-SameSessionAB.ps1` handles A/B questions smaller than session-to-session drift.
+> `test-rostok-hardsave` below no longer loads on the current profile (`CXML_IdToIndex`
+> "item not found, id tor"). The protocol stays the reference for the script-side cull series.
+
 **Date pinned:** 2026-06-10
 **Purpose:** The single fixed scenario for the entire cull & measure series, per `ZONE_architecture.md` §10.4 — same save, same path, every run, or the numbers are noise.
 

@@ -16,6 +16,18 @@ subsystem can be physically removed/disabled without regressing anything. A cvar
 experimental toggle that silently falls back to D3D11 forever is explicitly NOT
 completion under this bar — it's a prototype, and must be labeled as one.*
 
+> **STATUS 2026-10-09 — read §7.10 first.** Native-VK work has been paused since
+> 2026-07-26 (flip piece 3). On 2026-10-09 the frame was measured for the first time
+> (new `FrameTimeRecorder` + `tools/harness`): the ~17 bridged `r__vk_*_test` passes cost
+> about two-thirds of every frame through per-pass CPU<->GPU fence waits, the HDR10 split
+> behind the VK-vs-D3D11 colour mismatch was found and fixed with a real Vulkan HDR10
+> swapchain, the flip-piece-3 "keyed-mutex race" diagnosis (§7.9) is contradicted by its
+> own RenderDoc evidence, and the MT-integration render-graph swap (69cd220e) changed
+> which native-VK hooks are still reached. Which track resumes first (native
+> post-process ownership vs MT Stage D) is an open decision — see §7.10.6.
+> Step-by-step implementation detail from 2026-07-20..10-08 (function names, shader
+> variants, test results) is archived verbatim in `E_NATIVE_VK_SESSION_LOG.md`.
+
 ---
 
 ## 0. The completion bar, stated precisely
@@ -2412,6 +2424,131 @@ Current safe state: `r__vk_gpud_flip_legacy_draw 0` (reverted
 immediately after the failed retest), all 4 bridges still on, lifecycle
 fix KEPT (it is a real, confirmed-correct improvement, independent of
 whether flip piece 3 ultimately succeeds).
+
+**CORRECTION 2026-10-09 — the "keyed-mutex race" conclusion above does not fit its own
+evidence.** The second capture's pixel history was taken on the *Vulkan* G-buffer
+attachment, inside the one correctly-scoped native pass, and showed the clear value
+there. A D3D11/VK hand-off race can only change what D3D11 *reads* from the shared
+bridge texture; it cannot stop VK's own draw from writing VK's own attachment. So the
+item was not drawn natively in that pass, and the next step is to find out why (per-item
+"native drew / legacy skipped" counters for the main fill, and which invocation drew
+it), not a fence/AcquireSync audit. Two cheap explanations were checked and ruled out on
+2026-10-09: `vk_native_gbuffer_try_draw_item()` returns false (so the legacy draw is NOT
+skipped) whenever no native frame is active, and `render_main(PHASE_NORMAL)` refills the
+`g_gpud` buckets after the Z-prefill flush consumes them. Any repro now also has to be
+re-run on the current branch, since the main view no longer goes through the code that
+was captured (§7.10.4).
+
+---
+
+## 7.10 2026-10-09 — first measurements, HDR10, and what the MT swap changed
+
+### 7.10.1 What the bridges cost (measured)
+
+Instrumentation (engine `feature/mt-integration`, commits 303467ca/c6369d5d):
+`xrEngine/FrameTimeRecorder` samples every frame in `CRenderDevice::on_idle()` — wall
+time of the frame / FrameMove / render span / present / MT join, main-thread CPU
+actually consumed (`QueryThreadCycleTime`), and CPU time blocked in
+`vkWaitForFences`+`vkQueueWaitIdle` and `IDXGIKeyedMutex::AcquireSync` (timed wrappers
+in `Layers/xrRender/SyncWaitTimed.h`, 107 call sites). Driven over the debug HTTP API
+by `tools/harness` (see its README).
+
+| Scenario (1440p, RTX 3060 Ti) | Bridges | FPS | main-thread CPU | fence wait | waits/frame | GPU |
+|---|---|---|---|---|---|---|
+| test level, 3 fresh launches | on (user.ltx) | 46–47 | 6.1–6.4 ms | 12.9–13.5 ms | 88 | ~73% |
+| test level, 3 fresh launches | all off | 126–150 | 1.8–2.1 ms | ~0 | 6 | 82–99% |
+| real level, one session on/off/on | on | 16.0 | 22.5 ms | 33.2 ms | 88 | 67% |
+| real level, one session on/off/on | all off | 24.2 | 14.3 ms | 0.04 ms | 6 | 78% |
+
+Every bridged pass does: D3D11 `Flush` -> VK submit gated on the keyed mutex -> CPU
+`vkWaitForFences` -> `AcquireSync`, i.e. a full CPU<->GPU drain per pass (17 `_test` cvars on in user.ltx,
+88 waits per frame). That serialisation (not CPU work, not GPU throughput) is where the frame went.
+Turning the bridges off also cuts main-thread CPU by ~8 ms in a real level (the bridge
+setup and D3D11-side seeding), but a real level is still ~14 ms of main-thread CPU with
+them off — so the MT work still matters there. The test level (no dynamic objects)
+made it look GPU-bound; it isn't representative.
+
+This is the strongest argument the roadmap has had for §1's reclassification: the
+bridged prototypes are not just debt, they cost ~2/3 of the frame as configured.
+
+### 7.10.2 The VK-vs-D3D11 colour mismatch: HDR10 was split three ways (FIXED)
+
+With `r4_hdr10_on 1` the Vulkan exe had: the shared R4 C++ side running its HDR10
+phases (`o.dx11_hdr10`), the D3D11 shaders seeing HDR10 OFF (the `hdr10_parameters1`
+binder was `#if RENDER == R_R4`, and R5VK builds `RENDER=5`), and the VK ports
+(`vkPostprocessLive`, `vkDofLive`, `vkLutLive`) applying the ST2084 encode into an
+8-bit offline RT on an SDR swapchain — the washed-out/yellow cast. Found by a
+same-session per-pass capture bisection.
+
+Fixed properly (engine 3ae19360) rather than forcing SDR: a real Vulkan HDR10 swapchain
+(`VK_EXT_swapchain_colorspace`, A2B10G10R10 + `HDR10_ST2084`, chosen only when the driver
+offers it, i.e. Windows HDR on), `HW.m_vkHdrActive` gating `o.dx11_hdr10`, the binder
+enabled for `USE_VK`, and a 10-bit offline RT / interop / FSR2 / postprocess output when
+HDR is active. `/capture` returns `ZCPQ` for HDR frames. After the fix the VK
+`postprocess` port matches the D3D11 path within noise.
+
+**Still open** (separate bugs, now precisely measurable with `Invoke-SameSessionAB`):
+VK `combine2` renders ~6 luma darker and VK `luminance` ~7 brighter than D3D11 (HDR on);
+in a real level the bridges-on frame is 7.5 luma darker than bridges-off against a
+0.12 noise floor. Ruled out for the earlier SDR-mode darkening: vertex-colour channel
+order (`stub_notransform_postpr.vs` swizzles `.bgra`), sRGB double-encode, DDS noise
+texture format.
+
+### 7.10.3 Flip piece 3: corrected next step
+
+See the CORRECTION note at the end of §7.9: find out why the item wasn't drawn by the
+native pass, rather than auditing the keyed-mutex hand-off.
+
+### 7.10.4 What the MT render-graph swap changed for native VK
+
+Since engine 69cd220e (MT integration Stage D, see `MT_INTEGRATION_PLAN.md`) the main
+view (PHASE_NORMAL) is captured and rendered by `CDSGraphManager GMBase`, not by
+`R_dsgraph_structure`. Consequences, verified from source on 2026-10-09:
+
+- **Static native draws still run.** `g_gpud().insert()`/`flush()` were mirrored into
+  `CDSGraphManager` (3dc45026), and `R_gpud::flush()` is where
+  `vk_native_gbuffer_try_draw_item()` is called for static bucket items.
+- **The dynamic/skinned native draw is no longer reached in the main view.** Its only
+  call site is the legacy `mapMatrix_Render` (`r__dsgraph_render.cpp`);
+  `CDSGraphManager`'s dynamic render loop has no equivalent. §7.8's skinned-mesh work
+  needs re-hooking into the new loop before it can be tested again.
+- **69cd220e shipped a real crash** (fixed in ac5b1bd8): main-view dynamic objects were
+  added through the global `::Render->add_Visual()` into the legacy buckets, which
+  nothing rendered or cleared any more; stale entries crashed the sun-cascade
+  translucent-shadow pass in real levels. Missed because the harness's new game spawns
+  into a test level with no dynamic objects — the harness now soaks a pinned real save.
+- The PHASE_SMAP (shadow) pass still uses the old system; both systems feed the one
+  global `g_gpud`.
+
+### 7.10.5 Open items carried over (previously only in session memory)
+
+- **"Sky cooked/dark" (2026-07-26), unexplained.** Persisted with every native-VK path
+  disabled, so not caused by this work; user confirmed not a blowout. Mitigation at the
+  time: `r__gpu_driven 0`, `r__vk_gpud_test 0` (still the user.ltx state), and the
+  isolated 1B/2B bone-palette skin-test calls commented out (not deleted) in
+  `r__dsgraph_render.cpp`'s `mapMatrix_Render`. The 2026-10-09 colour findings (HDR10
+  split, combine2/luminance offsets) may be related; re-check against it.
+- `vk_create_simple_pipeline_mrt` builds an empty vertex-input state; a test that binds
+  a real vertex buffer through it passed by luck (validation reports
+  `VUID-VkGraphicsPipelineCreateInfo-Input-07904`).
+- With `--vk-dbg`, validation also reports `VUID-vkQueueSubmit-pSignalSemaphores-00067`
+  (binary semaphore signalled while already signalled) on early frames.
+- Stencil read-modify-write is still unproven (needed by Stage 4).
+
+### 7.10.6 Decision pending: which track first
+
+Both orders follow the same principle ("repeated after complete = never complete"):
+
+- **Native-VK post-process ownership first (recommended 2026-10-09):** rebuild the
+  post-process chain as natively VK-owned passes with no per-pass CPU fence wait. This
+  removes the ~14–33 ms of waiting and the combine2/luminance colour bugs in one move,
+  instead of debugging bridges §1 already says get deleted, and it doesn't touch the
+  render graph, so it doesn't collide with MT Stage D.
+- **MT Stage D first:** RenderPacket + the unified draw loop replace the hook sites that
+  native scene-fill work depends on (`g_gpud` insert/flush, `mapMatrix_Render`).
+
+Either way, native scene-fill (Stage 1/2) work should wait for Stage D's render-queue
+rewrite.
 
 ---
 
