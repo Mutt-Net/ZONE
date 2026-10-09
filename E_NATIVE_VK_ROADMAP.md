@@ -2573,12 +2573,12 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 | 3 | 3DSSReticle | 3D shader scope active | **D3D11 only (unported)** |
 | 4 | blur | not an SVP frame | VK bridge |
 | 5 | pp_bloom | always here (`o.ssfx_bloom` false: shader absent) | **D3D11 only (unported)** |
-| 6 | dof | `R2FLAG_DOF` | VK bridge |
-| 7 | lut | always | **VK post host** (increment 5; D3D11 while #8-#11 or ssfx_taa run) |
-| 8 | gasmask_dudv | `ps_r2_mask_control.x > 0` | VK bridge |
-| 9 | gasmask_drops | mask on and drops on | **D3D11 only (unported)** |
-| 10 | nightvision | `ps_r2_nightvision > 0` | VK bridge |
-| 11 | heatvision | `ps_r2_heatvision > 0` | **D3D11 only (skipped in E0.1)** |
+| 6 | dof | `R2FLAG_DOF` | **VK post host** (6a) |
+| 7 | lut | always | **VK post host** (increment 5; D3D11 only with ssfx_taa) |
+| 8 | gasmask_dudv | `ps_r2_mask_control.x > 0` | **VK post host** (6b) |
+| 9 | gasmask_drops | mask on and drops on | **VK post host** (6b) |
+| 10 | nightvision | `ps_r2_nightvision > 0` | **VK post host** (6b) |
+| 11 | heatvision | `ps_r2_heatvision > 0` | **VK post host** (6b; heatvision.ps not installed -- stub output reproduced) |
 | 12 | fakescope | `scope_fake_enabled` (`r__fakescope`, on = every frame) | **VK post host** (increment 5) |
 | 13 | smaa | `ps_smaa_quality` | **VK post host** (increment 4; D3D11 while ssfx_taa is on) |
 | 14 | ssfx_taa | `o.ssfx_taa && ps_ssfx_taa.x` | D3D11 (deprioritised: own baseline bugs) |
@@ -2793,13 +2793,38 @@ didn't move because the other 16 bridges still drain the GPU.
     are down 229 -> 191.
   - Harness: `Invoke-SameSessionAB -SetupWaitSec` (wait after -SetupLua, e.g. for
     CreateTimeEvent actions).
-- **Next: increment 6** -- DOF (#6, `R2FLAG_DOF`, on in the shipped config), then
-  gasmask_dudv/gasmask_drops (#8-#9), nightvision (#10) and heatvision (#11). Those four
-  are conditional, so today they just make the host fall back for LUT; moving them in
-  removes the fallback. heatvision and gasmask_drops were never ported. Then pp_bloom
-  (#5, unported), blur (#4), 3DSSReticle (#3), sunshafts (#1). Still open: the host's
-  "ready" log line doesn't list LUT/fakescope yet (cosmetic); motion-blur matrices are
-  fixed by derivation but not A/B-tested, because a paused camera has zero velocity.
+- **Increment 6 DONE (engine 628d2547 + e10a4cd0): DOF (#6), gasmask_dudv/drops (#8-#9),
+  nightvision 1-3 (#10), heatvision (#11).** The whole tail from DOF to phase_pp now runs
+  in the host, apart from the RenderFlares geometry, which still feeds the host's additive
+  layer. It falls back to D3D11 only while ssfx_taa is on (off in the shipped config). The
+  DOF, gasmask_dudv and nightvision bridges and their cvars are deleted.
+  - Every pass is compiled from the game's own sources (depth_of_field.ps, gasmask_*.ps +
+    gasmask_common.h, nightvision_gen_N.ps + night_vision.h). Loose globals move into a
+    checked prelude, and each prelude was verified offline with `dxc` (Vulkan SDK) to
+    declare everything the source references.
+  - phase_dof's second draw (post_processing.ps) is a point copy between same-format
+    targets, so the host renders DOF straight into the chain.
+  - heatvision.ps is not installed. D3D11 substitutes stub_default.ps, which outputs
+    (0,0,0,0) (no s_base bound, no COLOR from the VS), so r__heatvision 1 is a black screen
+    on both paths.
+  - **Sampler fix:** the host's shared samplers left `maxLod` 0 (mip 0 only). They now
+    mirror D3D11 exactly: MaxLOD FLT_MAX, NONE mip = point, and the global
+    `r__tf_mipbias`, rebuilt on change. This is the first time mipmapped assets were
+    involved.
+  - **Known residual (API, not port):** at 2560x1440 the 2048^2 gasmask masks sit at LOD
+    ~0.508, on the point-mip rounding threshold, and Vulkan/D3D11 round it differently
+    (2.0 mean / p99 51 on the mask cracks). With `r__tf_mipbias 0.2` on both sides the
+    frames are bit-identical, and D3D11 introspection showed identical samplers and
+    textures.
+  - Verified with paused A/B, all bit-identical: DOF with a strong `r2_dof`, night vision
+    1/2/3, heat vision, gasmask + drops (bias 0.2), and the full chain DOF -> LUT ->
+    gasmask (visor reflection) -> drops -> night vision -> fakescope -> SMAA -> combine_2.
+    `--vk-dbg` with every conditional pass on shows no new VUIDs. Soaks pass; shutdown
+    leaks down to 162.
+- **Next: increment 7** -- pp_bloom (#5, unported, every frame), then blur (#4), 3DSSReticle
+  (#3, D3D11 geometry: reticle meshes) and sunshafts (#1). blur and pp_bloom produce
+  rt_blur_* / rt_pp_bloom, which the host currently snapshots, so moving them in removes
+  those copies. Then the bloom/luminance/distortion inputs of combine_2 (§7.11.4).
 
 ---
 
