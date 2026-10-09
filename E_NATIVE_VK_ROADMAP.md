@@ -2660,6 +2660,30 @@ didn't move because the other 16 bridges still drain the GPU.
 6. Delete every `r__vk_*_test` post-process bridge as its pass moves in; the stage is
    done when D3D11 runs nothing after the distortion mask except UI.
 
+### 7.11.6 Progress
+
+- **Increment 1 DONE 2026-10-09 (engine 6f86261c).** `vkPostHost` hosts phase_pp,
+  rendering straight into the offline image (HW.pBaseRT's backing); in-hand-off of
+  rt_Generic_0, GPU-only sync, 3-slot ring (fences only on slot reuse). The
+  vkPostprocessLive bridge, `r__vk_postprocess_test` and the defer-fence experiment are
+  deleted; `r__vk_post_host` (default 1) switches back to D3D11 phase_pp for A/B.
+  Fixed two bugs inherited from the bridge's port: missing `stub_notransform_postpr.vs`
+  +0.5 px vertex offset (VK sampled on texel boundaries = slight blur, seen as edge
+  differences in the image diff) and the dv offset's sign in Vulkan's y-down NDC.
+  Verified on the real save with HDR10: host phases within the D3D11-vs-D3D11 noise
+  floor in a same-session ABABAB (one phase disturbed by a scene event, the same
+  position in two runs), zero-shift best alignment, soak with `-smap2048 --vk-dbg`
+  clean (no new validation messages), 3D PDA copy still works. Frame time unchanged, as
+  expected: the other 16 bridges still drain the GPU; the host itself adds ~0 ms of CPU
+  wait (3 waits/frame, all ~0).
+- Found while verifying: the bridges never destroy their VK objects (371 leaked at
+  device destruction, reported by validation). Each bridge's resources go away when its
+  pass moves into the host; the host itself is torn down in `VKDestroyInterop`.
+- Note for future A/B runs on the bunker save: the HUD news popup and a periodic light
+  flicker show up in image diffs; compare each host phase with BOTH neighbours.
+- **Next: increment 2** -- RenderFlares (#17): check its blend; native pass or exact
+  additive layer, then hdr10 bloom/flare (#16).
+
 ---
 
 ## 8. Stage 0 progress log
