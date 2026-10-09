@@ -36,3 +36,8 @@ overwrite/
 *.tmp
 __pycache__/
 *.pyc
+
+# --- harness output (raw captures/logs are large; summaries/CSVs stay trackable) ---
+measurements/harness/**/*.bgra
+measurements/harness/**/*.log
+measurements/harness/**/*.png
