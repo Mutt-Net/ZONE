@@ -24,7 +24,8 @@ completion under this bar — it's a prototype, and must be labeled as one.*
 > swapchain, the flip-piece-3 "keyed-mutex race" diagnosis (§7.9) is contradicted by its
 > own RenderDoc evidence, and the MT-integration render-graph swap (69cd220e) changed
 > which native-VK hooks are still reached. Which track resumes first (native
-> post-process ownership vs MT Stage D) is an open decision — see §7.10.6.
+> post-process ownership vs MT Stage D) was decided the same day: native post-process
+> ownership first — scope and increments in §7.11.
 > Step-by-step implementation detail from 2026-07-20..10-08 (function names, shader
 > variants, test results) is archived verbatim in `E_NATIVE_VK_SESSION_LOG.md`.
 
@@ -2535,7 +2536,7 @@ view (PHASE_NORMAL) is captured and rendered by `CDSGraphManager GMBase`, not by
   (binary semaphore signalled while already signalled) on early frames.
 - Stencil read-modify-write is still unproven (needed by Stage 4).
 
-### 7.10.6 Decision pending: which track first
+### 7.10.6 Which track first (decided 2026-10-09: native post-process ownership, §7.11)
 
 Both orders follow the same principle ("repeated after complete = never complete"):
 
@@ -2549,6 +2550,115 @@ Both orders follow the same principle ("repeated after complete = never complete
 
 Either way, native scene-fill (Stage 1/2) work should wait for Stage D's render-queue
 rewrite.
+
+---
+
+## 7.11 Stage 5 first: native post-process ownership — scope (2026-10-09)
+
+Decision (user, 2026-10-09): native VK post-process ownership goes before MT Stage D
+(see §7.10.6). This section is the scope, derived from source and one measurement.
+
+### 7.11.1 The real post-process order (`phase_combine`, r4_rendertarget_phase_combine.cpp)
+
+AO (hdao [VK bridge] / ssao) -> downsamp [VK bridge] -> **combine_1** (lighting composite,
+D3D11) -> ssr/water/rain (ssfx, not installed) -> **render_forward** (forward geometry)
+-> volumetric -> **phase_bloom** (bloom build [VK bridge] + luminance [VK bridge]; "HDR RT
+invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` +
+`OnRenderPPUI_PP`) -> then the tail:
+
+| # | Pass (in order) | Runs when | Today |
+|---|---|---|---|
+| 1 | sunshafts | `ps_sunshafts_mode` screen-space/combine | VK bridge |
+| 2 | ssfx fog / motion blur / bloom | `o.ssfx_*` — shaders not installed | n/a |
+| 3 | 3DSSReticle | 3D shader scope active | **D3D11 only (unported)** |
+| 4 | blur | not an SVP frame | VK bridge |
+| 5 | pp_bloom | always here (`o.ssfx_bloom` false: shader absent) | **D3D11 only (unported)** |
+| 6 | dof | `R2FLAG_DOF` | VK bridge |
+| 7 | lut | always | VK bridge |
+| 8 | gasmask_dudv | `ps_r2_mask_control.x > 0` | VK bridge |
+| 9 | gasmask_drops | mask on and drops on | **D3D11 only (unported)** |
+| 10 | nightvision | `ps_r2_nightvision > 0` | VK bridge |
+| 11 | heatvision | `ps_r2_heatvision > 0` | **D3D11 only (skipped in E0.1)** |
+| 12 | fakescope | `scope_fake_enabled` | VK bridge |
+| 13 | smaa | `ps_smaa_quality` | VK bridge |
+| 14 | ssfx_taa | `o.ssfx_taa && ps_ssfx_taa.x` | D3D11 (deprioritised: own baseline bugs) |
+| 15 | **combine_2** (tonemap + AA composite) | always | VK bridge |
+| 16 | hdr10 bloom / lens flare | HDR10 on | VK bridges |
+| 17 | **RenderFlares** — lens-flare sprites: geometry | flares flag, not heatvision | **D3D11 geometry** |
+| 18 | **phase_pp** (postprocess; colormap variant E[4]) | PP_Complex (forced TRUE) | VK bridge (E[4] variant unported) |
+
+After `phase_combine` returns: game/bullet rendering, optional ReShade,
+`RenderToTarget(rtSVP)` (copies the post-processed frame for 3D scopes, read next frame),
+then **`HUD().RenderUI()` draws the UI onto the post-processed frame** (D3D11, into
+`HW.pBaseRT`), `RenderToTarget(rtPDA)` for the 3D PDA, then `End()` -> `VKPresent`.
+
+### 7.11.2 The sync question, measured: D3D11 AcquireSync does not block the CPU
+
+Every bridge today does `vkQueueSubmit` -> **CPU `vkWaitForFences`** -> D3D11 `AcquireSync(0)`.
+Experiment (engine cvar `r__vk_bridge_defer_fence`, postprocess bridge only; per-site
+timing logged as `DIAG pp-sync`): deferring that pass's fence wait to its next call
+removed its ~0.58 ms CPU wait entirely, and `AcquireSync` stayed at ~0.03 ms instead of
+absorbing it. AcquireSync returned while the VK work was still in flight, so the driver
+queues the wait on the GPU. Image output unchanged (static camera, so a one-frame-stale
+copy wouldn't show; the ordering argument rests on the GPU-side wait). Frame totals
+didn't move because the other 16 bridges still drain the GPU.
+
+**Consequence: D3D11 <-> VK hand-offs can be synchronised entirely on the GPU.** The
+14-33 ms of waiting is the bridges' own `vkWaitForFences`, not the keyed mutexes.
+
+### 7.11.3 Architecture
+
+- **One VK post-process host**: a single command buffer per frame (ring of
+  frames-in-flight; a slot's fence is only waited when the slot is reused, i.e. never on
+  the critical path), VK-owned persistent intermediate images (no shared textures
+  between VK passes), passes recorded in the D3D11 order.
+- **Two hand-offs per frame, both GPU-synchronised**: in — the tail's inputs
+  (rt_Generic_0/1, position/depth, bloom + luminance results, distortion mask) as shared
+  textures released by D3D11 once; out — the final image written into `HW.pBaseRT`'s
+  shared backing (`m_vkOfflineTex`), which D3D11 re-acquires before the UI.
+- **UI stays exactly as is** (D3D11 drawing onto the post-processed frame) until Stage 7.
+  The alternative — UI into a transparent overlay composited by VK — was rejected:
+  not exact for additive / non-premultiplied UI blends, and §7.11.2 shows write-back
+  costs no CPU stall.
+- **The boundary moves upstream one ported pass at a time.** The host owns a
+  contiguous suffix of the tail; D3D11 runs everything before it. Each move deletes that
+  pass's bridge (cvar, shared textures, fence) and removes one round trip.
+- **Per-frame fallback for rarely-active unported passes** (3DSSReticle, gasmask_drops,
+  heatvision, pp colormap variant): if one is active this frame and sits inside the
+  host's range, the boundary for that frame starts after it. Tracked as unfinished
+  until each is ported (governing rule: not "done" while a D3D11 path ships).
+
+### 7.11.4 Blockers on the way upstream (from the end of the tail)
+
+1. **RenderFlares (#17) is geometry between hdr10 and phase_pp.** Before the host can
+   own anything above #18, flares need a native path or an exact layer: if the flare
+   blend is purely additive (check the blender), drawing flares into a cleared layer and
+   adding it in VK is mathematically identical.
+2. **pp_bloom (#5) runs every frame and is unported** — must be ported before the
+   boundary passes blur/sunshafts.
+3. **SVP (3D scopes) reads the post-processed frame** after `phase_combine`
+   (`RenderToTarget(rtSVP)`) — satisfied by the write-back, but SVP frames need checking.
+4. **phase_bloom + luminance run before the distortion geometry** but are consumed by
+   combine_2; they can only move into the host once their inputs (HDR scene before
+   distortion) are part of the in-hand-off — decide when the boundary reaches #15.
+5. Known colour bugs in the existing ports (combine_2 ~6 luma darker, luminance ~7
+   brighter than D3D11) must be fixed when those passes move into the host, verified
+   with `Invoke-SameSessionAB` (image diff within the repeated-A noise floor).
+
+### 7.11.5 Increments
+
+0. *(done)* Sync semantics measured (§7.11.2).
+1. **Host infrastructure + phase_pp (#18) as its only pass.** In: rt_Generic_0; out:
+   pBaseRT. Replaces the postprocess bridge. Verify: same-session image diff vs D3D11
+   `phase_pp` within noise; frametime: that bridge's fence wait gone; soak on the real
+   save; UI, 3D PDA and SVP unchanged.
+2. **Flares (#17)** — native or exact additive layer; then **hdr10 bloom/flare (#16)**.
+3. **combine_2 (#15)** — fix its darkening here; bring bloom/luminance results in.
+4. smaa, fakescope, nightvision, gasmask_dudv, lut, dof (#13-#6) — port gasmask_drops
+   and heatvision on the way (full port, no skipping).
+5. **pp_bloom (#5)** port, blur, 3DSSReticle port, sunshafts (#4-#1).
+6. Delete every `r__vk_*_test` post-process bridge as its pass moves in; the stage is
+   done when D3D11 runs nothing after the distortion mask except UI.
 
 ---
 
