@@ -2681,8 +2681,29 @@ didn't move because the other 16 bridges still drain the GPU.
   pass moves into the host; the host itself is torn down in `VKDestroyInterop`.
 - Note for future A/B runs on the bunker save: the HUD news popup and a periodic light
   flicker show up in image diffs; compare each host phase with BOTH neighbours.
-- **Next: increment 2** -- RenderFlares (#17): check its blend; native pass or exact
-  additive layer, then hdr10 bloom/flare (#16).
+- **Input fix 2026-10-09 (engine 8ef7f032).** The bridge (and increment 1) fed phase_pp
+  from rt_Generic_0; postprocess.s actually samples `$user$albedo` = rt_Color. Tail passes
+  copy rt_Color into rt_Generic_0 before rendering, so the two usually match (why indoor
+  A/Bs passed), but anything drawn into rt_Color after the last copy -- lens flares, the
+  HDR10 lens flare -- was dropped by the VK path. Lesson: take a pass's inputs from its
+  material definition (.s script / blender), not from the bridge being replaced.
+- **Increment 2a DONE (engine 9840f7a6): lens flares (#17) via an exact additive layer.**
+  Flare/sun/moon materials blend (srcalpha, one). D3D11 draws them unchanged (same depth
+  test against HW.pBaseZB) into a cleared float layer; the host adds it to rt_Color
+  (ONE/ONE) before phase_pp. Frontier hand-off from a not-yet-converted stage (sky/sun,
+  Stage 6) -- **tracked for removal in Stage 6**. A native port needs scene depth (the sun
+  quad is depth-tested at the far plane = sky-only), the HDR10 sun branch of
+  effects_sun.ps, and its FSR2 reactive output. Verified with the camera aimed at the sun
+  (`Invoke-SameSessionAB -SetupLua`) plus a flares-off control (sun region 134.5 -> 126.0).
+- **Increment 2b DONE (engine 6180f8c3): HDR10 bloom + lens flare (#16).** One command
+  buffer per frame for bloom, flare, layer composite and phase_pp, via a per-slot arena
+  (descriptor pool reset on reuse + bump-allocated UBO slices). Both HDR10 bridges and
+  their cvars deleted -- they submitted and waited after every draw. Waits/frame 89 -> 70,
+  test level ~51 -> ~57 fps. Host is ~2% slower than the equivalent D3D11 passes (+0.35 ms
+  CPU: full-res copy + recording). `VkSimplePipeline::has_binding()` added after a crash:
+  compilers strip unread resources, so generic descriptor writers must skip them.
+- **Next: increment 3** -- combine_2 (#15): fix its known darkening as it moves in; decide
+  where bloom/luminance results enter (§7.11.4 item 4).
 
 ---
 
