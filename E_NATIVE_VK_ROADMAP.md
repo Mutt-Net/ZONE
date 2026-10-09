@@ -2568,7 +2568,7 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 
 | # | Pass (in order) | Runs when | Today |
 |---|---|---|---|
-| 1 | sunshafts | `ps_sunshafts_mode` screen-space/combine | VK bridge |
+| 1 | sunshafts | `ps_sunshafts_mode` screen-space/combine | D3D11 (bridge removed; borders 3DSSReticle geometry -> Stage 6) |
 | 2 | ssfx fog / motion blur / bloom | `o.ssfx_*` — shaders not installed | n/a |
 | 3 | 3DSSReticle | 3D shader scope active | **D3D11 only (unported)** |
 | 4 | blur | not an SVP frame | **VK post host** (7a) |
@@ -2848,10 +2848,36 @@ didn't move because the other 16 bridges still drain the GPU.
     reticle and the rt_Generic_temp copy, which is the round trip the host design avoids.
   Both move with the geometry they border (Stage 6, like RenderFlares' layer), or after
   the reticle's scope geometry is native.
-- **Next on this stage:** combine_2's remaining D3D11 inputs: rt_Bloom_1 (phase_bloom,
-  still the bloom bridge), luminance (bridge, ~7 brighter), rt_Generic_1 (distortion mask:
-  geometry), rt_Position. Plus the D3D11-side cost: main-thread CPU is +0.5 ms with the
-  host (snapshot copies, recording).
+- **Increment 8a DONE (engine a6f1e37a): bloom filter (#5b) in the host.** phase_bloom is
+  split. Build + luminance stay D3D11, because the 3D-scope reticle shaders sample this
+  frame's luminance during phase_3DSSReticle (D3D11 geometry). The filter moved to
+  phase_bloom_filter(), and the host runs it from the game's own bloom_filter.ps.
+  - The host reproduces v_filter's baked offsets and the +0.5 px VS shift. Context:
+    `u_setrt` never sets the viewport, so D3D11 draws small targets with the full-screen
+    viewport and full `screen_res`.
+  - D3D11's own CalcGauss_wave weights are passed in.
+  - combine_2 reads the host's filtered bloom.
+  - The fast filter stays D3D11: bloom_filter_f.ps samples s_image, which its material
+    never binds (a stale slot in the shipped game).
+  - Paused A/B bit-identical, facing the sun and on the bunker.
+- **Remaining post-process bridges removed (engine d2a461dd):** bloom build, luminance,
+  sunshafts, HDAO, downsample. Those passes stay D3D11 until Stage 6 (reticle geometry /
+  combine_1 lighting). Measured first, on the bunker in one session, bridges vs D3D11:
+  - 20.6 vs 24.9 fps; CPU fence waits 22.5 ms vs 0.04 ms per frame
+  - ~3 luma darker unpaused (the luminance bridge's adaptation error)
+  - the D3D11 path's 1% lows were worse (16 vs 19)
+
+  Hook files restored from before d9dc3e85, which was bridge-only for them. After
+  removal, the host costs ~1% on the bunker (+1 ms main-thread CPU), and shutdown leaks
+  are down to 14.
+- Found: the Stage 1 `r__vk_skin_test` diagnostic now reaches skinned models on the bunker,
+  and its native_gbuffer_pass_model_flat pipeline has a push-constant range mismatch
+  (112 vs 104) and a null UBO write (validation). This belongs to the Stage 1 track.
+- **Stage 5 status:** every post-process pass that can run natively before the geometry
+  boundary now does. Left for Stage 6 (with the geometry they border): sunshafts,
+  3DSSReticle, bloom build, luminance, RenderFlares (its additive layer), and the
+  distortion mask. Left on this stage: the host's +0.5-1 ms of main-thread CPU (snapshot
+  copies + recording) and the colour-map phase_pp variant (E[4], weather cmap).
 
 ---
 
