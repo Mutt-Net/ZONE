@@ -2582,10 +2582,10 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 | 12 | fakescope | `scope_fake_enabled` | VK bridge |
 | 13 | smaa | `ps_smaa_quality` | VK bridge |
 | 14 | ssfx_taa | `o.ssfx_taa && ps_ssfx_taa.x` | D3D11 (deprioritised: own baseline bugs) |
-| 15 | **combine_2** (tonemap + AA composite) | always | VK bridge |
-| 16 | hdr10 bloom / lens flare | HDR10 on | VK bridges |
-| 17 | **RenderFlares** — lens-flare sprites: geometry | flares flag, not heatvision | **D3D11 geometry** |
-| 18 | **phase_pp** (postprocess; colormap variant E[4]) | PP_Complex (forced TRUE) | VK bridge (E[4] variant unported) |
+| 15 | **combine_2** (tonemap + AA composite) | always | **VK post host** (increment 3) |
+| 16 | hdr10 bloom / lens flare | HDR10 on | **VK post host** (increment 2b) |
+| 17 | **RenderFlares** — lens-flare sprites: geometry | flares flag, not heatvision | D3D11 geometry into an additive layer the **VK post host** composites (2a; Stage 6 frontier) |
+| 18 | **phase_pp** (postprocess; colormap variant E[4]) | PP_Complex (forced TRUE) | **VK post host** (increment 1; E[4] variant still D3D11) |
 
 After `phase_combine` returns: game/bullet rendering, optional ReShade,
 `RenderToTarget(rtSVP)` (copies the post-processed frame for 3D scopes, read next frame),
@@ -2638,12 +2638,13 @@ didn't move because the other 16 bridges still drain the GPU.
    boundary passes blur/sunshafts.
 3. **SVP (3D scopes) reads the post-processed frame** after `phase_combine`
    (`RenderToTarget(rtSVP)`) — satisfied by the write-back, but SVP frames need checking.
-4. **phase_bloom + luminance run before the distortion geometry** but are consumed by
-   combine_2; they can only move into the host once their inputs (HDR scene before
-   distortion) are part of the in-hand-off — decide when the boundary reaches #15.
-5. Known colour bugs in the existing ports (combine_2 ~6 luma darker, luminance ~7
-   brighter than D3D11) must be fixed when those passes move into the host, verified
-   with `Invoke-SameSessionAB` (image diff within the repeated-A noise floor).
+4. **phase_bloom + luminance run before the distortion geometry.** Decided at #15
+   (§7.11.6): bloom enters as an rt_Bloom_1 snapshot; combine_2 doesn't read luminance.
+   Both move in only when the hand-off reaches the pre-distortion HDR scene.
+5. Known colour bugs in the existing ports must be fixed when those passes move into the
+   host, verified with `Invoke-SameSessionAB` (image diff within the repeated-A noise
+   floor). combine_2's ~6 luma darkening is FIXED (increment 3); luminance (~7 brighter)
+   is still open.
 
 ### 7.11.5 Increments
 
@@ -2702,8 +2703,43 @@ didn't move because the other 16 bridges still drain the GPU.
   test level ~51 -> ~57 fps. Host is ~2% slower than the equivalent D3D11 passes (+0.35 ms
   CPU: full-res copy + recording). `VkSimplePipeline::has_binding()` added after a crash:
   compilers strip unread resources, so generic descriptor writers must skip them.
-- **Next: increment 3** -- combine_2 (#15): fix its known darkening as it moves in; decide
-  where bloom/luminance results enter (§7.11.4 item 4).
+- **Increment 3 DONE (engine 370981ae): combine_2 (#15).** At combine_2's point in the
+  frame D3D11 now only snapshots what blender_combine.cpp binds (rt_Position,
+  rt_Generic_0, rt_Bloom_1, rt_Generic_1 when distorting) plus its constants; the host
+  renders it first in its command buffer, ahead of the HDR10 passes. That also removes the
+  rt_Color copy (combine_2 produces rt_Color). The vkCombine2Live bridge and
+  `r__vk_combine2_test` are deleted. Four corrections against the real shaders:
+  - **The darkening (§7.11.4 item 5):** img_corrections' colour-grading luminance is
+    `dot(img, COLOR_GRADING_LUMINANCE (0.213,0.715,0.072)) * 2`; the bridge used
+    LUMINANCE_VECTOR without the *2, which darkened the image whenever `r__color_grading`
+    is set.
+  - mblur only with USE_MBLUR (`R2_AN_FLAG_MBLUR`); the bridge always ran the 12-tap blur.
+  - gbuffer_load_data's ssfx_jitter offset. The binder's value is now a shared function,
+    `ssfx_get_jitter()`, so the two can't drift.
+  - stub_notransform_aa_AA's +0.5 px quad offset, in both the NAA and AA VS.
+
+  Falls back to D3D11 combine_2 when rt_Generic's format differs from rt_Color's
+  (mixed-depth fp16_blend without HDR10). Verified with same-session ABABAB, host vs
+  D3D11:
+  - test level, camera on the sun: absdiff 0.06 vs a host-vs-host noise floor of 0.10
+  - bunker save: 0.83 vs 1.25-2.89
+
+  Cost: ~3.5% on the test level (+0.45 ms main-thread CPU; increment 2b was +0.35 ms).
+  The extra is the full-res input snapshots, which go away as the passes producing them
+  move in. `--vk-dbg` soaks show no new VUIDs.
+- **Bloom/luminance decision (§7.11.4 item 4):** combine_2 doesn't read luminance
+  (`s_tonemap` is bound only for combine_1), and bloom enters as a snapshot of rt_Bloom_1
+  taken at combine_2 time. Both stay D3D11/bridged until the boundary reaches
+  phase_bloom, which needs the pre-distortion HDR scene in the hand-off.
+- Found during the increment-3 soak (unrelated to the host, 1 failure in 3 runs on the
+  bunker save): `R_ASSERT(!m_bLocked)` in `PAPI::ParticleActions::lock`, reached from
+  `CParticlesObject::shedule_Update` on the MT game thread. The "lock" is a plain bool, so
+  two threads updating or transforming the same action list concurrently trip it. This is
+  an MT-integration race, logged here for the MT track.
+- **Next: increment 4** -- upstream of combine_2: ssfx_taa (#14, only when enabled;
+  D3D11 baseline has its own bugs) and smaa (#13), then fakescope / heatvision /
+  nightvision / gasmask (#12-#8). Each pass moved in shifts the snapshot point up,
+  replacing combine_2's rt_Generic_0 snapshot with the host's own output for that pass.
 
 ---
 
