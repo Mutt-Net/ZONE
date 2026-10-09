@@ -11,7 +11,11 @@
 #>
 param(
     [string]$Config = "RelWithDebInfo",
-    [switch]$KeepGoing
+    [switch]$KeepGoing,
+    # Also compile AnomalyDX11AVX2.exe (R4) afterwards -- not deployed. Shared renderer code
+    # (xrRender, xrRenderPC_R4) is built into both exes; USE_VK-only variables have broken
+    # the DX11 build (C4189 as error) more than once.
+    [switch]$CheckDX11
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,3 +52,10 @@ Copy-Item $exeSrc (Join-Path $DeployDir "$TargetName.exe") -Force
 if (Test-Path $pdbSrc) { Copy-Item $pdbSrc (Join-Path $DeployDir "$TargetName.pdb") -Force }
 
 Write-Host "Deployed $TargetName.exe ($((Get-Item $exeSrc).LastWriteTime))" -ForegroundColor Green
+
+if ($CheckDX11) {
+    Write-Host "Checking AnomalyDX11AVX2.exe builds (not deployed)..." -ForegroundColor Cyan
+    & $CMake --build $BuildDir --config $Config --target "AnomalyDX11AVX2.exe" -- -k 0
+    if ($LASTEXITCODE -ne 0) { throw "DX11 check build failed (exit $LASTEXITCODE)" }
+    Write-Host "DX11 build OK" -ForegroundColor Green
+}
