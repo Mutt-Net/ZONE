@@ -2571,8 +2571,8 @@ invalidated here") -> **distortion mask: geometry** (`r_dsgraph_render_distort` 
 | 1 | sunshafts | `ps_sunshafts_mode` screen-space/combine | VK bridge |
 | 2 | ssfx fog / motion blur / bloom | `o.ssfx_*` — shaders not installed | n/a |
 | 3 | 3DSSReticle | 3D shader scope active | **D3D11 only (unported)** |
-| 4 | blur | not an SVP frame | VK bridge |
-| 5 | pp_bloom | always here (`o.ssfx_bloom` false: shader absent) | **D3D11 only (unported)** |
+| 4 | blur | not an SVP frame | **VK post host** (7a) |
+| 5 | pp_bloom | always here (`o.ssfx_bloom` false: shader absent) | **not run** with the host: output has no consumer (7a) |
 | 6 | dof | `R2FLAG_DOF` | **VK post host** (6a) |
 | 7 | lut | always | **VK post host** (increment 5; D3D11 only with ssfx_taa) |
 | 8 | gasmask_dudv | `ps_r2_mask_control.x > 0` | **VK post host** (6b) |
@@ -2821,10 +2821,37 @@ didn't move because the other 16 bridges still drain the GPU.
     gasmask (visor reflection) -> drops -> night vision -> fakescope -> SMAA -> combine_2.
     `--vk-dbg` with every conditional pass on shows no new VUIDs. Soaks pass; shutdown
     leaks down to 162.
-- **Next: increment 7** -- pp_bloom (#5, unported, every frame), then blur (#4), 3DSSReticle
-  (#3, D3D11 geometry: reticle meshes) and sunshafts (#1). blur and pp_bloom produce
-  rt_blur_* / rt_pp_bloom, which the host currently snapshots, so moving them in removes
-  those copies. Then the bloom/luminance/distortion inputs of combine_2 (§7.11.4).
+- **Increment 7a DONE (engine 36d007e4): blur (#4) in the host; pp_bloom (#5) not run.**
+  - **blur:** phase_blur's six draws come from the game's own pp_blur.ps, which with NVGs
+    on also builds night vision's inputs. They render into VK-owned rt_blur_* targets
+    that DOF/night vision/fakescope read directly, so the snapshots are gone. A
+    latest-blur-is-VK flag keeps SVP frames (which skip blur) and D3D11 fallbacks
+    correct; a chain abort re-runs phase_blur in D3D11 first.
+  - **pp_bloom:** rt_pp_bloom (s_bloom_new) is bound but sampled by no shader in the game,
+    so its output has no consumer and the host doesn't run it. `g_pp_bloom_consumed`
+    (set in r_dx10Texture when any compiled shader binds it) brings the pass back for
+    mods.
+  - Verified with paused A/B: bit-identical with strong DOF, night vision with the NVG
+    blur branch, and the bunker. `--vk-dbg` found and fixed one format VUID (blur
+    pipeline built for the chain format, not RGBA8). Waits/frame are down from 53 to 28
+    with the host and from 44 to 20 without it; the test level runs ~97 fps both ways.
+  - Also fixed: the DX11 AVX2 build (engine 9598aae5). XRay.Render.R4 lacked the
+    CDSGraphManager sources added by the MT integration, and there were two
+    USE_VK-only/VERIFY unused-variable errors. It now builds and links; not runtime-tested.
+- **The post-process tail is done up to its geometry boundary.** Everything from blur to
+  phase_pp runs natively. What remains upstream is not a post-process pass:
+  - **3DSSReticle (#3)** is D3D11 geometry (`r_dsgraph_render_ScopeSorted`) drawn into
+    rt_Generic_0. With `r__3Dfakescope 1` the phase runs every frame and also copies
+    rt_Generic_0 to rt_Generic_temp for D3D11 scope/water shaders.
+  - **sunshafts (#1, combined mode = every frame, still the bridge)** sits before the
+    reticle. Hosting it would require handing its output back to D3D11 mid-frame for the
+    reticle and the rt_Generic_temp copy, which is the round trip the host design avoids.
+  Both move with the geometry they border (Stage 6, like RenderFlares' layer), or after
+  the reticle's scope geometry is native.
+- **Next on this stage:** combine_2's remaining D3D11 inputs: rt_Bloom_1 (phase_bloom,
+  still the bloom bridge), luminance (bridge, ~7 brighter), rt_Generic_1 (distortion mask:
+  geometry), rt_Position. Plus the D3D11-side cost: main-thread CPU is +0.5 ms with the
+  host (snapshot copies, recording).
 
 ---
 
