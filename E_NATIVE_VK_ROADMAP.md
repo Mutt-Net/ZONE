@@ -2902,9 +2902,13 @@ didn't move because the other 16 bridges still drain the GPU.
   - fixed the present semaphore reuse (now per swapchain image)
   - fixed the mrt_depth_test pipeline's missing vertex-input description
 
-  Remaining: shutdown-only leaks, 438-558 device objects with the Stage 1 diagnostics on
-  (14 with defaults). The layer reports only a count, so a per-object audit needs the
-  caches' own teardown reviewed. Belongs with the Stage 1 prototype clean-up.
+  Shutdown leaks FIXED (engine 0993058d). With defaults and with every Stage 1 diagnostic
+  on there are now 0 validation errors through shutdown. Sources:
+  - the debug messenger
+  - self-test passes / geoms leaked on purpose (VK objects now freed by a scope guard)
+  - the native G-buffer module, which had no teardown (new vk_native_gbuffer_shutdown)
+  - UI passes the game leaks past device destruction (~CResourceManager now calls
+    vk_release on them)
 - **Stage 5 status:** every post-process pass that can run natively before the geometry
   boundary now does. Left for Stage 6 (with the geometry they border): sunshafts,
   3DSSReticle, bloom build, luminance, RenderFlares (its additive layer), and the
