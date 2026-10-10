@@ -201,7 +201,7 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
    is masked for the main view only (`fl_shmap=false`). Port those so PHASE_SMAP leaves
    `PortalTraverser`. Check upstream for whether per-light captures run in parallel —
    that is likely where much of the MT render gain is, but it hasn't been verified here.
-5. **Remove `CPortalTraverser`: ready, waiting on play-testing.** In R4/R5VK it is now
+5. **Remove `CPortalTraverser` from R4/R5VK: DONE 2026-10-10** (engine, after 9bcc2bb0): the `r__mt_*_gm` fallbacks and their legacy branches are removed; `git revert` of that one commit restores them. R1-R3 still use PortalTraverser (shared code). Previous note: In R4/R5VK it is now
    reached only through the `r__mt_light_gm / r__mt_sun_gm / r__mt_zfill_gm 0` fallbacks.
    Removing them (and the legacy subspace path) is a one-way step; do it after the new
    defaults have had real play time. The legacy graph itself stays: it holds the HUD
