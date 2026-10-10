@@ -145,7 +145,37 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
      state order).
 
    Leftovers per frame are now 0, except 5 carried emissive items.
-3. **Finish moving traversals off `R_dsgraph_structure`.** Still on the legacy class:
+3. **Traversals off `R_dsgraph_structure`: DONE for all captures (2026-10-10).** Every
+   R4/R5VK capture now runs on CDSGraphManager by default:
+
+   | Capture | Manager | Commit | Fallback |
+   |---|---|---|---|
+   | Main view | GMBase | 69cd220e | - |
+   | Rain | GMRainWet | 5ed4dbbb | - |
+   | Shadowed lights | GMShadow | db0543ce | `r__mt_light_gm 0` |
+   | Sun cascades | GMShadow | 285c1ff8 | `r__mt_sun_gm 0` |
+   | Old sun / sun-near | GMShadow | d191bee7 | `r__mt_sun_gm 0` |
+   | r2_zfill pre-pass | GMZFill | 3673b2d6 | `r__mt_zfill_gm 0` |
+
+   Each switch was verified with a paused same-session A/B, bit-identical (0.00), in the
+   relevant scene. The HUD capture stays on the legacy maps by design: g_hud->Render_Last
+   runs outside any manager capture, and the legacy HUD renders (render_hud, the HUD parts
+   of sorted / emissive / distort, ScopeSorted) draw and clear them. Moving it would need
+   upstream's CHudInitializer, with no functional gain.
+
+   Correctness bugs found on the way, all fixed:
+   - GMBase lists never rendered (d358109a)
+   - GMBase ignored r_pmask, so translucent / priority-1 geometry was drawn twice and
+     priority-0 was re-captured (cccad41d)
+   - HUD strict-sorted items (sight glass) never rendered, and the list leaked (6c8bb293)
+   - GMRainWet lists never reset (2331c93f)
+   - manager portal classification used the camera position for light / rain traversals
+     (db0543ce)
+   - receivers for the old sun (5b62e4e1), landscape prepass (7c2c0377), R_LOD
+     (ae46b53e)
+
+   A per-frame audit of every legacy and GMBase list shows all empty at frame start,
+   except 5 emissive items carried over by design. Original note: Still on the legacy class:
    HUD, wallmarks, distortion, water, emissive, scope-sorted and strict-sorted
    rendering (upstream's versions depend on `CHudInitializer`, which this fork doesn't
    have — port or adapt it), and the whole PHASE_SMAP pass.
@@ -167,7 +197,12 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
    is masked for the main view only (`fl_shmap=false`). Port those so PHASE_SMAP leaves
    `PortalTraverser`. Check upstream for whether per-light captures run in parallel —
    that is likely where much of the MT render gain is, but it hasn't been verified here.
-5. **Remove `CPortalTraverser` and the legacy graph** for R4/R5VK once nothing uses them
+5. **Remove `CPortalTraverser`: ready, waiting on play-testing.** In R4/R5VK it is now
+   reached only through the `r__mt_light_gm / r__mt_sun_gm / r__mt_zfill_gm 0` fallbacks.
+   Removing them (and the legacy subspace path) is a one-way step; do it after the new
+   defaults have had real play time. The legacy graph itself stays: it holds the HUD
+   capture and is the base of CRender (shared with R1-R3). Original note:
+   **Remove `CPortalTraverser` and the legacy graph** for R4/R5VK once nothing uses them
    (767a209d counted 52 `PortalTraverser` call sites across 11 files at the start).
 6. ~~**Re-hook the native-VK dynamic/skinned draw.**~~ **DONE 2026-10-10** (engine, after 7c2c0377): `CDSGM_vk_dynamic_item()` in the manager loop, plus the missing per-item `RCache.LOD.set_LOD` (tessellation factor). D3D11 output bit-identical with r__vk_skin_test on. Original note: Its only call site is the legacy
    `mapMatrix_Render`; `CDSGraphManager`'s dynamic render loop has no equivalent, so
