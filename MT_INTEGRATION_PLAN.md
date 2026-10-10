@@ -104,6 +104,20 @@ improves 1440p lows. Average fps on the bunker is set by the GPU and the D3D11 d
 throttling, which is a native-VK matter (no D3D11 device = no rename throttling), not MT's.
 Proceeding with step 2.
 
+**NPC-heavy pinned save `zone-harness-npc`** (2026-10-10): the bunker save plus 24 spawned
+mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the debug API
+(`alife_create` near the actor, then `save`). Use `-SaveName zone-harness-npc`.
+- Same session, 720p, `mt_serial` A/B: MT 58.7 vs serial 47.7 fps, 1% lows 44 vs 28.5,
+  main-thread CPU 10.0 vs 15.1 ms.
+- Cross-session vs dev: too noisy to rank (dev alone 53.5-66 fps, MT 48-52). MT
+  consistently cuts FrameMove (7.4-8.6 -> 3.5-3.9 ms) and main-thread CPU (~-1.5 ms).
+- MT shows +1-2 ms main-thread CPU in the light-vis phase: the detail-grass draw, i.e.
+  the driver's constant-buffer flush work (sampled), when the GameThread runs alongside.
+- **Tried and reverted:** moving Details MT_CALC / HOM MT_RENDER from seqParallel
+  (GameThread) to seqParallelRender (pre-render task), as upstream does. Same-session
+  A/B with a temporary switch: legacy placement 63.9 vs pre-render 59.9 fps, grass-phase
+  CPU 1.66 vs 2.23 ms. Keep the legacy placement.
+
 ## 3. Remaining work, in order
 
 1. ~~**Measure before building more.**~~ **DONE 2026-10-10**, see 2a. `tools/harness/Invoke-FrametimeTest.ps1` on `dev`
