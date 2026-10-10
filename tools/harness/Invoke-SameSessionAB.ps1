@@ -60,6 +60,9 @@ param(
     [switch]$KeepDebugArgs,
     [switch]$TestExperimentalVkPath,  # leave r__gpu_driven / r__vk_gpud_* to -PreLaunch / -A / -B   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
     [string[]]$ExtraArgs = @(),
+    # Normalized screen points "x y x y ..." to read back from the G-buffer (POST /gbuffer,
+    # native-VK build) in every phase; JSON saved next to each capture as <phase>.gbuffer.json.
+    [string]$GbufferPoints = "",
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
 )
@@ -122,6 +125,12 @@ try {
             $rec = Stop-ZoneFrameRecording -Port $Port
             [System.IO.File]::WriteAllText((Join-Path $OutDir "$($ph.Name).csv"), $rec.Csv)
             Save-ZoneCapture (Get-ZoneCapture $Port) (Join-Path $OutDir $ph.Name)
+            if ($GbufferPoints) {
+                try {
+                    $gb = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/gbuffer" -Method Post -Body $GbufferPoints -TimeoutSec 15
+                    ($gb | ConvertTo-Json -Depth 6) | Set-Content -Encoding utf8 (Join-Path $OutDir "$($ph.Name).gbuffer.json")
+                } catch { Write-Host "  /gbuffer failed: $($_.Exception.Message)" -ForegroundColor Yellow }
+            }
             $s = Get-ZoneFrameStats $rec.Rows $gpu
             $s["phase"] = $ph.Name; $s["side"] = $ph.Side
             $st.results.Add([pscustomobject]$s)
