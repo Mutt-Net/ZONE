@@ -2535,6 +2535,31 @@ Results:
     geometry identical, small shading deltas on native surfaces only
 
   Seeds depth-composite (5feed313).
+- **Fidelity pass, 2026-10-10 (engine c4243262..feb37cd7).** Measured with a G-buffer
+  readback probe: decode rt_Position / rt_Color 16x16 block averages after the G-buffer
+  stage, native vs D3D11, same session. Fixed, in order:
+  - UV: unpack_tc_base's T.w/B.w sub-unit precision
+  - per-pass xmaterial (was hardcoded 1.0)
+  - smp_base sampler (anisotropic, linear mips, mip bias)
+  - terrain "impl" LQ/HQ ported; the last uncovered families outdoors
+  - static bump family rebuilt as one PS mirroring sload_i: detail / detail bump /
+    steep / lmh-parallax had been missing, so detailed surfaces were ~10% dark with gloss
+    up to 4x
+  - texture search $level$ -> $game_saves$ -> $game_textures$ (terrain bases and lmap#
+    lightmaps); A8R8G8B8 DDS
+  - inverted view rotation of every normal and TBN basis (row-major V^T bug)
+
+  Result at the open Yantar spot: albedo, gloss, material, hemi, depth and normals match
+  D3D11 to 1-2 LSB / 3 decimals (terrain normal ~0.01 off); whole-frame abs 1.14 vs 0.74
+  D3D11 self-noise. Sessions are not pixel-reproducible (sub-pixel camera, HUD news), so
+  cross-session whole-frame deltas under ~0.4 are noise; use in-session A/B + G-buffer
+  readback.
+
+  Next:
+  - flat family detail (deffer_base_flat_d)
+  - model families onto the uber PS
+  - terrain normal residual
+  - make the probe a debug HTTP route
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
   (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
