@@ -2517,9 +2517,18 @@ texels in rt_Position etc. right after the seeds (4,404 of 921,600 with flip on)
 - The sentinel seeds now also hold the depth-bridge keyed mutex while sampling it.
 
 Results:
-- Paused same-session A/B, flip 0 vs 1, bit-identical (0.00): bunker (66 native draws
-  per frame) and outdoors at Yantar (423 native draws, 101 items in uncovered families
-  left to D3D11).
+- **CORRECTION (same day):** the "bit-identical" A/Bs below compared flip 0 vs 1 with the
+  native path on in both. Since the seed fix the seeds overwrite the G-buffer with native
+  output even at flip 0, so this only shows that skipping the legacy draws changes
+  nothing. Against the pure D3D11 path (r__vk_gpud_test 0), outdoors at Yantar, native
+  differs strongly (abs 81, p99 184): native geometry is nearer than D3D11's, as if seen
+  from another viewpoint (a hut wall fills the view). The bunker hid it.
+  **Open, next Stage 1 bug:** compare native vs D3D11 depth per pixel and per family to
+  find the projection / geometry mismatch. The seeds now depth-composite (engine, after
+  33b6dc7e), so once native depth is right, native/D3D11 occlusion will also be right.
+- Paused same-session A/B, flip 0 vs 1 (native on in both), 0.00 diff: bunker (66 native
+  draws per frame) and outdoors at Yantar (423 native draws, 101 items in uncovered
+  families left to D3D11).
 - Unpaused 60 s on the NPC save: stable, no fence timeouts.
 - Cost: the native path (r__vk_gpud_test) runs ~40-42 fps / 16-17 ms main CPU against
   ~58 / 10.6 with it off, because of the synchronous per-frame submit + fence wait and
