@@ -5,7 +5,7 @@ MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `ae46b53e5120d30b5f9567935c47ac84743ee54d` | `d91ae6233fc21fce1ebcbefcdee705122df75a17` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `2331c93f34759e96902f8ca42d8a94c1b5a1b9bf` | `d91ae6233fc21fce1ebcbefcdee705122df75a17` |
 | Z.O.N.E (docs, harness) | `master` | `b73c0adb1511a91973a6e1349b9eb46581c52048` (parent of the commit updating this file) | `e7f966ed48dfd3f02bbc431749f07f798a598652` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
