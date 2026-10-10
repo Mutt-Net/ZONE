@@ -41,6 +41,9 @@ param(
     [System.Collections.IDictionary]$Cvars = @{},
     [System.Collections.IDictionary]$PreLaunch = @{},
     [string[]]$ExtraArgs = @(),
+    # Another build to measure (e.g. a baseline from a worktree, copied into bin under its own
+    # name). Defaults to the deployed bin\AnomalyVulkanAVX2.exe.
+    [string]$Exe,
     [switch]$TestExperimentalVkPath,
     [switch]$Capture,
     [string]$Baseline,
@@ -57,7 +60,8 @@ if (-not $TestExperimentalVkPath) { $session["r__vk_gpud_flip_legacy_draw"] = "0
 foreach ($k in $Cvars.Keys) { $session[$k] = [string]$Cvars[$k] }
 
 $prov = $null
-Use-ZoneUserLtx -PreLaunch $PreLaunch -Body { $script:prov = Get-ZoneProvenance }
+if (-not $Exe) { $Exe = (Get-ZonePaths).Exe }
+Use-ZoneUserLtx -PreLaunch $PreLaunch -Body { $script:prov = Get-ZoneProvenance -Exe $Exe }
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 $OutDir = Join-Path $OutRoot "${stamp}_$Label"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
@@ -72,7 +76,7 @@ for ($run = 1; $run -le $Runs; $run++) {
     $st = @{ proc = $null; notes = (New-Object System.Collections.Generic.List[string]) }   # holder: -Body runs in a child scope
     try {
         Use-ZoneUserLtx -PreLaunch $PreLaunch -Body {
-            $st.proc = Start-ZoneEngine -ExtraArgs $ExtraArgs -Port $Port
+            $st.proc = Start-ZoneEngine -Exe $Exe -ExtraArgs $ExtraArgs -Port $Port
             $original = Get-ZoneUserLtxValues @($session.Keys)
             Set-ZoneCvars $session $Port
             Start-ZoneGame -Mode $Mode -SaveName $SaveName -Process $st.proc -Port $Port

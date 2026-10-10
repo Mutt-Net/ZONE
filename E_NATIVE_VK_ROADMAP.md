@@ -16,6 +16,15 @@ subsystem can be physically removed/disabled without regressing anything. A cvar
 experimental toggle that silently falls back to D3D11 forever is explicitly NOT
 completion under this bar — it's a prototype, and must be labeled as one.*
 
+> **STATUS 2026-10-10 — Stage 5 (post-process) essentially complete; see §7.11.6.** The
+> whole post-process tail from blur to phase_pp (incl. the colour-map variant) runs in the
+> native VK post host, compiled from the game's own shader sources and verified
+> bit-identical to D3D11 with paused same-session A/B. All E0.1 post-process bridges are
+> deleted. Left for Stage 6, because they border D3D11 geometry: sunshafts, 3DSSReticle,
+> bloom build, luminance, the RenderFlares geometry (composited via a layer) and the
+> distortion mask. Next by the plan: the MT track (MT_INTEGRATION_PLAN.md §3), on which
+> native Stage 1/2 depends.
+>
 > **STATUS 2026-10-09 — read §7.10 first.** Native-VK work has been paused since
 > 2026-07-26 (flip piece 3). On 2026-10-09 the frame was measured for the first time
 > (new `FrameTimeRecorder` + `tools/harness`): the ~17 bridged `r__vk_*_test` passes cost
