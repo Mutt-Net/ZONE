@@ -33,6 +33,38 @@ track has to win back.
 Supporting work on the same branch: per-frame timing recorder (303467ca), sync-wait
 attribution (c6369d5d), Vulkan HDR10 swapchain (3ae19360).
 
+## 2a. Step 1 result (measured 2026-10-10)
+
+Setup: `dev` f0bedecc + the frame recorder (303467ca, conflict resolved for the legacy
+`mt_Thread` loop; its sync time is recorded as `join`), built in the worktree
+`B:\zone-engine-devbench` -> `bin\AnomalyVulkanAVX2_devbench.exe`, vs this branch. Identical
+settings: every `r__vk_*_test` bridge off, `r__vk_post_host 0`, `r4_hdr10_on 0`. Pinned bunker
+save, 3 interleaved pairs x 60 s (`Invoke-FrametimeTest -Exe`).
+
+**2560x1440:**
+
+| | dev | MT branch |
+|---|---|---|
+| avg fps | 26.3 | 25.9 |
+| 1% low fps | 16.7 | 20.0 (+20%) |
+| main-thread CPU / frame | 18.0 ms | 14.1 ms (-3.9 ms) |
+| FrameMove | 6.8 ms | 2.5 ms |
+| render span (CPU inside it) | 31.2 ms (11.3) | 36.1 ms (11.6) |
+
+MT moves ~4 ms of game update off the main thread and clearly smooths the lows, but the
+average is unchanged: the main thread spends ~20-25 ms of every frame waiting inside render.
+
+**Why** (found with new recorder columns: `occq_ms`, `qsync_ms`, per-phase `ph_*` laps):
+- Not the occlusion-query spin (0.01 ms), not the r2_qsync sync point (disabled), not the
+  keyed mutexes (0.1 ms), not the skinned-mesh diagnostic.
+- It is all in phase 0 (`render_main` + the GPU work issued right after: sky motion vectors,
+  terrain prepass). Traversal + captures take only 0.3 ms.
+- At 1280x720 the same scene runs 51 fps (2x), phase 0 drops from 20.8 to 3.9 ms, and
+  main-thread CPU stays ~13 ms. So at 1440p the bunker is **GPU-bound**, and the "wait" is
+  D3D11 driver back-pressure. nvidia-smi's ~75% utilisation understates GPU load here.
+
+**720p (CPU-relevant) comparison:** see the next measurement below.
+
 ## 3. Remaining work, in order
 
 1. **Measure before building more.** `tools/harness/Invoke-FrametimeTest.ps1` on `dev`

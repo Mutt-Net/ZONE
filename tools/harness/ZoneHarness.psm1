@@ -274,15 +274,17 @@ function Get-ZoneFrameStats($Rows, $GpuSamples) {
         render_cpu_avg_ms = & $avgOf "render_cpu_ms"
         vk_fence_avg_ms = & $avgOf "vk_fence_ms"
         km_acquire_avg_ms = & $avgOf "km_acquire_ms"
+        occq_avg_ms = & $avgOf "occq_ms"
+        qsync_avg_ms = & $avgOf "qsync_ms"
         sync_waits_avg = [math]::Round((($Rows | ForEach-Object { [double]$_.sync_waits }) | Measure-Object -Average).Average, 1)
         gpu_util_avg = if ($GpuSamples -and $GpuSamples.Count) { [math]::Round(($GpuSamples | Measure-Object -Average).Average, 1) } else { $null }
     }
 }
 
 function Format-ZoneFrameStats($S) {
-    "avg {0} fps | 1% low {1} | 0.1% low {2} | sd {3} ms | move {4} render {5} (cpu {6}, present {7}) join {8} | main cpu {9} ms | sync: fence {10} + keyed-mutex {11} ms / {12} waits | GPU {13}%" -f `
+    "avg {0} fps | 1% low {1} | 0.1% low {2} | sd {3} ms | move {4} render {5} (cpu {6}, present {7}) join {8} | main cpu {9} ms | sync: fence {10} + keyed-mutex {11} + occq {14} + qsync {15} ms / {12} waits | GPU {13}%" -f `
         $S.avg_fps, $S.low1_fps, $S.low01_fps, $S.frame_sd_ms, $S.move_avg_ms, $S.render_avg_ms, $S.render_cpu_avg_ms,
-        $S.present_avg_ms, $S.join_avg_ms, $S.main_cpu_avg_ms, $S.vk_fence_avg_ms, $S.km_acquire_avg_ms, $S.sync_waits_avg, $S.gpu_util_avg
+        $S.present_avg_ms, $S.join_avg_ms, $S.main_cpu_avg_ms, $S.vk_fence_avg_ms, $S.km_acquire_avg_ms, $S.sync_waits_avg, $S.gpu_util_avg, $S.occq_avg_ms, $S.qsync_avg_ms
 }
 
 function Get-ZoneProvenance([string]$Exe = $script:DefaultExe) {
