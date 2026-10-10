@@ -2523,9 +2523,25 @@ Results:
   nothing. Against the pure D3D11 path (r__vk_gpud_test 0), outdoors at Yantar, native
   differs strongly (abs 81, p99 184): native geometry is nearer than D3D11's, as if seen
   from another viewpoint (a hut wall fills the view). The bunker hid it.
-  **Open, next Stage 1 bug:** compare native vs D3D11 depth per pixel and per family to
-  find the projection / geometry mismatch. The seeds now depth-composite (engine, after
-  33b6dc7e), so once native depth is right, native/D3D11 occlusion will also be right.
+  **Root cause found and fixed (engine ee95144d):** the shared seed VS mapped uv row 0
+  to clip y=-1 (screen bottom), so every bridged native target was pasted upside down.
+  Same commit:
+  - FProgressive meshes now draw the D3D11 LOD window
+  - XformCB takes RCache's view/proj
+
+  Native vs pure D3D11 after the fix:
+  - bunker: abs 3.09 / p99 15
+  - open Yantar spot (`tp_outdoor3`, snapped to a level vertex): abs ~2 / p99 ~18,
+    geometry identical, small shading deltas on native surfaces only
+
+  Seeds depth-composite (5feed313).
+- **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
+  was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
+  (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
+  Proven with a temporary cvar (removed) in a paused native-vs-D3D11 A/B:
+  - camera inside the hut: mirrored 1.84 abs, CULL_NONE 34.6, flipped winding 34.6
+  - open spot: mirrored ~2, flipped 10.4 (p99 91) The 2026-07-26 CULL_CCW revert was measured while the composite was
+  upside down.
 - Paused same-session A/B, flip 0 vs 1 (native on in both), 0.00 diff: bunker (66 native
   draws per frame) and outdoors at Yantar (423 native draws, 101 items in uncovered
   families left to D3D11).
