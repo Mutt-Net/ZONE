@@ -2526,7 +2526,26 @@ Results:
   the seed passes. Flip itself is neutral.
 
 Stage 1 remaining:
-- the 101 uncovered material families
+- the 101 uncovered material families. Coverage map (engine f6d4a91f logs each declined
+  pass once as "uncovered family vs=... ps=..."): outdoors at Yantar it is only
+  `deffer_impl_flat` / `deffer_impl_flat_d` (VS `deffer_base_bump.vs` with USE_TDETAIL).
+  This is the terrain splat shader:
+  - base and `s_lmap` sampled at tcdh
+  - `s_mask` weights 4 detail diffuse textures (`s_dt_r/g/b/a`) and 4 detail normal
+    maps (`s_dn_r/g/b/a`, `.wzyx`, normals mixed with mix.z *= 0.5)
+  - gloss from the dn alpha weighted by the mask
+  - no velocity output
+
+  Sources (pulled via the new debug route `POST /fsread "$game_shaders$|r3\..."`) are
+  in the game .db archives. Port plan:
+  - a new GbufferFamily::Impl builder modelled on build_pass_cache_bump
+  - map sampler names to slots via the pass's R_constant_table (the name heuristics
+    used by resolve_real_* cannot tell s_dt_* from s_dn_*)
+  - the detail-UV scale constant must match D3D11's for the flip A/B to stay
+    bit-identical.
+
+  Shadow-shader families that showed up in this map were a real bug (r__gpu_driven
+  bucketed shadow-manager statics that the next G-buffer flush drew), fixed in f6d4a91f.
 - dynamic / skinned beyond RM_SINGLE
 - async (pipelined) submit to remove the per-frame wait
 - then retire the bridges for the stages that consume native output directly
