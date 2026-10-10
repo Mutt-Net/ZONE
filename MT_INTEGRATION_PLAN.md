@@ -188,7 +188,10 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
    capture keeps decisions made from an old camera spot: small casters discarded then stay
    missing from that light's shadow as you approach. Recapturing on camera movement removes
    most of the gain, and the whole light phase is ~0.45 ms main-thread CPU on the bunker
-   (`pc_lights`). Revisit only if a light-heavy scene shows the light phase dominating. The
+   (`pc_lights`). Revisit only if a light-heavy scene shows the light phase dominating. Measured on the NPC save with the /sample
+   profiler: the lights phase is 7% of main-thread time, and light static capture is 2.5%
+   of that, ~0.2% of the frame (~0.03 ms). That is the ceiling of what the cache could
+   save. The
    GMLight port would then need a light-relative (or camera-invalidated) static cache, and
    the translucent static sorted list must not be cleared (upstream's `render_sorted`
    clears it, so cached sorted casters would vanish after one frame). Steps 3 and 5 are
