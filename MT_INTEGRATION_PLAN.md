@@ -160,7 +160,32 @@ Proceeding with step 2.
    the native skinned path isn't reached in the main view any more
    (`E_NATIVE_VK_ROADMAP.md` §7.10.4). Re-derive it against the RenderQueue loop rather
    than relocating the old code.
-7. **Then the rest of upstream's MT:** the narrower resource-manager items deferred in
+7. **Rest of upstream's MT: INVENTORIED 2026-10-10.**
+   Upstream all-in-one-vs2022-wpo-mt @7b79d2be is 2212 commits (1660 non-merge, 1039 files)
+   ahead of all-in-one-vs2022-wpo (merge base 9b491ffb, 2026-09-12); the base branch has
+   nothing the MT branch lacks. Much of it is unrelated feature work: UI (134 xrGame/ui
+   files), AI, gamedata scripts, 3rd-party bumps. Method: a blobless clone in scratch
+   (no remote added to the fork); commit subjects grouped by theme; fork grepped for each
+   theme's identifiers. Threading themes not in this fork:
+
+   | Theme | Upstream (commits / files) | In fork? | Value / note |
+   |---|---|---|---|
+   | Scheduler: RT objects on main, non-RT on a task group, `scheduler_batch_size`, `mt_SchedulerRT` (f7647919, ac076e5e, 7c4c1702) | 19 / 22 | split only (UpdateInit/RT/Deferred/Finalize); no batch size, no task group | CPU, NPC-heavy levels. The bunker can't measure it; needs an NPC-heavy pinned save |
+   | Destroy-queue deferral under mt_scheduler (158e5bd1, 683a9b01 setForceDestroy, 82e01469, be67b9bd) | 4 / ~6 | no | Fork's destroy runs in FrameMove (main, between GameThread joins). Audited: safe as is. Only needed with a task-group scheduler |
+   | ParticlesAsyncManager: particle updates moved to PreRenderPostTransformsThread | 56 / 532 (incl. refactors) | no (fork: scheduler-driven OnFrame + fa2a4d22 race fixes) | Large. Upstream's structural answer to the races fixed here by hand |
+   | Feel_Vision MT (f936f13e and follow-ups) | 11 / 16 | no | AI vision raycasts off main; CPU in NPC-heavy scenes |
+   | Async CFORM build at load (faefc78a, "publish CFORM arrays before the async tree build") | 2 / 7 | no | Load time |
+   | Sound: positions update in seqParallel, other sound MT | 45 / 62 | no | Small CPU |
+   | Parallel Lua GC (several follow-ups) | 21 / 11 | partially (GameThread hook ported, `psLua_ParallelGC` off, not bound to a level) | Stutter; needs the GC64 / Lua-load soak noted in EngineThreading.cpp |
+   | Physics commander thread toggle `mt_ph_commander` | 9 / 17 | no | Default off upstream |
+   | MT HOM (re-enabled), `remove_from_seq_parallel` | 9 / 13 | no MT HOM | Small |
+   | Resource manager: CreateGeom lock (fdf4e5e6), DX11 texture eviction, async loads | 35 / 51 | lock: "Stage A" covers _Create*; rest no | Memory/stutter |
+   | Containers: xr_concurrent_vector, xr_atomic_list (UI window list), xr_parallel_sort | many | no | Support for the above |
+   | Misc threads: stat_memory_async, Discord presence thread, log flush thread, thread_spawn_ex | few | no | Small |
+
+   None of these is required for correctness of what is ported. Pick by measured need; the
+   two with likely real CPU value (scheduler task group, Feel_Vision MT) need an NPC-heavy
+   pinned save to measure first. Original note: the narrower resource-manager items deferred in
    "Stage A" (async texture loads, atomic refcounts), and anything else on the upstream
    branch not yet assessed — diff upstream against this fork's merge base and list it
    here before starting.
