@@ -57,6 +57,7 @@ param(
     # schedules with CreateTimeEvent -- drawing a weapon, aiming).
     [int]$SetupWaitSec = 2,
     [switch]$Pause,
+    [switch]$KeepDebugArgs,   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
     [string[]]$ExtraArgs = @(),
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
@@ -92,7 +93,7 @@ Write-Host "Same-session A/B '$Label': $($phases.Name -join ' -> '), record ${Re
 $st = @{ proc = $null; results = (New-Object System.Collections.Generic.List[object]); prov = $null }
 $problems = @(); $dumpsBefore = Get-ZoneCrashDumps
 try {
-    Use-ZoneUserLtx -PreLaunch $PreLaunch -Body {
+    Use-ZoneUserLtx -PreLaunch $PreLaunch -StripDebugArgs:(-not $KeepDebugArgs) -Body {
         $st.prov = Get-ZoneProvenance
         $st.proc = Start-ZoneEngine -ExtraArgs $ExtraArgs -Port $Port
         Set-ZoneCvars $session $Port

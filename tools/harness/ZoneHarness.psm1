@@ -14,6 +14,7 @@
 
 $script:Root     = "B:\STALKER-ZONE"
 $script:UserLtx  = Join-Path $script:Root "appdata\user.ltx"
+$script:CmdLineTxt = Join-Path $script:Root "commandline.txt"
 $script:LogPath  = Join-Path $script:Root "appdata\logs\xray_fredd.log"
 $script:DumpDir  = Join-Path $script:Root "appdata\logs"
 $script:SaveDir  = Join-Path $script:Root "appdata\savedgames"
@@ -85,12 +86,20 @@ function Get-ZoneUserLtxValues([string[]]$Keys) {
     $vals
 }
 
-function Use-ZoneUserLtx([System.Collections.IDictionary]$PreLaunch = @{}, [scriptblock]$Body) {
+function Use-ZoneUserLtx([System.Collections.IDictionary]$PreLaunch = @{}, [scriptblock]$Body, [switch]$StripDebugArgs) {
     # Runs $Body with user.ltx temporarily edited (for settings only read at startup,
     # e.g. r4_hdr10_on), then restores the original file byte-for-byte -- including
     # whatever the engine wrote back on exit.
+    # -StripDebugArgs also drops --vk-dbg/--dxgi-dbg from commandline.txt for the run (restored
+    # after). Perf tests need it: --vk-dbg turns on the D3D11 debug layer and Vulkan validation
+    # in R5VK, which inflated main-thread render CPU in every R5VK measurement before 2026-10-10.
     $backup = [System.IO.File]::ReadAllBytes($script:UserLtx)
+    $cmdBackup = if ($StripDebugArgs -and (Test-Path $script:CmdLineTxt)) { [System.IO.File]::ReadAllBytes($script:CmdLineTxt) } else { $null }
     try {
+        if ($null -ne $cmdBackup) {
+            $cl = [System.Text.Encoding]::ASCII.GetString($cmdBackup) -replace '(^|\s)--(vk|dxgi)-dbg(?=\s|$)', ''
+            [System.IO.File]::WriteAllText($script:CmdLineTxt, $cl.Trim(), [System.Text.Encoding]::ASCII)
+        }
         if ($PreLaunch.Count) {
             $lines = Get-Content $script:UserLtx
             foreach ($k in $PreLaunch.Keys) {
@@ -103,6 +112,7 @@ function Use-ZoneUserLtx([System.Collections.IDictionary]$PreLaunch = @{}, [scri
         & $Body
     } finally {
         [System.IO.File]::WriteAllBytes($script:UserLtx, $backup)
+        if ($null -ne $cmdBackup) { [System.IO.File]::WriteAllBytes($script:CmdLineTxt, $cmdBackup) }
     }
 }
 

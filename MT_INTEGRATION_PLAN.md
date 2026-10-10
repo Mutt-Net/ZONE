@@ -63,7 +63,46 @@ average is unchanged: the main thread spends ~20-25 ms of every frame waiting in
   main-thread CPU stays ~13 ms. So at 1440p the bunker is **GPU-bound**, and the "wait" is
   D3D11 driver back-pressure. nvidia-smi's ~75% utilisation understates GPU load here.
 
-**720p (CPU-relevant) comparison:** see the next measurement below.
+> **Correction (same day): the numbers above were all taken with the D3D11 debug layer on.**
+> `B:\STALKER-ZONE\commandline.txt` contains `--vk-dbg`, which in R5VK enables
+> `D3D11_CREATE_DEVICE_DEBUG` and Vulkan validation; the engine appends it to every launch.
+> Its overhead tripled render-span CPU. The perf harness now strips it for the run
+> (`Use-ZoneUserLtx -StripDebugArgs`; `-KeepDebugArgs` to opt out). Clean numbers follow and
+> replace the table above.
+
+**Clean re-measure (no debug layers), same settings, 2 interleaved pairs x 40 s:**
+
+| | 1440p dev | 1440p MT | 720p dev | 720p MT |
+|---|---|---|---|---|
+| avg fps | 30.0 | 29.9 | 73.6 (63.8-75) | 58.7 (57-70) |
+| 1% low fps | 16.6 | 18.7 | 39.7 | 35.0 |
+| main-thread CPU | 11.0 ms | 7.9 ms | 7.8 ms | 7.8 ms |
+| FrameMove | 6.1 ms | 2.6 ms | 3.6 ms | 2.2 ms |
+| render span (CPU in it) | 27.3 (5.1) | 30.9 (5.4) | 10.0 (4.3) | 14.8 (5.7) |
+
+For reference, the pure D3D11 build of this branch does 100 fps at 720p (main CPU 6.8 ms),
+and R5VK MT with `--vk-dbg` did 50.
+
+**What the 720p spread is** (found with the per-phase CPU columns `pc_*` and the new
+`/sample` main-thread stack sampler, phase-filtered):
+- Both builds spend ~60% of the main thread **blocked in the NVIDIA D3D11 driver** at
+  dynamic-buffer Maps: the detail-grass constant buffer (`CDetailManager::hw_Render_dump ->
+  dx10ConstantBuffer::Flush`, with the driver allocating rename memory), the sky
+  `_IndexStream::Lock`, and `ImGui_ImplDX11_RenderDrawData`. R5VK's D3D11 device never
+  `Present`s, so the driver throttles at whichever Map hits its discard-rename or queue
+  limit. Where it lands decides which phase looks slow.
+- Sessions are **bimodal on both builds**: either a ~2.5 ms wait in the HUD/UI phase (ImGui's
+  Map) or none. Dev showed 73 and 64 fps sessions; MT showed 57-60, plus 66 and 70.
+  Phase-filtered profiles of dev and MT in matched sessions are essentially identical.
+- MT's light-visibility phase (the detail render) measures ~2 ms more wall time in bench
+  sessions, and the same under the sampler. It's the same driver wait, not MT work.
+
+**Conclusion:** the MT dispatch has no measurable CPU cost; `mt_serial` A/B in one session:
+MT 51.0 vs serial 49.3 fps with lows 42.9 vs 31.8 (taken with `--vk-dbg`; direction
+consistent). MT reliably cuts FrameMove (3.6 -> 2.2 ms at 720p, 6.1 -> 2.6 ms at 1440p) and
+improves 1440p lows. Average fps on the bunker is set by the GPU and the D3D11 driver's
+throttling, which is a native-VK matter (no D3D11 device = no rename throttling), not MT's.
+Proceeding with step 2.
 
 ## 3. Remaining work, in order
 
@@ -115,6 +154,11 @@ average is unchanged: the main thread spends ~20-25 ms of every frame waiting in
   vectors, in-flight Play/Stop counter gating action-list create/destroy. 5/5 soaks clean.
   Not ported: upstream's refcounted effects and `ParticleEffect::mParticleRemoveCS` (a
   non-deferred StopEffect zeroing `p_count` while Update runs is still unguarded).
+- ~~Particle OnFrame race (crash in `CParticleGroup::SItem::OnFrame`)~~ **FIXED 2026-10-10**
+  (engine fa2a4d22): `shedule_Update` (GameThread) and `renderable_Render` (main) both
+  stepped the same particle visual. CAS claim of `dwLastTime`, per-group `onframe_lock`
+  (also taken by the dsgraph walks), and off-main-thread `model_Delete` always queued.
+  Seen on the pure D3D11 build; 2 x 60 s clean after.
 - `r_dsgraph_capture_lights()` was never implemented; light handling is inline in the
   dynamic capture (matches this fork's existing R4 behaviour).
 

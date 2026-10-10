@@ -46,6 +46,7 @@ param(
     [string]$Exe,
     [switch]$TestExperimentalVkPath,
     [switch]$Capture,
+    [switch]$KeepDebugArgs,   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
     [string]$Baseline,
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
@@ -61,7 +62,7 @@ foreach ($k in $Cvars.Keys) { $session[$k] = [string]$Cvars[$k] }
 
 $prov = $null
 if (-not $Exe) { $Exe = (Get-ZonePaths).Exe }
-Use-ZoneUserLtx -PreLaunch $PreLaunch -Body { $script:prov = Get-ZoneProvenance -Exe $Exe }
+Use-ZoneUserLtx -PreLaunch $PreLaunch -StripDebugArgs:(-not $KeepDebugArgs) -Body { $script:prov = Get-ZoneProvenance -Exe $Exe }
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 $OutDir = Join-Path $OutRoot "${stamp}_$Label"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
@@ -75,7 +76,7 @@ for ($run = 1; $run -le $Runs; $run++) {
     $problems = @(); $dumpsBefore = Get-ZoneCrashDumps
     $st = @{ proc = $null; notes = (New-Object System.Collections.Generic.List[string]) }   # holder: -Body runs in a child scope
     try {
-        Use-ZoneUserLtx -PreLaunch $PreLaunch -Body {
+        Use-ZoneUserLtx -PreLaunch $PreLaunch -StripDebugArgs:(-not $KeepDebugArgs) -Body {
             $st.proc = Start-ZoneEngine -Exe $Exe -ExtraArgs $ExtraArgs -Port $Port
             $original = Get-ZoneUserLtxValues @($session.Keys)
             Set-ZoneCvars $session $Port
