@@ -158,10 +158,11 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
    | r2_zfill pre-pass | GMZFill | 3673b2d6 | `r__mt_zfill_gm 0` |
 
    Each switch was verified with a paused same-session A/B, bit-identical (0.00), in the
-   relevant scene. The HUD capture stays on the legacy maps by design: g_hud->Render_Last
-   runs outside any manager capture, and the legacy HUD renders (render_hud, the HUD parts
-   of sorted / emissive / distort, ScopeSorted) draw and clear them. Moving it would need
-   upstream's CHudInitializer, with no functional gain.
+   relevant scene. The HUD capture moved too (engine 9bcc2bb0): GMHud, `r__mt_hud_gm`.
+   All declared CDSGraphManager HUD methods are now implemented (capture_hud, render_hud,
+   hud_ui, cam_ui, sorted_hud, ScopeSorted); the unused capture_lights declaration was
+   removed. Paused A/B with an HCO-sight weapon in hand is bit-identical; a log showed
+   GMHud holding the HUD items with the legacy maps empty.
 
    Correctness bugs found on the way, all fixed:
    - GMBase lists never rendered (d358109a)
