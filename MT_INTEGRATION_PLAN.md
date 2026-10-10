@@ -236,9 +236,13 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
    | Containers: xr_concurrent_vector, xr_atomic_list (UI window list), xr_parallel_sort | many | no | Support for the above |
    | Misc threads: stat_memory_async, Discord presence thread, log flush thread, thread_spawn_ex | few | no | Small |
 
-   None of these is required for correctness of what is ported. Pick by measured need; the
-   two with likely real CPU value (scheduler task group, Feel_Vision MT) need an NPC-heavy
-   pinned save to measure first. Original note: the narrower resource-manager items deferred in
+   None of these is required for correctness of what is ported. Measured on the NPC-heavy
+   save (zone-harness-npc, 68 stalkers): the GameThread, which runs the deferred scheduler
+   and with it Feel_Vision and NPC updates, finishes well before the main thread needs it.
+   `join_ms` is 0.3 ms per frame, and FrameMove on main is 3.5-3.9 ms. Spreading its work
+   over a task group (scheduler batches) or a separate Feel_Vision task would shorten a
+   path that is not critical, so neither is worth porting now. Revisit if `join_ms` grows
+   (e.g. much larger populations). Original note: the narrower resource-manager items deferred in
    "Stage A" (async texture loads, atomic refcounts), and anything else on the upstream
    branch not yet assessed — diff upstream against this fork's merge base and list it
    here before starting.
