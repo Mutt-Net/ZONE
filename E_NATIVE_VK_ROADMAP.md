@@ -2893,10 +2893,18 @@ didn't move because the other 16 bridges still drain the GPU.
   - Verified bit-identical with a colour map forced by a temporary uncommitted hook
     (visibly graded frame).
 - **Stage 1 note (2026-10-10):** the skinned hook is reached again in the main view (MT
-  step 6, manager loop). `vk_try_real_skinned_gbuffer_readback_test` (isolated, own 256^2
-  targets) reads viewZ/depth/material all 0 on the bunker, with or without
-  r__vk_gpud_test. Its draw produces nothing. No record says it ever passed. Investigate
-  with the Stage 1 track.
+  step 6, manager loop). `vk_try_real_skinned_gbuffer_readback_test` read zeros because its
+  probe was wrong, not the pipeline (engine 194da66b): its first candidate was an
+  alpha-tested glow sprite (`deffer_base_aref_flat`, mostly discarded), and it probed a
+  vertex pixel. It now skips aref families and probes the first triangle's centroid: PASS
+  (viewZ 6.227 vs 6.201, depth 0.968563 vs 0.968553, material 0.989 vs 1.0).
+  Validation sweep, --vk-dbg with r__vk_gpud_test + r__vk_skin_test (a1616139):
+  - fixed the present semaphore reuse (now per swapchain image)
+  - fixed the mrt_depth_test pipeline's missing vertex-input description
+
+  Remaining: shutdown-only leaks, 438-558 device objects with the Stage 1 diagnostics on
+  (14 with defaults). The layer reports only a count, so a per-object audit needs the
+  caches' own teardown reviewed. Belongs with the Stage 1 prototype clean-up.
 - **Stage 5 status:** every post-process pass that can run natively before the geometry
   boundary now does. Left for Stage 6 (with the geometry they border): sunshafts,
   3DSSReticle, bloom build, luminance, RenderFlares (its additive layer), and the
