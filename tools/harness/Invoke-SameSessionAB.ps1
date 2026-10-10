@@ -57,7 +57,8 @@ param(
     # schedules with CreateTimeEvent -- drawing a weapon, aiming).
     [int]$SetupWaitSec = 2,
     [switch]$Pause,
-    [switch]$KeepDebugArgs,   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
+    [switch]$KeepDebugArgs,
+    [switch]$TestExperimentalVkPath,  # leave r__gpu_driven / r__vk_gpud_* to -PreLaunch / -A / -B   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
     [string[]]$ExtraArgs = @(),
     [int]$Port = 9000,
     [string]$OutRoot = "B:\Z.O.N.E\measurements\harness"
@@ -77,8 +78,9 @@ foreach ($k in $keys) {
     $sideB[$k] = if ($B.Contains($k)) { [string]$B[$k] } elseif ($current.ContainsKey($k)) { $current[$k] } else { throw "no value for '$k' on side B (not in user.ltx either)" }
 }
 
-$session = [ordered]@{ r__framelimit = "0"; rs_v_sync = "off"; keypress_on_start = "off"
-                       r__vk_gpud_flip_legacy_draw = "0"; r__vk_gpud_test = "0"; r__gpu_driven = "0" }
+$session = [ordered]@{ r__framelimit = "0"; rs_v_sync = "off"; keypress_on_start = "off" }
+# The experimental native-VK G-buffer path stays off unless asked for (as Invoke-FrametimeTest).
+if (-not $TestExperimentalVkPath) { $session["r__vk_gpud_flip_legacy_draw"] = "0"; $session["r__vk_gpud_test"] = "0"; $session["r__gpu_driven"] = "0" }
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 $OutDir = Join-Path $OutRoot "${stamp}_$Label"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
