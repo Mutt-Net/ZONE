@@ -106,34 +106,52 @@ Proceeding with step 2.
 
 ## 3. Remaining work, in order
 
-1. **Measure before building more.** `tools/harness/Invoke-FrametimeTest.ps1` on `dev`
+1. ~~**Measure before building more.**~~ **DONE 2026-10-10**, see 2a. `tools/harness/Invoke-FrametimeTest.ps1` on `dev`
    (f0bedecc) vs this branch, both with the bridged `r__vk_*_test` passes off, on the
    pinned real save. The recorder isn't on `dev`: cherry-pick 303467ca + c6369d5d into a
    throwaway worktree build. There's no runtime switch for the MT dispatch
    (`mt_Scheduler`/`mt_calc_bones` aren't console commands), so a build A/B is the only
    comparison. If MT shows no gain on a CPU-bound real level, find out why before
    porting more of it.
-2. **Finish moving traversals off `R_dsgraph_structure`.** Still on the legacy class:
+2. **Main-view lists GMBase captured but nothing drew: FIXED 2026-10-10.** Emissive,
+   distortion, wallmark and water lists, static and dynamic, were never rendered or cleared.
+   Measured in the bunker: the dynamic emissive and distortion lists grew by about 10 and 4
+   items per frame (11,293 / 4,487 after a minute), so the main view's emissive and
+   distortion geometry was missing. The combine distortion pass was also gated on the
+   *legacy* map sizes. Fix:
+   - `CDSGraphManager::r_dsgraph_render_emissive/_wmarks/_distort/_water_ssr/_water`,
+     mirroring this fork's legacy bodies, with static and dynamic merged before one sort to
+     keep the legacy single-map order.
+   - Same-named `CRender` wrappers (r4.h) that draw legacy, then GMBase, at every existing
+     call site.
+   - `distort_count()` for the combine gate.
+   - A per-frame `GMBase.RGraph` reset before the main calc. Emissive carries over, as the
+     legacy `mapEmissive` did for `render_forward`'s priority-1 capture.
+   - Particles back in the strict-sorted list (legacy behaviour; upstream drew them in
+     state order).
+
+   Leftovers per frame are now 0, except 5 carried emissive items.
+3. **Finish moving traversals off `R_dsgraph_structure`.** Still on the legacy class:
    HUD, wallmarks, distortion, water, emissive, scope-sorted and strict-sorted
    rendering (upstream's versions depend on `CHudInitializer`, which this fork doesn't
    have — port or adapt it), and the whole PHASE_SMAP pass.
-3. **Per-light managers for shadows.** Upstream gives each shadow-casting light its own
+4. **Per-light managers for shadows.** Upstream gives each shadow-casting light its own
    `CDSGraphManager` (`GMLight` in `light.h`, `GMCascade` in `r_sun_cascades.h`); `GMBase`
    is masked for the main view only (`fl_shmap=false`). Port those so PHASE_SMAP leaves
    `PortalTraverser`. Check upstream for whether per-light captures run in parallel —
    that is likely where much of the MT render gain is, but it hasn't been verified here.
-4. **Remove `CPortalTraverser` and the legacy graph** for R4/R5VK once nothing uses them
+5. **Remove `CPortalTraverser` and the legacy graph** for R4/R5VK once nothing uses them
    (767a209d counted 52 `PortalTraverser` call sites across 11 files at the start).
-5. **Re-hook the native-VK dynamic/skinned draw.** Its only call site is the legacy
+6. **Re-hook the native-VK dynamic/skinned draw.** Its only call site is the legacy
    `mapMatrix_Render`; `CDSGraphManager`'s dynamic render loop has no equivalent, so
    the native skinned path isn't reached in the main view any more
    (`E_NATIVE_VK_ROADMAP.md` §7.10.4). Re-derive it against the RenderQueue loop rather
    than relocating the old code.
-6. **Then the rest of upstream's MT:** the narrower resource-manager items deferred in
+7. **Then the rest of upstream's MT:** the narrower resource-manager items deferred in
    "Stage A" (async texture loads, atomic refcounts), and anything else on the upstream
    branch not yet assessed — diff upstream against this fork's merge base and list it
    here before starting.
-7. **Merge to `dev`** (see §6).
+8. **Merge to `dev`** (see §6).
 
 ## 4. Known issues on this branch
 
