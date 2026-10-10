@@ -2506,6 +2506,33 @@ texture format.
 
 ### 7.10.3 Flip piece 3: corrected next step
 
+**FIXED 2026-10-10 (engine 7c118c74).** Re-run on the current branch, flip made natively
+drawn statics vanish. The native pass drew fine and the bridges held valid data, but the
+D3D11 seed passes wrote almost nothing. Found with a temporary probe counting written
+texels in rt_Position etc. right after the seeds (4,404 of 921,600 with flip on):
+- The seeds inherited blend / rasterizer state from the last D3D11 draw, which discarded
+  their writes. Each seed now binds its own opaque, no-cull, no-scissor state.
+- The depth seed did not mark stencil, so lighting / combine shaded native pixels as sky.
+  It now writes ref 0x01 / mask 0x7f like the G-buffer blenders.
+- The sentinel seeds now also hold the depth-bridge keyed mutex while sampling it.
+
+Results:
+- Paused same-session A/B, flip 0 vs 1, bit-identical (0.00): bunker (66 native draws
+  per frame) and outdoors at Yantar (423 native draws, 101 items in uncovered families
+  left to D3D11).
+- Unpaused 60 s on the NPC save: stable, no fence timeouts.
+- Cost: the native path (r__vk_gpud_test) runs ~40-42 fps / 16-17 ms main CPU against
+  ~58 / 10.6 with it off, because of the synchronous per-frame submit + fence wait and
+  the seed passes. Flip itself is neutral.
+
+Stage 1 remaining:
+- the 101 uncovered material families
+- dynamic / skinned beyond RM_SINGLE
+- async (pipelined) submit to remove the per-frame wait
+- then retire the bridges for the stages that consume native output directly
+
+Original note:
+
 See the CORRECTION note at the end of §7.9: find out why the item wasn't drawn by the
 native pass, rather than auditing the keyed-mutex hand-off.
 
