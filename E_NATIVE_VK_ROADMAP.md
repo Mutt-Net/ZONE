@@ -2555,11 +2555,22 @@ Results:
   cross-session whole-frame deltas under ~0.4 are noise; use in-session A/B + G-buffer
   readback.
 
-  Next:
-  - flat family detail (deffer_base_flat_d)
-  - model families onto the uber PS
-  - terrain normal residual
-  - make the probe a debug HTTP route
+  Then (engine 0b3b9aba..c382b38e):
+  - the probe became `POST /gbuffer` (harness: `Invoke-SameSessionAB -GbufferPoints`)
+  - flat family rebuilt from game sources (detail, lmh hemi, aref)
+  - ed_dummy_bump fallback
+  - exact D3D11 texture search order
+
+  **Result: static G-buffer port is exact.** With r__tf_aniso 1 on both APIs (paused,
+  same session, open Yantar spot): whole-frame native vs D3D11 abs 0.01 / p99 0.3, and
+  every /gbuffer channel identical at 5 points. At the default aniso 16 the residual is
+  0.30 (bunker) / 0.40 (outdoor) abs. That is the D3D11 vs Vulkan driver anisotropic
+  implementation, terrain-detail speckle and grazing normals. D3D11 alone at 16 vs 1
+  moves those points more than native differs from it. Not fixable in the port; accepted.
+
+  Next for Stage 1 fidelity:
+  - model (dynamic) families onto the same source-mirroring PS
+  - verify on the NPC save with /gbuffer
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
   (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
