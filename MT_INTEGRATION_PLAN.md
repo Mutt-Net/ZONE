@@ -135,14 +135,27 @@ Proceeding with step 2.
    HUD, wallmarks, distortion, water, emissive, scope-sorted and strict-sorted
    rendering (upstream's versions depend on `CHudInitializer`, which this fork doesn't
    have — port or adapt it), and the whole PHASE_SMAP pass.
-4. **Per-light managers for shadows.** Upstream gives each shadow-casting light its own
+4. **Per-light managers for shadows. DEFERRED 2026-10-10.** Upstream's gain here is
+   caching each light's *static* capture: re-captured only for the first 32 frames after the
+   light moves, then reused with `_clear=false`. Upstream's captures are sequential, not
+   parallel. In this fork that cache would be lossy, because the manager's SSA (discard +
+   LOD) is computed from the camera position (`CDSGM_CalcSSA`, same as legacy). A frozen
+   capture keeps decisions made from an old camera spot: small casters discarded then stay
+   missing from that light's shadow as you approach. Recapturing on camera movement removes
+   most of the gain, and the whole light phase is ~0.45 ms main-thread CPU on the bunker
+   (`pc_lights`). Revisit only if a light-heavy scene shows the light phase dominating. The
+   GMLight port would then need a light-relative (or camera-invalidated) static cache, and
+   the translucent static sorted list must not be cleared (upstream's `render_sorted`
+   clears it, so cached sorted casters would vanish after one frame). Steps 3 and 5 are
+   structural only, with no measured benefit; also deferred.
+   Original note: Upstream gives each shadow-casting light its own
    `CDSGraphManager` (`GMLight` in `light.h`, `GMCascade` in `r_sun_cascades.h`); `GMBase`
    is masked for the main view only (`fl_shmap=false`). Port those so PHASE_SMAP leaves
    `PortalTraverser`. Check upstream for whether per-light captures run in parallel —
    that is likely where much of the MT render gain is, but it hasn't been verified here.
 5. **Remove `CPortalTraverser` and the legacy graph** for R4/R5VK once nothing uses them
    (767a209d counted 52 `PortalTraverser` call sites across 11 files at the start).
-6. **Re-hook the native-VK dynamic/skinned draw.** Its only call site is the legacy
+6. ~~**Re-hook the native-VK dynamic/skinned draw.**~~ **DONE 2026-10-10** (engine, after 7c2c0377): `CDSGM_vk_dynamic_item()` in the manager loop, plus the missing per-item `RCache.LOD.set_LOD` (tessellation factor). D3D11 output bit-identical with r__vk_skin_test on. Original note: Its only call site is the legacy
    `mapMatrix_Render`; `CDSGraphManager`'s dynamic render loop has no equivalent, so
    the native skinned path isn't reached in the main view any more
    (`E_NATIVE_VK_ROADMAP.md` §7.10.4). Re-derive it against the RenderQueue loop rather

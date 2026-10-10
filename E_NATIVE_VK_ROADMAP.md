@@ -2892,6 +2892,11 @@ didn't move because the other 16 bridges still drain the GPU.
   - The hdr10_parameters1..10 binders now share hdr10_get_parameters() with the host.
   - Verified bit-identical with a colour map forced by a temporary uncommitted hook
     (visibly graded frame).
+- **Stage 1 note (2026-10-10):** the skinned hook is reached again in the main view (MT
+  step 6, manager loop). `vk_try_real_skinned_gbuffer_readback_test` (isolated, own 256^2
+  targets) reads viewZ/depth/material all 0 on the bunker, with or without
+  r__vk_gpud_test. Its draw produces nothing. No record says it ever passed. Investigate
+  with the Stage 1 track.
 - **Stage 5 status:** every post-process pass that can run natively before the geometry
   boundary now does. Left for Stage 6 (with the geometry they border): sunshafts,
   3DSSReticle, bloom build, luminance, RenderFlares (its additive layer), and the
