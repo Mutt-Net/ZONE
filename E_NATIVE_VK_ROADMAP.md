@@ -2627,6 +2627,18 @@ Results:
   - software-skinned (RM_SKINNING_SOFT) stays D3D11
   - explain the outdoor sessions where native costs +7 ms
   - bridge retirement (native lighting, Stage 2)
+
+  **Stage 2 HUD attempt (2026-10-11, reverted, not committed).** Built camera sets in
+  XformCB (world / HUD, push-constant selected), the rmNear depth range, and a HUD hook in
+  the sorted renderer. It drew nothing natively because split-scene (R2FLAG_EXP_SPLIT_SCENE,
+  on by default, console command commented out) draws the HUD in PART-1. That is after the
+  native frame has to close: light vis_prepare occlusion queries between PART-0 and
+  PART-1 need the composited depth.
+
+  A native HUD therefore needs a second native sub-frame per frame (own seed pass;
+  double-buffered command pool / UBO / ring to avoid a mid-frame fence stall) for a
+  handful of draws. Deferred until lighting is native and the mid-frame composite goes
+  away. Direction decision parked (PARKED_FOR_REVIEW #14).
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
   (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
