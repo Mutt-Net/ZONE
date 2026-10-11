@@ -1,0 +1,60 @@
+diff --git a/src/Layers/xrRenderVK/vkNativeGbufferPass.cpp b/src/Layers/xrRenderVK/vkNativeGbufferPass.cpp
+index 34a4b09c..93d7ab05 100644
+--- a/src/Layers/xrRenderVK/vkNativeGbufferPass.cpp
++++ b/src/Layers/xrRenderVK/vkNativeGbufferPass.cpp
+@@ -183,7 +183,24 @@ static VkFormat vk_format_for_dxgi(DXGI_FORMAT f)
+ 
+ static bool adopt_d3d_texture(VkDevice device, VkCommandPool pool, CTexture* t, SharedNativeTex& e)
+ {
+-    if (!t || !t->flags.bLoaded || t->m_bAsyncPending || t->flags.bLoadedAsStaging) return false;
++    if (!t || t->m_bAsyncPending || t->flags.bLoadedAsStaging) return false;
++    bool forcedLoad = false;
++    if (!t->flags.bLoaded)
++    {
++        // D3D11 loads lazily on first bind, which never comes for draws native takes over (flip
++        // skip). Load it now through the CTexture itself, synchronously (the engine's own switch
++        // for its sync path), so the LOD / fallback rules are D3D11's and there is one copy.
++        const bool wasFailed = t->m_bAsyncFailed;
++        t->m_bAsyncFailed = true;
++        t->Load();
++        t->m_bAsyncFailed = wasFailed;
++        if (!t->flags.bLoaded || t->m_bAsyncPending) { t->Unload(); return false; }
++        forcedLoad = true;
++    }
++    // A texture loaded only for adoption goes back to unloaded if adoption fails (e.g. BC5 /
++    // BC6H / BC7 are not D3D11-shareable on NVIDIA), or D3D11 would hold a copy it never uses
++    // next to the native file copy. Never bound by D3D11, so unloading it at once is safe.
++    struct UnloadOnFail { CTexture* t; bool armed; ~UnloadOnFail() { if (armed) t->Unload(); } } unloadOnFail{ t, forcedLoad };
+     // Only plain textures: sequences (animated), AVI and Theora swap pSurface / m_pSRView per frame
+     // without owning them, so surface_set would release a frame they still use.
+     if (t->pAVI || t->pTheora || t->bind != fastdelegate::FastDelegate1<u32>(t, &CTexture::apply_normal)) return false;
+@@ -196,6 +213,9 @@ static bool adopt_d3d_texture(VkDevice device, VkCommandPool pool, CTexture* t,
+     const VkFormat vkFmt = src ? vk_format_for_dxgi(d.Format) : VK_FORMAT_UNDEFINED;
+     if (!src || vkFmt == VK_FORMAT_UNDEFINED || d.ArraySize != 1 || d.SampleDesc.Count != 1 || (d.MiscFlags & D3D11_RESOURCE_MISC_TEXTURECUBE))
+     { base->Release(); return false; }
++    D3D11_FEATURE_DATA_FORMAT_SUPPORT2 fs2{ d.Format, 0 };
++    if (FAILED(HW.pDevice->CheckFeatureSupport(D3D11_FEATURE_FORMAT_SUPPORT2, &fs2, sizeof(fs2))) || !(fs2.OutFormatSupport2 & D3D11_FORMAT_SUPPORT2_SHAREABLE))
++    { base->Release(); return false; }
+ 
+     // 1. Shared copy on the D3D11 side.
+     D3D11_TEXTURE2D_DESC sd = d;
+@@ -292,6 +312,7 @@ static bool adopt_d3d_texture(VkDevice device, VkCommandPool pool, CTexture* t,
+     }
+     if (ID3DShaderResourceView* oldSrv = t->get_SRView()) { oldSrv->AddRef(); s_texGraveyard.push_back(oldSrv); }
+     s_texGraveyard.push_back(base); // our surface_get ref
++    unloadOnFail.armed = false;
+     t->surface_set(shared); // D3D11 now samples the shared copy; the IMMUTABLE original goes at next frame
+     e.tex.image = image; e.tex.view = view; e.tex.format = vkFmt;
+     e.tex.width = d.Width; e.tex.height = d.Height; e.tex.mipLevels = d.MipLevels;
+@@ -321,7 +342,10 @@ static bool acquire_native_texture(VkDevice device, VkCommandPool pool, CTexture
+     {
+         SharedNativeTex e;
+         if (adopt_d3d_texture(device, pool, t, e)) ++s_texAdopted;
+-        else if (vk_load_dds_texture2d(device, HW.m_vkPhysDevice, pool, HW.m_vkGraphicsQueue, name, e.tex)) ++s_texFromFile;
++        else if (vk_load_dds_texture2d(device, HW.m_vkPhysDevice, pool, HW.m_vkGraphicsQueue, name, e.tex))
++        {
++            ++s_texFromFile;
++        }
+         else return false;
+         it = s_nativeTex.emplace(key, e).first;
+         s_nativeTexByImage[e.tex.image] = key;

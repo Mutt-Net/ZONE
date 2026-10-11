@@ -2635,8 +2635,13 @@ Results:
     D3D11's loaded texture is copied into a shared texture the CTexture switches to and Vulkan
     imports, so there is one copy. VRAM at the outdoor gpuprof spot is 5925 -> 3924 MB.
     Outdoors 671 adopted / 127 from file. The file loads are textures D3D11 has not loaded
-    (lazy apply_load never runs for flip-skipped draws) or sequences; a follow-up could load
-    them through CTexture first.
+    (lazy apply_load never runs for flip-skipped draws) or sequences.
+    Probe (2026-10-11): the remaining file loads are mostly BC7, which D3D11 cannot share on this
+    GPU (FORMAT_SUPPORT2_SHAREABLE is set only for BC1/BC3; BC5/BC6H/BC7 report 0, with
+    ExtendedResourceSharing=1). That is a platform limit; those textures keep the file copy.
+    The follow-up for unloaded BC1/BC3 textures (sync-load through CTexture, unload on
+    failure) is saved as PARKED_texture_adopt_unload.patch, untested: the GPU was lost
+    during its first run (PARKED #17).
 
   **Stage 2 HUD attempt (2026-10-11, reverted, not committed).** Built camera sets in
   XformCB (world / HUD, push-constant selected), the rmNear depth range, and a HUD hook in
