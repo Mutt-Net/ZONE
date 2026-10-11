@@ -2600,10 +2600,32 @@ Results:
   --vk-dbg: 0 validation errors, 0 leaks. (Outdoor D3D11 itself varies 15-45 fps between
   sessions at the same spot; only same-session A/Bs are comparable.)
 
+  Then:
+  - one merged seed pass instead of five (b7dac30c)
+  - incremental (chunked) submission tried: no measurable gain, reverted
+  - -gpuprofile report fixed (a39fe488)
+
+  Where the native cost goes outdoors (whole-frame stack samples): 62% of main-thread
+  time blocked in the D3D11 driver on buffer maps (constant-buffer flush, index-stream
+  lock) during sun cascades / details / sky / lights. The D3D11 queue sits behind its
+  GPU Wait for the native G-buffer while the CPU runs out of renaming headroom. The
+  seeds cannot move later: details/LODs depth-test against the composited depth right
+  after them.
+
+  Measured cost of native vs D3D11, same session:
+  - bunker: ~+1.0 ms
+  - open spot with -gpuprofile (position verified): 70.9 / 66.1 fps (+1 ms; GPU total
+    +1.0 ms)
+  - other A/B sessions at the same spot: 47 / 35 fps (+7 ms), and one slow-state session
+    at 15 fps
+
+  Outdoor session-to-session variance is larger than the effect. Profiling scripts must
+  verify the teleport: scenario CreateTimeEvent teleports did not fire in a plain
+  Start-ZoneGame flow.
+
   Remaining Stage 1:
   - software-skinned (RM_SKINNING_SOFT) stays D3D11
-  - the remaining native cost (~+1.3 ms bunker, ~+5 ms outdoors: 5 seed passes + VK
-    G-buffer GPU work)
+  - explain the outdoor sessions where native costs +7 ms
   - bridge retirement (native lighting, Stage 2)
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
