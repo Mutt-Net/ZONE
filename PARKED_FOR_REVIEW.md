@@ -29,4 +29,5 @@ my input is blocked and parked until I check in". Items land here as they come u
 - **#14 native-VK direction:** "do it all, but start with lighting and shadows". Next: native shadow maps + light accumulation, then the remaining stages.
 - **#16 HUD:** approved. Move the HUD into the first scene pass when native is active (accepting the light-culling change), and draw it natively.
 - **#17 forced-load patch:** re-test carefully (one controlled run with validation, stop at the first sign of trouble).
+  Result (20:05): clean run (0.32 abs, /gbuffer match, 0 validation errors, no driver events), but the gain is ~11 textures (670/126 vs 669/137 adopted/file). Not committed; the patch file stays for reference.
 - **#8 --vk-dbg:** removed from `commandline.txt` (now `-smap2048`).
