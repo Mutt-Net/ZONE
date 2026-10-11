@@ -2624,9 +2624,16 @@ Results:
   Start-ZoneGame flow.
 
   Remaining Stage 1:
-  - software-skinned (RM_SKINNING_SOFT) stays D3D11
-  - explain the outdoor sessions where native costs +7 ms
+  - software-skinned (RM_SKINNING_SOFT): CLOSED. A per-draw mode probe (2026-10-11) counted 0 soft
+    draws across the NPC scene and outdoor Yantar (single 250K, 1B 24K, 2B 89K, 3B 10K, 4B 39K):
+    every skeleton in play is hardware-skinned and already native.
+  - explain the outdoor sessions where native costs +7 ms. Same-binary D3D11-only sessions vary
+    14-24 fps at the same spot (3 sessions), so cross-session deltas are noise. In-session
+    -gpuprofile shows about +1 ms.
   - bridge retirement (native lighting, Stage 2)
+  - native textures (engine 81a62ff3): shared, refcounted cache; still a second copy (~1.7 GB
+    outdoors) of what D3D11 holds. Importing D3D11's textures needs shared creation in the
+    engine texture loader.
 
   **Stage 2 HUD attempt (2026-10-11, reverted, not committed).** Built camera sets in
   XformCB (world / HUD, push-constant selected), the rmNear depth range, and a HUD hook in
