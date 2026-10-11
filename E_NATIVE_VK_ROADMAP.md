@@ -3313,3 +3313,21 @@ for every quality setting.
   - output to a shared RGBA16F target, composited by D3D11 drawing the original cascade
     cuboid with the original stencil / depth / additive blend and a sampling PS (coverage
     stays D3D11's exactly).
+- **Step 2 DONE: sun lighting runs natively** (af91b8c9; opt-in `r__vk_light_test 7`, mask 1 near
+  / 4 middle / 2 far, needs `r__vk_shadow_test >= 1`).
+  - The game's accum_sun VS / PS run in Vulkan from mirrored constants, textures resolved by
+    name (imported / native depth / copied once) and translated samplers.
+  - D3D11 composites with the original draw and a load-and-discard PS.
+  - Yantar 0.03 abs (max 1 level), bunker 0.00, 0 validation errors; ~+0.9 ms GPU (one more
+    round trip per cascade).
+  - Lessons, each found by measurement, not guessed:
+    - per-stage descriptor sets: DXC implicit bindings collide across stages;
+    - match cbuffers by name and stage ($Globals exists in both);
+    - native shadow depth in D3D11's format, verified bit-identical;
+    - the composite must discard where the game PS discarded, because stencil pass ops
+      otherwise mark pixels lit for later cascades.
+  - Next:
+    - local-light accumulation (accum_point / accum_spot: light-volume geometry from static
+      D3D11 buffers, same replay + composite);
+    - merge each cascade's shadow and lighting submits (drops the extra round trip);
+    - then a native accumulator with native stencil, so the round trips go away entirely.
