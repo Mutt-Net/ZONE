@@ -260,7 +260,8 @@ mercenary-faction stalkers, 68 stalkers / 22 monsters online. Made through the d
 - ~~DX11/DX12 AVX2 targets don't build~~ **FIXED 2026-10-10** (engine 9598aae5, c52ab73f):
   XRay.Render.R4.cmake lacked the CDSGraphManager sources added for R5VK only (13 link
   errors), plus USE_VK-only unused variables (/WX). `Build-Zone.ps1 -CheckDX11` now checks it.
-  DX12 (R5) target not rechecked.
+  DX12 (R5) target: same missing sources, plus a pre-existing device-reset crash (ResizeBuffers
+  with 11on12 wrappers still alive); both FIXED 2026-10-11, smoke-tested on the pinned save.
 - ~~Particle action-list race~~ **FIXED 2026-10-10** (engine 5681a6fc): `R_ASSERT(!m_bLocked)`
   in `ParticleActions::lock` from `CParticlesObject::shedule_Update` on the game thread (~1 in
   3 bunker soaks). Ported upstream's scheme: bool lock removed, SRW-locked effect/action
