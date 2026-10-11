@@ -3263,3 +3263,21 @@ hook on a different graph (GMShadow) and pass (the shader element's shadow pass)
 4. Native point/spot accumulation (stencil light volumes).
 5. With PART-1 / wallmarks / rain native (Stage 2, HUD move approved), drop the G-buffer
    copy-back; lighting reads the native G-buffer directly.
+
+### 7.12 progress (2026-10-11)
+- **Increment 1 DONE: sun cascade casters native** (engine 7321f803, 5beb1201, b8916bdc,
+  7378ebda; opt-in `r__vk_shadow_test 1` with `r__vk_gpud_test 1`).
+  - Covered: static opaque, alpha-tested, trees (wind port), dynamic models (all skin modes),
+    alpha-tested models. 0 casters left to D3D11 at Yantar (2510 per cascade) and in the
+    bunker (2746).
+  - Verified by in-session A/B against D3D11 casters, image 0.00, with r__gpu_driven 0 and 1;
+    0 validation errors.
+  - Negative control: skipping the composite loses the hut's ground shadow (0.37 abs).
+  - Cost: within noise (-gpuprofile ABAB: 15.0 / 15.0 / 14.8 / 15.1 ms GPU).
+  - Mechanism: native depth + R32F shared colour per cascade, one submit per map on the
+    shared timeline, D3D11 seed writes SV_Depth with LESS_EQUAL (depth min).
+  - Not native yet: grass shadows (details, drawn after the composite), transparent shadows
+    (`_tsh` path).
+- Static items now also go native in the manager queue path (befda837), so native coverage
+  no longer needs r__gpu_driven 1; trees are the remaining G-buffer gap (tree VS port, wind
+  constants now exposed by FTreeVisual_get_wind).
