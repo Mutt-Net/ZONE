@@ -3281,3 +3281,35 @@ hook on a different graph (GMShadow) and pass (the shader element's shadow pass)
 - Static items now also go native in the manager queue path (befda837), so native coverage
   no longer needs r__gpu_driven 1; trees are the remaining G-buffer gap (tree VS port, wind
   constants now exposed by FTreeVisual_get_wind).
+- **Increment 2 DONE (correct, opt-in): local-light casters** (ed751773, 158f9b14).
+  - `r__vk_shadow_test 2` renders spot / omni-part casters natively into the shared atlas
+    (per-light rect, batched per atlas, one submit + composite per batch).
+  - Exact: image 0.00 in the bunker and at Yantar. Negative control: lamp light floods past
+    occluders, 34.7 abs.
+  - Costs +4 ms GPU outdoors: 14 atlas batches per frame, each a VK <-> D3D11 round trip,
+    because accumulation is still D3D11. Level 1 (sun only) is +0.6..2 ms.
+  - Profiling lesson: always run an unmeasured warm-up phase first. First use builds
+    pipelines, DXC-compiles and uploads geometry, which made earlier profiles look like
+    +5..10 ms regressions.
+
+## 7.13 Native pass replay (lighting), started 2026-10-11
+Goal: run the game's own lighting passes natively instead of hand-porting shadow.h / lmodel.h
+for every quality setting.
+- Step 1 DONE (8f4e5358): shader_compile records each shader's exact defines;
+  vk_replay_compile builds the same source with DXC (-fvk-use-dx-layout, so cbuffer bytes can
+  be copied from D3D11 as-is); FXC-isms DXC rejects are rewritten as files load.
+  accum_sun.vs / accum_sun_near_nomsaa_nominmax.ps / accum_sun_far_nomsaa.ps compile.
+- Shared G-buffer RTs are fence-ordered (no keyed mutex), so Vulkan can read rt_Position.
+- Next:
+  - constant mirroring (dx10ConstantBuffer CPU bytes -> VK UBO by cbuffer name);
+  - resource binding by reflected name:
+    - s_position: shared RT;
+    - s_lmap: adopted texture;
+    - s_material: 3D LUT, needs an upload;
+    - s_smap: the native D32 shadow depth with a compare sampler. Exact while grass
+      shadows are off (they are, r__enable_grass_shadow off); with them on it needs the
+      D3D11 map.
+  - samplers translated from the pass's D3D11 sampler states;
+  - output to a shared RGBA16F target, composited by D3D11 drawing the original cascade
+    cuboid with the original stencil / depth / additive blend and a sampling PS (coverage
+    stays D3D11's exactly).
