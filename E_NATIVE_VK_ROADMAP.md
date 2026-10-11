@@ -2583,11 +2583,28 @@ Results:
   run on 855aebc5's tree showed no native G-buffer errors; the vertex-input errors on
   "dynamic_transforms" pipelines come from another subsystem (open, not investigated).
 
+  Perf / sync, 2026-10-11 (engine c532e4f6..eb73bc91):
+  - no CPU fence wait at the end of the native frame (waited at the next begin instead)
+  - removed a per-draw cache-hit Msg (34% of scene samples)
+  - **shared D3D11 fence / VK timeline semaphore** replaces the keyed mutexes: D3D11
+    AcquireSync blocked the CPU until the GPU ran the native G-buffer
+  - retired the Stage 1 diagnostics that still ran every frame (the source of the
+    'dynamic_transforms' validation errors)
+  - debug-capture staging leak fixed
+
+  Same-session fps (D3D11 / native):
+  - open spot (slow-state session): 14.7 / 13.7. It was 14.6 / 11.5 before (+19 ms ->
+    +5 ms); native render CPU is now below D3D11's.
+  - bunker: 72.4 / 66.7
+
+  --vk-dbg: 0 validation errors, 0 leaks. (Outdoor D3D11 itself varies 15-45 fps between
+  sessions at the same spot; only same-session A/Bs are comparable.)
+
   Remaining Stage 1:
   - software-skinned (RM_SKINNING_SOFT) stays D3D11
-  - async submit (native path is synchronous)
-  - bridge retirement
-  - perf of the native path
+  - the remaining native cost (~+1.3 ms bunker, ~+5 ms outdoors: 5 seed passes + VK
+    G-buffer GPU work)
+  - bridge retirement (native lighting, Stage 2)
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
   (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
