@@ -2631,9 +2631,12 @@ Results:
     14-24 fps at the same spot (3 sessions), so cross-session deltas are noise. In-session
     -gpuprofile shows about +1 ms.
   - bridge retirement (native lighting, Stage 2)
-  - native textures (engine 81a62ff3): shared, refcounted cache; still a second copy (~1.7 GB
-    outdoors) of what D3D11 holds. Importing D3D11's textures needs shared creation in the
-    engine texture loader.
+  - native textures: shared refcounted cache (81a62ff3), then ADOPTED from D3D11 (0b3fa1fd).
+    D3D11's loaded texture is copied into a shared texture the CTexture switches to and Vulkan
+    imports, so there is one copy. VRAM at the outdoor gpuprof spot is 5925 -> 3924 MB.
+    Outdoors 671 adopted / 127 from file. The file loads are textures D3D11 has not loaded
+    (lazy apply_load never runs for flip-skipped draws) or sequences; a follow-up could load
+    them through CTexture first.
 
   **Stage 2 HUD attempt (2026-10-11, reverted, not committed).** Built camera sets in
   XformCB (world / HUD, push-constant selected), the rmNear depth range, and a HUD hook in
