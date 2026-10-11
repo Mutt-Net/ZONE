@@ -2568,9 +2568,26 @@ Results:
   implementation, terrain-detail speckle and grazing normals. D3D11 alone at 16 vs 1
   moves those points more than native differs from it. Not fixable in the port; accepted.
 
-  Next for Stage 1 fidelity:
-  - model (dynamic) families onto the same source-mirroring PS
-  - verify on the NPC save with /gbuffer
+  Then:
+  - model families onto the same PSs (b80373bc)
+  - **hardware-skinned characters native** (855aebc5): skin.h ported, per-frame bone
+    ring, motion-history bookkeeping
+  - fixed the lazy-RT-commit bug: with every G-buffer draw native, the seeds wrote into
+    the previous phase's targets
+
+  Result: bunker 72/72 G-buffer draws native at 0.33 abs; Sakharov native, NPC region
+  0.22 abs.
+
+  Correction: "0 validation errors" in commits 0b3b9aba..b80373bc came from A/B runs. The
+  harness strips --vk-dbg unless -KeepDebugArgs, so validation was off. A -KeepDebugArgs
+  run on 855aebc5's tree showed no native G-buffer errors; the vertex-input errors on
+  "dynamic_transforms" pipelines come from another subsystem (open, not investigated).
+
+  Remaining Stage 1:
+  - software-skinned (RM_SKINNING_SOFT) stays D3D11
+  - async submit (native path is synchronous)
+  - bridge retirement
+  - perf of the native path
 - **Cull:** native pipelines were blanket CULL_NONE, which drew a hut shell the camera
   was inside that D3D11 culls. They now mirror each pass's D3D11 rasterizer CullMode
   (`vk_cull_for_pass`), with front = CLOCKWISE under the negative-height viewport.
