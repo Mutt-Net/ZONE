@@ -3221,3 +3221,45 @@ on `SVS`/`SPS` (§5.1's finding) from this proven compile+reflect+layout chain, 
 wire a lazily-built `VkPipeline` cache keyed on `SPass*` identity. This is the
 last Stage 0 item and the piece every real material in the game will actually
 flow through once Stage 1 (scene/G-buffer fill) starts.
+
+---
+
+## 7.12 Lighting + shadows, scoped 2026-10-11 (user decision: "do it all, start with lighting and shadows")
+
+### Frame order (r4_R_render.cpp, confirmed from source)
+1. PART-0: G-buffer, native (Stage 1); bridged into D3D11 by the merged seed.
+2. Light vis_prepare: occlusion queries against the composited depth.
+3. PART-1, D3D11: HUD, LODs, details (grass), terrain prepass.
+4. Wallmarks, rain wetness (R3FLAG_DYN_WET_SURF), SSFX SSS.
+5. Sun: `render_sun_cascades()` -> per cascade: `shadow_capture_gm` (GMShadow traverse +
+   capture), `phase_smap_direct` (clear rt_smap_depth, cull CCW near / CW far),
+   `GMShadow.r_dsgraph_render_graph(0)` with phase = PHASE_SMAP, optional transparent
+   shadows (`_tsh`, priority 1 + sorted), then `accum_direct_cascade` samples the map.
+   Then `accum_direct_blend`.
+6. Self-illum / emissive (`phase_accumulator`), then `render_lights` (point / spot, each
+   with its own shadow map + accum), reflected, then combine.
+
+### What this means for "lighting first"
+Lighting accumulation reads the full G-buffer, including content still drawn by D3D11 after
+the native frame (PART-1 grass / LODs / HUD, wallmarks, rain wetness). So native lighting
+cannot remove the G-buffer copy-back until those are native too. Until then it must read
+D3D11's final G-buffer, made VK-visible (D3D11 -> VK direction; RTs already support
+`bShareVK` in dx10SH_RT.cpp).
+
+Shadow maps have no such dependency: the casters are the same opaque families Stage 1
+already draws, depth-only, from the light's view, through the same `r_dsgraph_render_graph`
+hook on a different graph (GMShadow) and pass (the shader element's shadow pass).
+
+### Increments
+1. **Native sun cascade depth.** Hook GMShadow.r_dsgraph_render_graph(0) in PHASE_SMAP,
+   draw casters natively (shadow VS/PS port: transform-only, plus alpha-test families)
+   into a native depth target per cascade, and hand it to `accum_direct_cascade` (shared
+   depth -> rt_smap_depth via an SV_Depth seed, like the G-buffer depth bridge, or
+   sampling it directly). Verify: smap readback equal to D3D11's per cascade; final image
+   A/B.
+2. Spot/point shadow maps (same machinery, per light; `render_lights`).
+3. Native sun accumulation (`accum_direct_cascade` port) reading D3D11's final G-buffer
+   (shared) + native smaps; output bridged to the D3D11 accumulator.
+4. Native point/spot accumulation (stencil light volumes).
+5. With PART-1 / wallmarks / rain native (Stage 2, HUD move approved), drop the G-buffer
+   copy-back; lighting reads the native G-buffer directly.
