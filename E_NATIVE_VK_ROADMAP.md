@@ -3459,3 +3459,16 @@ Remaining after this session: Stage 2 distortion pass and r_dsgraph_render_water
 render_forward), Stage 6 particles outside the forward pass / sky / clouds, Stage 7 UI, the
 D3D11 combine_1 / post chain feeding the native post host, Stage 8 threading, Stage 9 cutover.
 All native stages remain opt-in (parked #19: defaults).
+
+Later the same day (engine 6db2cc02, 71179ea4, 63e908be, e7450d4f), same session type
+(`r__vk_forward`): water + rain, distortion mask, sky + clouds and combine_1 also replay natively
+into the shared D3D11 targets. With native rendering on, every single-sample colour RT is created
+shared. Replay fixes found on the way: VS -> PS linked by semantic (-fspv-reflect + location
+remap; DXC numbers stage I/O by declaration order), textures from RCache's bound stages (sky binds
+at draw time), cubemap static copies, per-frame mirrors of small non-shared RTs, DXC compat for
+`texture2D` and a duplicated TEXCOORD0. All exact (Yantar, bunker, bunker + weapon), 0 validation
+errors, 0 sessions ended early.
+Cost: those sessions add ~+2.6 ms (5 per frame, each with depth / stencil import and stencil
+write-back); import reuse (g_vk_zb_epoch) already skips a third of the imports. Next: one session
+across the combine phase, lazy stencil write-back; then the D3D11 post chain before the native
+post host, UI (Stage 7), threading, cutover.
