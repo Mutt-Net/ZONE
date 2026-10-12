@@ -3481,3 +3481,18 @@ Open: a native session around phase_sunshafts gives intermittent exposure differ
 sunshafts session on -> 3 of 6 captures off by 0.4..19 luma; off -> 3 of 3 exact), so sunshafts,
 bloom build and luminance stay D3D11 for now. Lesson for sync changes: run the A/B 3+ times,
 with and without --vk-dbg (timing differs), before trusting it.
+
+Stage 7 UI native (engine 833339a7, `r__vk_ui`): HUD().RenderUI is bracketed by
+IRender_interface::NativeUIBegin / End; its draws replay into a fence-shared copy of the offline
+colour RT (copied in at session open, back at close) because the offline RT is keyed-mutex shared
+with presentation / FSR2 / the post host. Exact (Yantar, bunker with weapon), 0 sessions ended early.
+Also: SRV/RTV conflict emulated (a sampled current attachment reads zeros, as D3D11 unbinds it);
+DYNAMIC textures mirrored per frame instead of copied once.
+
+Where this leaves the roadmap (2026-10-12): every stage of the frame now has a native path that
+matches D3D11 exactly, except sunshafts / bloom build / luminance / lens-flare geometry / the 3D
+scope reticle (still D3D11), and the post chain the native post host already owns. Everything
+native is still *driven* by the D3D11 renderer: D3D11 creates the resources, compiles the shaders
+(FXC; the replay recompiles them with DXC), owns the state objects, and every native draw is a
+replay of a D3D11 draw call. Stage 8 (threaded command recording) and Stage 9 (removing
+HW.pDevice / pContext) need that driver role replaced - a structural change, see parked #21.
