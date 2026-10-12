@@ -3379,3 +3379,26 @@ Design:
   composited once, before combine.
 - Expected: about 2-3 round trips per frame instead of ~30. Verification as before: in-session
   A/B vs D3D11 lighting, image + /gbuffer, --vk-dbg.
+
+Status 2026-10-12 (engine 3e90cfa8, 46eb8c8e):
+- Step 1 (import) done: depth via shared R32F + SV_Depth, stencil via shared R8_UINT rebuilt in
+  8 bit-passes (NVIDIA has no VK_EXT_shader_stencil_export). Bit-exact.
+- Step 2 done as two islands per frame, because emissive (D3D11 geometry, writes stencil and
+  the accumulator) sits between them:
+  - sun island, `r__vk_light_test` bit 16: the cascades' lighting draws (D3D11 maskers stay);
+  - local-light island, bit 32: every masker + lighting draw_volume of both render_lights
+    calls; ends before the volumetric blur.
+  Per draw: StateManager.Apply, then the context's DSS (+ref) / blend / RS descs and scissor ->
+  VK 1.3 dynamic depth / stencil / cull state + a blend-keyed pipeline. The island ends with
+  native accumulator -> rt_Accumulator (ADD) and stencil written back (stencil aspect -> buffer
+  -> shared R8, then D3D11 clear + 8 REPLACE passes). Depth-bounds is a no-op in DX10+.
+- Pitfalls hit: light::vis_prepare draws the volume under an occlusion query (must stay
+  D3D11, `vk_island_skip`); D3D11 draws into the island's targets while open must end it first
+  (`vk_island_guard` in CBackend::Render: light-marker reset, non-ssfx volumetric); helpers that
+  null the IA input layout must restore it (RCache caches it); replay descriptor pool sized for
+  hundreds of draws.
+- Result: bunker and Yantar 0.00 vs D3D11 lighting, 0 validation errors. GPU Lights zone:
+  D3D11 9.5 ms, per-draw replay 15.3, island 9.9. Sun zone ~0.8 ms above per-draw replay
+  (the second import/export pair).
+- Next: native emissive (then one island for the whole stage), batch island draws into one
+  command buffer, reflected / indirect (r2_gi off by default), volumetric.

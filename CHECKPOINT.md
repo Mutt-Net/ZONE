@@ -1,16 +1,20 @@
-# Checkpoint -- 2026-10-10 (updated after the MT session)
+# Checkpoint -- 2026-10-12 (native shadows + lighting islands)
 
 Native VK post-process host (7.11, increments 1-8b), then MT plan steps 1, 2, 6, 7 (see
 MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `4bfa8502fdf6c491d968cd499f9135906e5cf88e` | `d91ae6233fc21fce1ebcbefcdee705122df75a17` |
-| Z.O.N.E (docs, harness) | `master` | `b73c0adb1511a91973a6e1349b9eb46581c52048` (parent of the commit updating this file) | `e7f966ed48dfd3f02bbc431749f07f798a598652` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `46eb8c8ed941a89a29dc7542185bb93d398bf73d` | `d91ae6233fc21fce1ebcbefcdee705122df75a17` |
+| Z.O.N.E (docs, harness) | `master` | `d87f3f20da49de7a29900f5e66102c7bf18dd4b8` (parent of the commit updating this file) | `e7f966ed48dfd3f02bbc431749f07f798a598652` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
+- Native shadows + lighting (2026-10-12, roadmap 7.12-7.14): sun and local shadow casters drawn
+  natively (`r__vk_shadow_test` 1/2), lighting passes replayed from the game's own shaders
+  (`r__vk_light_test` 1/2/4/8), and lighting islands (bits 16 sun, 32 local lights). All 0.00 vs
+  D3D11 with --vk-dbg; island Lights zone ~= D3D11 cost. All opt-in (default 0).
 - MT (2026-10-10): GMBase emissive/distortion/wallmark/water now rendered (were dropped and
   leaking), particle MT races fixed, native-VK skinned hook re-attached, old-sun receivers
   and terrain prepass fed. Perf harness strips `--vk-dbg` (it halved R5VK perf).
@@ -25,7 +29,7 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
 
 ## Restore
 ```
-git -C B:\Z.O.N.E\engine checkout dea2ea7f360f4020f3a97e9d6c8fe50535930889
-git -C B:\Z.O.N.E checkout a4f24d0cda0f8340f227e994409736597a6cafac
+git -C B:\Z.O.N.E\engine checkout 46eb8c8ed941a89a29dc7542185bb93d398bf73d
+git -C B:\Z.O.N.E checkout d87f3f20da49de7a29900f5e66102c7bf18dd4b8
 B:\Z.O.N.E\tools\harness\Build-Zone.ps1
 ```
