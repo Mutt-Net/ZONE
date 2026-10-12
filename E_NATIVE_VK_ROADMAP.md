@@ -3434,3 +3434,14 @@ Status 2026-10-12, end of session (engine a0095793, e905dbd3, bed156d8):
   volumetrics (sun + spot), then measure the native shadow passes themselves (VK timestamps).
 - Seed passes now invalidate RCache's cached IA state (SeedFixedState), the third instance of
   the "null input layout behind RCache's back" bug.
+
+Perf follow-up, same day (engine f9413eef, 5908f7e4): **all native stages now at D3D11 cost**
+(14.8 vs 15.0 ms GPU frame, Yantar, same session; exact, 0 validation errors). Three causes:
+1. D3D11 fence signals were never flushed, so native submits waiting for them idled (flush
+   after each of the 7 signals): +7 -> +3.9 ms.
+2. Volumetric spot / sun lights were D3D11 readers of every shadow batch (forced composites +
+   ping-pong): now replayed natively into a native copy of rt_Generic_2 inside the island.
+3. One island submit per run left the GPU idle while the CPU recorded the stage: island draws
+   now submit in groups of 4 (+8 -> -0.2 ms).
+vkprof (vk_gpu_time in the log) gives native GPU time per category; it is what showed the
+native work itself was small and the rest was cross-API idle time.
