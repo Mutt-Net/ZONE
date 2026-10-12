@@ -87,3 +87,13 @@ Frame time: neutral (the per-session round trips remain; M2 removes them).
 texture updates) between native sessions, and each one that touches a session resource splits the
 session. Count them per frame through the proxy, then give the common ones native implementations
 recorded into the open session.
+
+**2026-10-12: M2 step 1 (engine 6a056a6e).** `vk_op_census` counts D3D11 GPU ops per frame. Clears and
+copies of importable targets inside an open forward session are recorded natively
+(`r__vk_native_ops`): real save 6 clears + 4 copies per frame native, no session splits left;
+~+5% fps at Yantar (drifting ABAB). Still D3D11 per frame: ~16 depth clears, ~7 colour clears,
+~1 copy outside sessions, and the interop work of the sessions themselves. ~34 timeline values
+per frame = ~17 D3D11<->VK round trips (G-buffer frame, shadows, island, G-buffer reopen, 3
+forward sessions, UI, post host). Next: merge sessions toward one native recording per frame:
+the session types differ only in targets and close-time exports, so a frame-long recording that
+imports / exports per resource on demand is the target shape (and the precondition for M3).
