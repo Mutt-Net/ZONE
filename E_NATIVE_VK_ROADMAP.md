@@ -3402,3 +3402,21 @@ Status 2026-10-12 (engine 3e90cfa8, 46eb8c8e):
   (the second import/export pair).
 - Next: native emissive (then one island for the whole stage), batch island draws into one
   command buffer, reflected / indirect (r2_gi off by default), volumetric.
+
+Status 2026-10-12, later (engine a48bf3fe, 9c878fdd, fcdc2cf3; bit 64):
+- Generic geometry draws in the island: any D3D11 draw into exactly the island's
+  accumulator + depth-stencil is replayed natively (bound pass via DXC, mirrored constants,
+  bound SGeometry; vertex layout = VS input signature (DXBC ISGN, register order) matched to
+  the declaration by semantic). Static buffers use the native geometry cache; RCache's dynamic
+  vertex / index streams come from a CPU mirror kept by R_DStreams (Lock hands out the mirror,
+  Unlock copies to the mapped buffer). Emissive and the sun masker are now native.
+- One island per frame: opened before the sun cascades, closed after render_lights.
+- Island draws record into one command buffer per run (flushed at island end / native shadow
+  begin). GPU timestamps: start -> first draw ~0.24 ms, export ~0.1 ms.
+- Pitfall: RCache binds RT / ZB lazily inside Render and set_RT unbinds the context's
+  targets, so "what is bound" must come from RCache.get_RT / get_ZB, not the context.
+- Verified 0.00 vs D3D11 lighting (bunker, Yantar; mask 112 and the positive control 80 that
+  sends every light volume through the generic path), 0 validation errors. Frame cost vs
+  D3D11 lighting: +0.4..2.9 ms in the latest profiles (noisy); Lights zone at D3D11 cost.
+- Also found and fixed while testing (MT, not VK): lights freed by the game thread during
+  render capture (autosave crash in light::get_LOD) -> deferred light deletion (0af4573b).
