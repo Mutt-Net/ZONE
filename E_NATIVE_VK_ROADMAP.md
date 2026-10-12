@@ -3445,3 +3445,17 @@ Perf follow-up, same day (engine f9413eef, 5908f7e4): **all native stages now at
    now submit in groups of 4 (+8 -> -0.2 ms).
 vkprof (vk_gpu_time in the log) gives native GPU time per category; it is what showed the
 native work itself was small and the rest was cross-API idle time.
+
+Stage 2 forward stage native (engine 212ceabc, `r__vk_forward`): render_forward (alpha-sorted,
+particles, water drawn there, HUD lenses, faded portals) replays straight into the D3D11 targets
+(shared RTs imported as attachments, held for the session) with the imported depth; depth /
+stencil writes go back at session end (SV_Depth seed; R8 + 8 bit passes). Exact at Yantar (91
+draws / frame), bunker, bunker with weapon; 0 early ends; frame time neutral. Needed: pass set in
+the manager's render_graph loop + a stale-pass refusal (vk_pass_bound), D3D11 viewport for HUD
+items, cubemap static copies, per-frame mirrors of small non-shared RTs (tonemap), one DXC compat
+rewrite (duplicate TEXCOORD0 in a mod PS).
+
+Remaining after this session: Stage 2 distortion pass and r_dsgraph_render_water (outside
+render_forward), Stage 6 particles outside the forward pass / sky / clouds, Stage 7 UI, the
+D3D11 combine_1 / post chain feeding the native post host, Stage 8 threading, Stage 9 cutover.
+All native stages remain opt-in (parked #19: defaults).
