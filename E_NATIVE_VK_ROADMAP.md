@@ -3331,3 +3331,22 @@ for every quality setting.
       D3D11 buffers, same replay + composite);
     - merge each cascade's shadow and lighting submits (drops the extra round trip);
     - then a native accumulator with native stencil, so the round trips go away entirely.
+- **Step 3 DONE: local-light lighting native** (4bfa8502; `r__vk_light_test 15` = sun cascades +
+  local lights; shadowed local lights need `r__vk_shadow_test 2`).
+  - Bunker and Yantar with every lighting draw native: image 0.00 vs D3D11, 0 validation
+    errors.
+  - Root causes found on the way:
+    - DXC row-major flag tested the wrong bit (0x4000 vs D3D10_SHADER_PACK_MATRIX_ROW_MAJOR
+      0x8), so all replayed matrices were transposed. Hidden by full-screen sun cuboids and
+      omni spheres; exposed by small spot cones. It also caused the old 0.03 sun residual.
+    - $Globals layouts differ between FXC and DXC, so constants are now mirrored member by
+      member.
+  - Technique: temporary DXC-only rewrites of the game shader (apply_dxc_compat) to output
+    intermediates, plus native-target readback; isolate with an env filter on the PS name.
+  - Cost / next:
+    - every replayed light is still a VK <-> D3D11 round trip (composite under D3D11
+      stencil);
+    - next is a native accumulator (masker + stencil + blend in Vulkan), so a whole light
+      batch stays on Vulkan;
+    - remaining lighting-stage passes: emissive / self-illum, reflected / indirect,
+      volumetric, SSFX SSS.
