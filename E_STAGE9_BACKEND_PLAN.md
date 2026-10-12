@@ -97,3 +97,22 @@ per frame = ~17 D3D11<->VK round trips (G-buffer frame, shadows, island, G-buffe
 forward sessions, UI, post host). Next: merge sessions toward one native recording per frame:
 the session types differ only in targets and close-time exports, so a frame-long recording that
 imports / exports per resource on demand is the target shape (and the precondition for M3).
+
+**2026-10-12: M2 steps 2-4 (engine 57deaaf5).**
+- Lazy depth-stencil export (`r__vk_lazy_ds`, 378602f0): sessions owe D3D11 the depth-stencil
+  instead of rewriting it at close; performed only when D3D11 touches it. 3 stencil exports per
+  frame -> 0 (the frame-start clear drops the owed one).
+- **Command-buffer leak fixed (de51f108)**: the per-frame native pools never freed their command
+  buffers, so every reset got slower (native render CPU +1 ms per ~500 frames; 58 -> 39 fps in two
+  minutes on a paused frame). All earlier native frame-time numbers drift with session length.
+  After: flat. Uncapped Yantar 720p: native ~74 fps = D3D11 ~73 fps (both GPU-bound; native render
+  CPU ~9.6 ms vs D3D11 ~4 ms).
+- Native G-buffer seed (`r__vk_gb_seed_native`, 57deaaf5): the hand-off into the D3D11 G-buffer
+  targets is a native pass; the bridge copies are skipped; both seeds per frame native on the real
+  save. +1.4..2.9% fps at 1440p. One depth export per frame remains: 3D scopes copy the base depth
+  to rt_tempzb after the G-buffer (D3D11 reticle pass).
+- Harness: `--no-eco-pause` (paused performance runs were capped at the refresh rate).
+
+Next: the scope reticle (phase_3DSSReticle) native removes the last per-frame depth export; then
+the remaining interop per frame is the shadow-map composites, the island accumulator composite
+and the UI copy - after those, D3D11 does no per-frame GPU work except clears (M2 done).
