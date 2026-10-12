@@ -3350,3 +3350,32 @@ for every quality setting.
       batch stays on Vulkan;
     - remaining lighting-stage passes: emissive / self-illum, reflected / indirect,
       volumetric, SSFX SSS.
+
+### 7.14 Native accumulator ("lighting island"), scoped 2026-10-12
+Measured with everything native (shadows level 2 + lighting 15, Yantar, after warm-up):
+- Lights zone 6.1 -> 16.6 ms; Sun zone ~+1 ms;
+- every local light costs two VK <-> D3D11 round trips (shadow batch, lighting composite).
+Exact, but slower than D3D11. The fix is to keep a whole run of lighting draws in Vulkan.
+
+Order inside the lighting stage (r4_R_render.cpp):
+1. sun cascades (masker + lighting per cascade);
+2. accum_direct_blend;
+3. phase_accumulator + emissive (D3D11 geometry; writes stencil 0x01 REPLACE);
+4. render_lights (per atlas batch: shadows, then per light masker x2 + lighting);
+5. reflected / indirect;
+6. combine reads rt_Accumulator.
+
+Design:
+- At the start of a lighting run, import D3D11's depth + stencil. D24S8 cannot be shared, so
+  D3D11 copies depth to a shared R32F and stencil (X24_G8 SRV) to a shared R8; a VK pass
+  writes them into a native D24S8 (FragDepth + VK_EXT_shader_stencil_export).
+- Every masker and lighting draw in the run is recorded natively. Depth-stencil / blend /
+  cull / scissor / depth-bounds state is translated from the D3D11 state at each hook
+  (StateManager descs, stencil ref) into dynamic state / pipeline variants. Draws go into a
+  native RGBA16F accumulator; D3D11 skips them.
+- Emissive stays D3D11. Its stencil writes are re-imported before render_lights (a second
+  sync point). Accumulator writes are additive (the first sun cascade overwrites a cleared
+  target, same thing), so D3D11's accumulator (emissive, etc.) plus the native one is
+  composited once, before combine.
+- Expected: about 2-3 round trips per frame instead of ~30. Verification as before: in-session
+  A/B vs D3D11 lighting, image + /gbuffer, --vk-dbg.
