@@ -3472,3 +3472,12 @@ Cost: those sessions add ~+2.6 ms (5 per frame, each with depth / stencil import
 write-back); import reuse (g_vk_zb_epoch) already skips a third of the imports. Next: one session
 across the combine phase, lazy stencil write-back; then the D3D11 post chain before the native
 post host, UI (Stage 7), threading, cutover.
+
+Follow-ups (engine c2deafd3, f4212185): a reused depth import must still signal D3D11 (it was the
+D3D11 -> native sync point; skipping it gave intermittent dark frames); per-draw CPU caches
+(constant copy plans, vertex layouts, pointer-keyed pipelines) made the forward stage's frame time
+equal to D3D11 at Yantar (combine-phase CPU 4.2 -> 3.1 ms; D3D11 0.9 ms).
+Open: a native session around phase_sunshafts gives intermittent exposure differences (bisected:
+sunshafts session on -> 3 of 6 captures off by 0.4..19 luma; off -> 3 of 3 exact), so sunshafts,
+bloom build and luminance stay D3D11 for now. Lesson for sync changes: run the A/B 3+ times,
+with and without --vk-dbg (timing differs), before trusting it.
