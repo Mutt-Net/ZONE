@@ -3420,3 +3420,17 @@ Status 2026-10-12, later (engine a48bf3fe, 9c878fdd, fcdc2cf3; bit 64):
   D3D11 lighting: +0.4..2.9 ms in the latest profiles (noisy); Lights zone at D3D11 cost.
 - Also found and fixed while testing (MT, not VK): lights freed by the game thread during
   render capture (autosave crash in light::get_LOD) -> deferred light deletion (0af4573b).
+
+Status 2026-10-12, end of session (engine a0095793, e905dbd3, bed156d8):
+- Stage 2, PART-1 + wallmarks native (`r__vk_part1`): the native G-buffer frame reopens after
+  the occlusion tests; LODs, detail grass, terrain pass 2 and wallmarks replay into it through the
+  same generic path (ReplayTarget: D3D11 RT slots mapped to native attachments, heat slot masked,
+  attachment 2 rebuilt from depth at close), then a second bridge. Exact, 121 / 39 replayed draws
+  per frame (Yantar / bunker), **-2.1 ms** GPU frame vs D3D11.
+- All native stages together: exact (0.00 at both spots), but +7 ms vs D3D11 (23 vs 16 ms). The
+  lazy shadow composite (skip the D3D11 composite when only the island reads the map) is in and
+  correct, but the readers that remain D3D11 - sun volumetric (far cascade, every frame),
+  volumetric spot lights, min/max map - still force most composites. Next for perf: native
+  volumetrics (sun + spot), then measure the native shadow passes themselves (VK timestamps).
+- Seed passes now invalidate RCache's cached IA state (SeedFixedState), the third instance of
+  the "null input layout behind RCache's back" bug.
