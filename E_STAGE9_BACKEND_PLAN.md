@@ -62,3 +62,28 @@ Before M3 removes the D3D11 baseline, record **golden captures** at the harness 
 bunker with weapon, Yantar, plus the user's real save from startup) with the current
 renderer; later milestones diff against them. Every default-on change is also smoke-tested from
 startup on the user's own save with a liveness check (see memory: vk-shared-timeline-sync-rules).
+
+## Status
+
+**2026-10-12: M1 reached (engine 0ffed586).** Real save from startup, defaults: D3D11 draws per frame
+53.8 -> 0.3 (`vk_d3d_census`; the remainder is load-screen frames before the first native frame).
+Steps (all exact vs D3D11 under --vk-dbg, 0 validation errors, on bunker-with-weapon + Yantar):
+- census of D3D11 draws by shader pair (bdb18463);
+- `VkContextProxy`: HW.pContext is a generated proxy (131 methods); GPU-work calls report the
+  resources they touch, an open native session that recorded work against one closes first;
+  RCache draws go to HW.pContextRaw, so the proxy also sees non-RCache draws (ImGui);
+- one forward session across phase_combine (`r__vk_combine_span`); sunshafts / bloom / luminance /
+  depth_downs / combine_volumetric replay natively;
+- late first-touch sync: a session that starts using a resource after more D3D11 work signals
+  again (the intermittent dark-frame bug, likely also the old sunshafts bug);
+- pointer-keyed native caches purged on pass / VS / declaration delete;
+- native UI to frame end; native light occlusion queries (`r__vk_occq`);
+- triangle / line strips and line lists; colour-only sessions (sky motion vectors); missing
+  shaders -> stub_default; unbound slots read what D3D11 has bound (or zeros).
+
+Frame time: neutral (the per-session round trips remain; M2 removes them).
+
+**Next: M2.** D3D11 still executes the direct GPU ops (clears, copies, mips, resolves, dispatch,
+texture updates) between native sessions, and each one that touches a session resource splits the
+session. Count them per frame through the proxy, then give the common ones native implementations
+recorded into the open session.
