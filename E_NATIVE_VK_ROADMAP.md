@@ -3496,3 +3496,11 @@ native is still *driven* by the D3D11 renderer: D3D11 creates the resources, com
 (FXC; the replay recompiles them with DXC), owns the state objects, and every native draw is a
 replay of a D3D11 draw call. Stage 8 (threaded command recording) and Stage 9 (removing
 HW.pDevice / pContext) need that driver role replaced - a structural change, see parked #21.
+
+2026-10-12: native stages are the DEFAULT (engine 1694a5d6; user decision #19). Startup-on-a-real-save
+testing found three sync faults the runtime-toggled harness A/Bs never hit: (1) one counter feeds
+both D3D11 and native signals on the shared timeline, so every D3D11 signal must be queue-ordered
+after the latest native signal (d3d_order_after_vk), or the value can go backwards; (2) CPU waits
+on the VK queue must flush D3D11 first (submit_and_wait); (3) native UI only on frames whose scene
+began natively. Test with the user's own save from startup, not only harness toggles.
+Next: Stage 8/9 via option (a), RCache / ResourceManager / StateManager back end on Vulkan (#21).

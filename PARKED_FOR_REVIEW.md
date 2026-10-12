@@ -27,6 +27,14 @@ my input is blocked and parked until I check in". Items land here as they come u
 | 20 | **Pathology: launch with `r__vk_shadow_test` >= 1, then set it to 0 mid-session** -> D3D11's own sun caster draws take 4-80 ms instead of 1.1 ms (persists for the session; enabling native shadows later in a session launched at 0 does not do it). Texture adoption counts are the same in both cases, so it is not duplicate loads; not found yet. Only reachable by toggling the dev cvar off mid-session | Low priority unless you toggle that cvar in play; parked with the measurements (GPU zones split it to `GMShadow.r_dsgraph_render_graph(0)` with D3D11 casters) | Open |
 | 21 | **Stages 8 (threading) and 9 (D3D11 removal): how to get there** | Every frame stage now has an exact native path (opt-in cvars, see E_NATIVE_VK_ROADMAP.md 7.14 status), but native rendering is a *replay* of the D3D11 renderer's draw calls: D3D11 still creates every texture / buffer / render target, FXC compiles every shader (DXC recompiles for the replay), D3D11 state objects define the pipeline state, and each native draw is triggered from a D3D11 RCache.Render call. Removing D3D11 (Stage 9) therefore means replacing that driver layer, not more passes. Options: (a) **replace RCache's back end**: keep the engine's render code, make RCache / ResourceManager / StateManager create and record Vulkan objects directly (the replay machinery becomes the back end; D3D11 objects become optional); biggest but the real cutover, weeks of work, threading (Stage 8) falls out of it. (b) **keep D3D11 as a resource / shader host only**: stop D3D11 rendering (every stage native, flip on), keep D3D11 for loading textures and FXC reflection; much smaller, gives most of the GPU-side benefit, but the roadmap's "zero D3D11" bar is not met. (c) **pause here** and soak / default the native stages first (#19). I recommend (c) then (a). Your call | Waiting |
 
+## Decisions 2026-10-12 (user)
+
+- Push both repos: done.
+- #19 native stages default: **yes**. Done in engine 1694a5d6 (all native cvars default on; the user's user.ltx pins updated). Running them from startup on the real save exposed three sync faults, fixed in the same commit (timeline ordering, one-shot queue-idle deadlock, native UI on load frames).
+- #21 Stage 8/9 approach: **option (a)**, replace RCache / ResourceManager / StateManager's back end with Vulkan. Next major work.
+- #18 deferred light deletion: user unsure; kept (it fixes a reproducible post-autosave crash; worst case a just-removed light renders one extra frame).
+- #20 shadow toggle pathology: not worth chasing. Closed.
+
 ## Decisions 2026-10-11 (user, after the reboot)
 
 - **Pushed** both repos to origin (engine `0b3fa1fd`, Z.O.N.E `880d8fc`): resolves #1 / #15.
