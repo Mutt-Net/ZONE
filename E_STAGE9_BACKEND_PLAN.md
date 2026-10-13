@@ -129,3 +129,32 @@ Left per frame in D3D11 (real save): ~15 depth clears + ~7 colour clears outside
 the UI copy in/out of the keyed-mutex offline target (needs the present path on the fence instead
 of the keyed mutex), ~1.5 draws (load frames). Timeline values ~37 / frame, most of them native-only
 submits (15 shadow-cascade flushes).
+
+**2026-10-13: M2 done, M3 started (engine 7b948b6d).**
+- e72f241f: the offline RT (present / post host / FSR2 input) is fence-shared instead of keyed-mutex
+  shared (HW.m_vkOfflineFenced; --vk-offline-keyedmutex keeps the old path); the UI renders straight
+  into it (two full-screen copies per frame gone). Frame time neutral.
+- 8fd6027c: D3D11 shadow-map clears (~15 / frame) deferred until D3D11 uses the map: never, with
+  native shadows. D3D11's remaining per-frame GPU work: ~5 small colour clears outside sessions.
+- 7b948b6d (M3): replayed draws sample adopted textures (one allocation shared by both APIs) instead
+  of a read-back private copy.
+
+### M3 analysis: identity
+
+The engine and the native back end identify every resource by its D3D11 object: RCache keeps RTV /
+DSV / SRV pointers, CTexture::surface_get(), SGeometry's ID3DBuffers, SPass's shader and state
+objects; every native cache is keyed by them. So "Vulkan creates the resource" cannot simply skip
+the D3D11 object. What that means per resource kind:
+- Render targets: already one allocation (D3D11 creates them shared, Vulkan imports). The D3D11
+  object is effectively the handle. Removing it needs a handle type in CRT / RCache (M5 work).
+- Textures: adopted textures are one shared allocation. Non-shareable formats (BC5/6H/7) and
+  cubemaps are still duplicated (static copies / file loads).
+- Buffers: D3D11 buffers cannot be shared (NT handles are textures-only), so static VB / IB are
+  duplicated and the native copy is made by a D3D11 staging read-back on first use (a CPU stall).
+  Next M3 step: create the native buffer at load from the same initial data (no read-back).
+- Shaders / states: FXC + D3D11 objects exist because D3D11 can still draw (load frames, declines);
+  once D3D11 draws are provably zero they can be created on first D3D11 use only.
+The full removal of D3D11 (M5) needs a backend-neutral handle in place of the ID3D11* fields
+(CTexture, CRT, SGeometry, SVS/SPS, state cache) - a mechanical but large change across ~630
+direct uses; M3/M4 shrink what D3D11 actually allocates and runs until those handles are only
+identities.
