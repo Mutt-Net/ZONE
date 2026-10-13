@@ -116,3 +116,16 @@ imports / exports per resource on demand is the target shape (and the preconditi
 Next: the scope reticle (phase_3DSSReticle) native removes the last per-frame depth export; then
 the remaining interop per frame is the shadow-map composites, the island accumulator composite
 and the UI copy - after those, D3D11 does no per-frame GPU work except clears (M2 done).
+
+**2026-10-13: M2 steps 5-6 (engine 1b606929).**
+- Depth shadow (eab3ae9b): D3D11 copying the owed depth-stencil (3D scopes -> rt_tempzb) is done
+  natively into a private D24S8 that replays sample; exported to D3D11 only if D3D11 reads it.
+  Depth-stencil exports performed per frame on the real save: 0.
+- Native island composite (1b606929): the accumulator / volumetric add into the D3D11 targets is a
+  native pass; D3D11 runs nothing at the island's end. Native ops together (clears, copies, shadow,
+  composite): Yantar 1440p 61.2 vs 54.9-58.1 fps.
+
+Left per frame in D3D11 (real save): ~15 depth clears + ~7 colour clears outside sessions, ~1 copy,
+the UI copy in/out of the keyed-mutex offline target (needs the present path on the fence instead
+of the keyed mutex), ~1.5 draws (load frames). Timeline values ~37 / frame, most of them native-only
+submits (15 shadow-cascade flushes).
