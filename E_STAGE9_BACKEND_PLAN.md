@@ -158,3 +158,19 @@ The full removal of D3D11 (M5) needs a backend-neutral handle in place of the ID
 (CTexture, CRT, SGeometry, SVS/SPS, state cache) - a mechanical but large change across ~630
 direct uses; M3/M4 shrink what D3D11 actually allocates and runs until those handles are only
 identities.
+
+**2026-10-18: M3 buffers / shaders, handles H1-H3 (engine cbad64f1).**
+- 654e9ced: native VB / IB created with the D3D11 ones from the same initial data (no read-back;
+  5 read-backs left, buffers created without data). 0c6a5ba7: SPIR-V for the replay compiled on
+  background workers (0 waits on the save).
+- Handles plan: the engine keeps holding `ID3D11*` pointers, but they may be objects the back end
+  implements. H1 (c226d80f): HW.pDevice is a generated device proxy (VkDeviceProxy). H2 (73df1842):
+  both proxies pass every object argument through `vk_unwrap`; a virtual object is recognised by
+  its vtable and materialized into a real one only when D3D11 is handed it. H3 (cbad64f1, opt-in
+  `r__vk_virtual_buffers 1`, read at load): static VB / IB are VirtualBuffers backed by the native
+  copy - 998 on the save, 2 materialized. RCache now binds VB / IB to D3D11 only before a D3D11 draw.
+- 7da40ff7: `xrMemory::mem_usage` raced background allocators (`_heapwalk` unlocked) - the load
+  crash / hang seen twice today; fixed with HeapLock.
+- Open: H3 perf (machine showed bimodal GPU contention, 28 vs 76 fps sessions regardless of the
+  cvar); then default it on. Next handle kinds: textures that cannot be shared (BC5/6H/7, cubes),
+  then shaders / states (M4).
