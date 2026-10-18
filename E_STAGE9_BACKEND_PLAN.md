@@ -171,6 +171,19 @@ identities.
   copy - 998 on the save, 2 materialized. RCache now binds VB / IB to D3D11 only before a D3D11 draw.
 - 7da40ff7: `xrMemory::mem_usage` raced background allocators (`_heapwalk` unlocked) - the load
   crash / hang seen twice today; fixed with HeapLock.
-- Open: H3 perf (machine showed bimodal GPU contention, 28 vs 76 fps sessions regardless of the
-  cvar); then default it on. Next handle kinds: textures that cannot be shared (BC5/6H/7, cubes),
-  then shaders / states (M4).
+- H3 perf: no measurable cost in uncontended sessions; GPU Process Memory total committed -795 MB
+  (with H4 on). Still opt-in until a clean fps comparison (the machine's iCUE renderer makes sessions
+  bimodal).
+
+**2026-10-18: H4, virtual textures (engine 6d8ecb5e, on by default).**
+- Static textures in formats D3D11 cannot share (BC4/5/6H/7) are VirtualTexture2D / VirtualSRV
+  objects that keep only their DDS file and LOD skip (the loaders set a VkTextureSourceScope around
+  DDSNative_Load2D, sync and streaming). A native image is made from the file when a native pass
+  first samples one; D3D11 gets a real texture from the file only if handed one (0 on the save).
+- Yantar: ~1000 virtual (3.9 GB of texture data), ~140 with a native image (~610 MB), G-buffer
+  file copies 123 -> 5. Total committed GPU memory 10811 -> 6886 MB (8 GB card, was oversubscribed).
+- A first cut (3853f1e7) gave every virtual texture a native image at creation: Vulkan images are
+  committed and resident, so it cost memory. Measure with the "GPU Process Memory" Total Committed
+  counter: DXGI CurrentUsage / nvidia-smi report residency and showed the opposite.
+- Next: cube / array textures and the remaining shareable-format duplicates (adoption copies the
+  IMMUTABLE original into a shared DEFAULT texture), then shaders / states (M4).
