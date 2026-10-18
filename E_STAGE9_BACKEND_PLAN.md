@@ -185,5 +185,10 @@ identities.
 - A first cut (3853f1e7) gave every virtual texture a native image at creation: Vulkan images are
   committed and resident, so it cost memory. Measure with the "GPU Process Memory" Total Committed
   counter: DXGI CurrentUsage / nvidia-smi report residency and showed the opposite.
-- Next: cube / array textures and the remaining shareable-format duplicates (adoption copies the
-  IMMUTABLE original into a shared DEFAULT texture), then shaders / states (M4).
+- 4b78f970: mode 2 (default) makes every block-compressed DDS texture virtual, shareable formats
+  too (adoption no longer needed for them). Yantar: ~4100 virtual (7.8 GB of data), ~970 with a
+  native image (3 GB), 10 materialized for D3D11. Total committed 5076 MB; 78.5 vs 75.0 fps.
+- H3 (virtual buffers) measured again in clean sessions: -5% fps (80.6 / 78.3 vs 85.5 / 82.6) for
+  -126..-390 MB committed. Stays off; the CPU cost is not yet explained.
+- Left on the texture side: uncompressed / cube textures through D3DX (small), render targets
+  (already shared). Next: shaders / states (M4).
