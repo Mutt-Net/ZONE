@@ -192,3 +192,21 @@ identities.
   -126..-390 MB committed. Stays off; the CPU cost is not yet explained.
 - Left on the texture side: uncompressed / cube textures through D3DX (small), render targets
   (already shared). Next: shaders / states (M4).
+
+**2026-10-18: M4 started (engine eda1c807).**
+- be4427bc: virtual shaders (`r__vk_virtual_shaders`, default 1): VS / PS / GS are VirtualShader
+  objects holding their DXBC; RCache binds shaders to D3D11 only before a D3D11 draw
+  (`vk_apply_shaders`). Yantar: 396 shaders, 10 ever created in D3D11. Exact.
+- 1a7a635a: SPIR-V disk cache (`shaders_cache\r5vk_spv`, keyed by source / defines / flags / DXC
+  version, includes checked by CRC): a warm launch compiles 0 of ~340 shaders.
+- Main-thread sampling profiler (scratchpad sampler.py: SuspendThread + StackWalk64 + dbghelp,
+  line-level caller attribution) on paused Yantar: ~35% of the main thread is inside the Vulkan
+  driver; the rest of the native path was per-draw D3D11 API traffic and allocation.
+- b1714ca1: native draws read StateManager's descriptions (`vk_resolve`) instead of Apply + D3D11
+  getters; replay_bind's vectors kept across draws; render-target shareability cached per frame;
+  visual dynamic_casts memoized per vtable. eda1c807: redundant pipeline / descriptor-set binds
+  filtered per command buffer. Together Yantar 80-81 -> 85.7 fps, render CPU 9.2 -> 8.4 ms; all
+  exact (--vk-dbg, temporary A/B cvars).
+- Next: island / forward draws open and close a rendering instance with full barriers per draw
+  (~5% main thread, and GPU drains); constants (member-wise mirror per draw) and samplers (D3D11
+  getter per draw) from the pass instead of D3D11; then FXC-free constant tables.
