@@ -266,6 +266,17 @@ queries, 122 RTVs).
    ~5 copies, 5 OMSetRenderTargets, ~1 draw with its state, 1 query End.
 2. GPU ops native outside sessions too: clears / copies of shared targets recorded into the frame's
    native work (today only inside an open session), D3D11 told nothing unless it uses the target.
+   - (73ee2730) The lens flares run in a forward span (with their layer's clear); a clear / copy in an
+     armed span opens its session. They were the last D3D11 draw in play at Yantar, and that one
+     draw's hand-off to D3D11 and back cost a whole round trip: Yantar 108.9 -> 128.6 fps, 0 D3D11
+     draws per frame in play. Lesson: the remaining cost is cross-API hand-offs, not D3D11's work.
+   - Still on D3D11 at Yantar: 5 RTV clears + 1 DSV clear per frame in the gaps between sessions
+     (scene_prepare, the frame's first clear, accumulator / volumetric clears during the island - the
+     island clears its own native copies, so these only keep D3D11's copies right).
+   - Tried and reverted: keeping a forward span's session open past its end for the next span. At
+     Yantar no span continued one - every gap has a post-host submission (bloom, blur, SMAA, phase_pp),
+     which must queue after the session's work; neutral at bunker. Fewer hand-offs needs the post host
+     recording into the frame's session command buffer (unification), not longer sessions.
 3. The last D3D11 draws: HUD / UI stubs, video (yuv2rgb), distort, and load-screen frames (today
    "no sessions on load frames"); then RCache's D3D11 draw path is unused in play.
 4. Queries: occlusion / timestamp queries as VK queries (the island path has VK occlusion queries).
