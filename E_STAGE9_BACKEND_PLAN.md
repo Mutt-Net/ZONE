@@ -248,3 +248,32 @@ identities.
 - Left (performance, not M4): the per-frame wait for the previous frame's island work (~5%: one
   frame in flight; two need per-frame pools / ring / descriptor pools and a GPU-side frame barrier);
   the per-draw constant copy (a dedupe would need per-object constants split out).
+
+### M5: remove the D3D11 device (started 2026-10-19)
+
+**Census first.** The generated proxies now count every D3D11 call per method (`vk_d3d_calls`, every
+600 frames; device calls also say how many reached D3D11). On the save, before any M5 change:
+~425 context calls per frame - Map / Unmap 112 each (dynamic streams), viewports / scissors ~120,
+clears ~28, copies ~5, ImGui's full state backup every frame, 40 sampler states and 4 SRVs created
+every frame; at load ~7400 device calls reach D3D11 (1000 buffers, 2600 SRVs, 420 textures, 3074
+queries, 122 RTVs).
+
+**Steps (each leaves the game working, defaults on):**
+1. (bf0c99fb) Per-frame churn and traffic the native path never needed: lazy dynamic streams,
+   viewports / scissors kept in the context proxy, sampler states kept per anisotropy setting, no
+   SRV recreation for an unchanged surface, no ImGui D3D11 pass when it draws nothing. Yantar
+   108.6 -> 111.7 fps. What D3D11 still executes per frame at Yantar: ~12 RTV clears, ~5 DSV clears,
+   ~5 copies, 5 OMSetRenderTargets, ~1 draw with its state, 1 query End.
+2. GPU ops native outside sessions too: clears / copies of shared targets recorded into the frame's
+   native work (today only inside an open session), D3D11 told nothing unless it uses the target.
+3. The last D3D11 draws: HUD / UI stubs, video (yuv2rgb), distort, and load-screen frames (today
+   "no sessions on load frames"); then RCache's D3D11 draw path is unused in play.
+4. Queries: occlusion / timestamp queries as VK queries (the island path has VK occlusion queries).
+5. Compute (HDAO, 3DFluid, SMAA when enabled) as VK compute, or the effect declined with a log.
+6. Screenshots / debug capture read the VK image.
+7. Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
+   only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
+   dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
+8. Null D3D11: run with no D3D11 device (every creation virtual, every D3D11-only path refused and
+   logged); then R5VK stops linking d3d11 (HW.pDevice / pContext deleted, ImGui on its Vulkan
+   back end).
