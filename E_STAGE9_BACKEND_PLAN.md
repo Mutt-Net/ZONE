@@ -193,7 +193,7 @@ identities.
 - Left on the texture side: uncompressed / cube textures through D3DX (small), render targets
   (already shared). Next: shaders / states (M4).
 
-**2026-10-18/19: M4 (engine 09179587).**
+**2026-10-18/19: M4 (engine f75aa6d2).**
 - be4427bc: virtual shaders (`r__vk_virtual_shaders`, default 1): VS / PS / GS are VirtualShader
   objects holding their DXBC; RCache binds shaders to D3D11 only before a D3D11 draw
   (`vk_apply_shaders`). Yantar: 396 shaders, 10 ever created in D3D11. Exact.
@@ -218,8 +218,13 @@ identities.
 - Yantar 1440p paused, same spot, this stretch: ~80 -> ~107 fps, main-thread render CPU 9.2 ->
   6.7 ms. Every step --vk-dbg exact (temporary A/B cvars, removed), 0 validation errors, real save
   alive (and 0 errors from startup under --vk-dbg).
-- Left on the native CPU path: the member-wise constant copy and a descriptor-set allocation per
-  replayed draw (~4%); the per-frame wait for the previous frame's island work (~5%: the native back
+- f75aa6d2: replayed draws reuse descriptor sets: uniform blocks are dynamic (ring offset bound with
+  the set), sets kept per frame by content (void on pool reset / any view or sampler destroyed);
+  contiguous constant members copied in one memcpy; non-static textures remembered. 80% of sets
+  reused on the save; render CPU 6.38 -> 6.27 ms from the cache alone (bigger under --vk-dbg:
+  +6-8%). Exact, 0 validation errors.
+- Left on the native CPU path: the per-draw constant copy itself (dedupe by cbuffer version would
+  need per-object constants split out); the per-frame wait for the previous frame's island work (~5%: the native back
   end runs one frame in flight - pools, ring and descriptor pools are reset per frame after a CPU
   wait; two frames in flight need per-frame copies of them and a GPU-side frame barrier); virtual
   state objects (identity); FXC-free constant tables (SPIR-V reflection).
