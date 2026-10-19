@@ -295,6 +295,23 @@ queries, 122 RTVs).
    session, the rest reused. The post host (2900 lines) keeps its own keyed-mutex snapshot images and
    submits; D3D11 copies its inputs into them - the next large piece is moving it onto the real
    targets and the frame's command buffer.)
+   Further: post-host input snapshots native (5000cbfa, r__vk_pp_native_inputs); no D3D11 frame
+   sync query (9300e483); --vk-raw-census counts everything that reaches D3D11 (proxied and the
+   native side's interop calls), per method and (with --vk-touch-census) per target. Yantar: 29 D3D11
+   calls per frame, all interop / sync - 14 Flush, 5 OM get/set pairs (the G-buffer bridge seeds), the
+   rt_Position / shadow-map / base-depth clears in the gaps, 1 copy, ClearState.
+
+   **Step 7 design (Vulkan-owned render targets).** A Vulkan image cannot be exported for D3D11 to
+   open, so an owned target can never be handed to D3D11: it is only for targets nothing gives D3D11.
+   - Device proxy: CreateTexture2D of a colour render target named on an allow-list (CRT::create
+     passes the name as a hint) creates a virtual texture over a VMA image; its RTV / SRV / UAV are
+     virtual views. Materializing one is refused and logged (D3D11 gets null).
+   - Native side: ReplayImage gains "owned": no D3D11 object, no queue-family transfers (treated as
+     permanently held), always GENERAL. Clears / copies of owned targets are native at any time (no
+     session needed: queue order is the only ordering, D3D11 never reads them).
+   - Grow the allow-list target by target, using the touch census as the guide; when every target is
+     owned, the interop machinery (imports, keyed mutexes, depth bridges, the shared timeline) has
+     nothing left and goes with the D3D11 device (step 8).
    Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
