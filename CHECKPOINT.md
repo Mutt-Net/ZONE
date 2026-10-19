@@ -5,8 +5,8 @@ MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `fd52272b62cbd151634e7e023860ae168747fb30` | `bd34ab3af963f77bf5dca7e088adee8aee929a73` |
-| Z.O.N.E (docs, harness) | `master` | `2f50be3a581ab41ed3aa4be455d3f97b5ccb2fe5` (parent of the commit updating this file) | `11688d020568c3a3f90c2097f4087efa94300ccc` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `05baad0f772ddd244023516e3c49f88457f04047` | `5e2a45da545eb2db381f132804ac2e868182624e` |
+| Z.O.N.E (docs, harness) | `master` | `2f2cd4d5efed482217a34f274613c449a18a09e8` (parent of the commit updating this file) | `2f50be3a581ab41ed3aa4be455d3f97b5ccb2fe5` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
@@ -29,7 +29,7 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
 
 ## Restore
 ```
-git -C B:\Z.O.N.E\engine checkout fd52272b62cbd151634e7e023860ae168747fb30
-git -C B:\Z.O.N.E checkout 2f50be3a581ab41ed3aa4be455d3f97b5ccb2fe5
+git -C B:\Z.O.N.E\engine checkout 05baad0f772ddd244023516e3c49f88457f04047
+git -C B:\Z.O.N.E checkout 2f2cd4d5efed482217a34f274613c449a18a09e8
 B:\Z.O.N.E\tools\harness\Build-Zone.ps1
 ```

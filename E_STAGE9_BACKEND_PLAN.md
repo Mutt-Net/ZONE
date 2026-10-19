@@ -356,6 +356,33 @@ queries, 122 RTVs).
        reads the map any more), D3D11 copies of temp_zb (depth shadow) and bloom1, and $offline
        (presentation). Next: make every shadow composite on demand (then nothing writes smap_depth on
        D3D11), then the seed / import / copies, then presentation.
+     - The 8 (2026-10-19/20): owned depth targets (02e4b45a) - a depth-stencil on the depth list is a
+       virtual texture with a virtual DSV / SRV and no image of its own, the D3D11 name of a depth image
+       the native back end keeps; conditional lists (vk_native_target_ownable, r4_rendertarget.cpp: only
+       when every reader / writer is native in this configuration, read at creation).
+       - smap_depth (02e4b45a): the native shadow map is the only one - no composite (~770 D3D11 draws /
+         session), no deferred clears. Grass shadows (9dc19ecd) are replayed with the game's shaders into
+         the open native batch (they were D3D11 casters).
+       - temp_zb (bc7b4bd2): the base depth -> 3D-scope depth copy always native (the depth shadow).
+       - base_zb (60b5d194): the island depth-stencil is its only copy - imports always reuse it, nothing
+         exported or owed, native clears, the G-buffer seed reads RCache's targets (no D3D11 fallback).
+         0 depth imports per session.
+       - position / albedo / heat / motion vectors and bloom1 (109ba50b): the merged-seed fallback gone
+         with the owned base; an owned post-host input is snapshotted natively even with a session open.
+       - $offline (05baad0f): HW's offline RT owned, presented from its image (GENERAL in, GENERAL out).
+         Step 6 with it: screenshots read it back natively, encoded with WIC (JPG / PNG), the TGA writer
+         and an uncompressed DDS for save / MP thumbnails - no D3D11 / D3DX. ImGui on its Vulkan back
+         end (imgui_impl_vulkan, dynamic rendering) drawn onto it in queue order.
+       - Found on the way: an island flush submitted without a timeline signal let the per-frame pool
+         reset free a still-pending command buffer when a session ended right after a flush (crash
+         after a load); every flush signals now.
+       - Result (full census, owned on): all 59 render targets are Vulkan-owned; 0 copied / used by
+         D3D11. Validation clean (the weather-switch cube view messages only). Yantar cross-session
+         within noise at every step; screenshots / thumbnail / ImGui checked under --vk-dbg.
+     - What still reaches D3D11 (Yantar, per frame): ~4-11 Flush (shared-fence signals), 1 ClearState,
+       ~1.7 OMSetRenderTargets, ~0.6 Map / Unmap, ~0.6-1 CopyResource; at load: static buffers (virtual
+       buffers are opt-in, H3), ~48 textures (uncompressed / cube / 3D: D3DX), their SRVs, 1 query,
+       format checks. That is step 8.
    Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
