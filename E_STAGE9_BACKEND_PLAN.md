@@ -279,10 +279,23 @@ queries, 122 RTVs).
      recording into the frame's session command buffer (unification), not longer sessions.
 3. The last D3D11 draws: HUD / UI stubs, video (yuv2rgb), distort, and load-screen frames (today
    "no sessions on load frames"); then RCache's D3D11 draw path is unused in play.
+   - (4a5001ad) Clears during a lighting island are recorded into the island (taken from D3D11,
+     cleared, handed back); the sky motion-vector clear opens its session. Yantar ~+2%.
+   - (f39cfc83, r__vk_ui_menu) Frames without a native scene (main menu, load screens, video) get a
+     UI session from the frame's start; its depth-stencil is the native one cleared as D3D11's was
+     (no import: D3D11's copy pass hung the GPU on load frames). The save from startup: 0 D3D11 draws
+     in the whole session. Main-menu captures match up to the menu video's animation.
 4. Queries: occlusion / timestamp queries as VK queries (the island path has VK occlusion queries).
+   - (a9167831) R_occlusion makes a D3D11 query only for a query that is not native: 3074 -> 2.
 5. Compute (HDAO, 3DFluid, SMAA when enabled) as VK compute, or the effect declined with a log.
 6. Screenshots / debug capture read the VK image.
-7. Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
+7. (35978f50: --vk-touch-census - which render targets the engine hands D3D11, by op. Yantar: ~17
+   targets per frame (clears, five copies, OMSetRenderTargets of G-buffer / depth / motion vectors,
+   shadow-map depth clears), ~100 never. Depth is not a per-frame cost any more: 1 real import in a
+   session, the rest reused. The post host (2900 lines) keeps its own keyed-mutex snapshot images and
+   submits; D3D11 copies its inputs into them - the next large piece is moving it onto the real
+   targets and the frame's command buffer.)
+   Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
 8. Null D3D11: run with no D3D11 device (every creation virtual, every D3D11-only path refused and
