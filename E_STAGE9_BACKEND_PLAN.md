@@ -312,6 +312,15 @@ queries, 122 RTVs).
    - Grow the allow-list target by target, using the touch census as the guide; when every target is
      owned, the interop machinery (imports, keyed mutexes, depth bridges, the shared timeline) has
      nothing left and goes with the D3D11 device (step 8).
+   - (9fa3f8f3, r__vk_owned_rts, opt-in) Step 7 started: the 37 targets the census found D3D11 is
+     never handed (load and play) are Vulkan-owned - VMA images behind virtual D3D11 textures / views,
+     no D3D11 resource at all. Native: owned ReplayImages (no import, no transfers), clears / copies on
+     them native at any time, the forward guard replays draws into them. 0 validation errors, 0
+     targets handed to D3D11, cross-session diff within the noise floor (no luma shift), save alive.
+     Opt-in until an effects sweep (SMAA / DOF / sunshafts / SSFX settings) shows no D3D11 fallback
+     is handed one. Next: the targets D3D11 still touches - rt_Position / motion vectors / temp_zb
+     (OM binds of the G-buffer bridge seeds), the shadow-map and base depth (clears, copies), the
+     offline target (presentation) - each needs its D3D11 user gone first.
    Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
