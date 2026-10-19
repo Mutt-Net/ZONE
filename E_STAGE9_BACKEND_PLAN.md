@@ -193,7 +193,7 @@ identities.
 - Left on the texture side: uncompressed / cube textures through D3DX (small), render targets
   (already shared). Next: shaders / states (M4).
 
-**2026-10-18: M4 started (engine eda1c807).**
+**2026-10-18/19: M4 (engine 09179587).**
 - be4427bc: virtual shaders (`r__vk_virtual_shaders`, default 1): VS / PS / GS are VirtualShader
   objects holding their DXBC; RCache binds shaders to D3D11 only before a D3D11 draw
   (`vk_apply_shaders`). Yantar: 396 shaders, 10 ever created in D3D11. Exact.
@@ -207,6 +207,19 @@ identities.
   visual dynamic_casts memoized per vtable. eda1c807: redundant pipeline / descriptor-set binds
   filtered per command buffer. Together Yantar 80-81 -> 85.7 fps, render CPU 9.2 -> 8.4 ms; all
   exact (--vk-dbg, temporary A/B cvars).
-- Next: island / forward draws open and close a rendering instance with full barriers per draw
-  (~5% main thread, and GPU drains); constants (member-wise mirror per draw) and samplers (D3D11
-  getter per draw) from the pass instead of D3D11; then FXC-free constant tables.
+- b7c902a4: island / forward draws submitted in groups of 32, not 4 (82 -> 91 fps at Yantar).
+- f90d4ed8: a static texture's resolved native view kept on the CTexture (no per-draw GetDesc /
+  name lookup).
+- 14f0f0ba: replayed draws share rendering instances: island / forward draws continue the open
+  instance when no barrier is needed; G-buffer replays sampling only static textures record inside
+  the G-buffer's own instance (94 -> 104 fps).
+- 09179587: samplers without D3D11 on the native path: SSManager records what RCache binds and
+  gives D3D11 its samplers only before a D3D11 draw; replays map the state handle to a VkSampler.
+- Yantar 1440p paused, same spot, this stretch: ~80 -> ~107 fps, main-thread render CPU 9.2 ->
+  6.7 ms. Every step --vk-dbg exact (temporary A/B cvars, removed), 0 validation errors, real save
+  alive (and 0 errors from startup under --vk-dbg).
+- Left on the native CPU path: the member-wise constant copy and a descriptor-set allocation per
+  replayed draw (~4%); the per-frame wait for the previous frame's island work (~5%: the native back
+  end runs one frame in flight - pools, ring and descriptor pools are reset per frame after a CPU
+  wait; two frames in flight need per-frame copies of them and a GPU-side frame barrier); virtual
+  state objects (identity); FXC-free constant tables (SPIR-V reflection).
