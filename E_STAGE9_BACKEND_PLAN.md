@@ -337,6 +337,25 @@ queries, 122 RTVs).
      _created hooks and a buffer generation count. The harness had only ever loaded from the main menu.
      Open: a weather switch gives sky / env cubemap view-type validation errors (2D view, cube shader),
      same with owned targets on and off.
+   - The 11 (4e6a7833: the census names each D3D11 draw's origin - issuing function + shader pair):
+     - Rain (dab26218, r__vk_rain_shadow / r__vk_rain_apply): render_rain's ~775 D3D11 caster draws /
+       frame go through the native shadow path (into the map's [0, limit) square); draw_rain's three
+       G-buffer passes replay in a forward span sampling the native rain map (lazy D3D11 composite,
+       on demand for a D3D11 draw whose pass samples rt_smap_depth). Rain: image identical, 774 -> 0
+       D3D11 draws, 95.3 -> 100.2 fps.
+     - Menus / loading (401a2b05): the frame-UI session never armed after a fresh boot (needed the
+       shared fence: now created on demand) and CRender::Render ended it before its no-scene returns
+       (render_menu etc.): now only when a scene renders. An early lighting island (natively counted
+       light-visibility queries) refused rain's span after a reload: closed first.
+       Result: 0 D3D11 draws in every 300-frame window of a full session (menu video, two loads,
+       effects, rain, night, pause menu).
+     - fd52272b: generic0, generic1, accum owned (50 targets).
+     - Left, all the native back end's own interop: G-buffer merged seed (2 draws / session: position,
+       albedo, heat, ssfx_motion_vectors, base_zb), the depth import pass (base_zb), the shadow
+       composite (smap_depth: ~0.4 eager + ~0.04 on-demand composites / frame although no D3D11 draw
+       reads the map any more), D3D11 copies of temp_zb (depth shadow) and bloom1, and $offline
+       (presentation). Next: make every shadow composite on demand (then nothing writes smap_depth on
+       D3D11), then the seed / import / copies, then presentation.
    Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
