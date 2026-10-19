@@ -193,7 +193,7 @@ identities.
 - Left on the texture side: uncompressed / cube textures through D3DX (small), render targets
   (already shared). Next: shaders / states (M4).
 
-**2026-10-18/19: M4 (engine f75aa6d2).**
+**2026-10-18/19: M4 (engine bd34ab3a, complete).**
 - be4427bc: virtual shaders (`r__vk_virtual_shaders`, default 1): VS / PS / GS are VirtualShader
   objects holding their DXBC; RCache binds shaders to D3D11 only before a D3D11 draw
   (`vk_apply_shaders`). Yantar: 396 shaders, 10 ever created in D3D11. Exact.
@@ -223,8 +223,28 @@ identities.
   contiguous constant members copied in one memcpy; non-static textures remembered. 80% of sets
   reused on the save; render CPU 6.38 -> 6.27 ms from the cache alone (bigger under --vk-dbg:
   +6-8%). Exact, 0 validation errors.
-- Left on the native CPU path: the per-draw constant copy itself (dedupe by cbuffer version would
-  need per-object constants split out); the per-frame wait for the previous frame's island work (~5%: the native back
-  end runs one frame in flight - pools, ring and descriptor pools are reset per frame after a CPU
-  wait; two frames in flight need per-frame copies of them and a GPU-side frame barrier); virtual
-  state objects (identity); FXC-free constant tables (SPIR-V reflection).
+- bd34ab3a: the rest of M4.
+  - Virtual state objects (`r__vk_virtual_states`, default 1): blend / depth-stencil / rasterizer /
+    sampler states keep their description; Yantar 54 created, 16 ever made real for D3D11.
+  - D3D11 draw adapter (vkD3D11Adapter): the ~1 D3D11 draw per frame left (HUD / UI stubs, video,
+    load screens) binds the shader's own D3D11 bindings, filled by name from the engine's constant
+    buffers and texture / sampler slots. RCache stops sending D3D11 VS / PS / GS constant buffers,
+    views and samplers; engine constant buffers get a D3D11 buffer only on demand. Exact against the
+    old binding in a same-session A/B.
+  - Constant tables from SPIR-V reflection (`r__vk_spirv_tables`, default 1): VS / PS tables come from
+    the native compile (blocks as declared, the members the shader reads, textures / samplers numbered
+    per stage). The D3D11 shader is virtual and its DXBC (cache, else FXC) is made only if D3D11 draws
+    with it: 5 of 396 at Yantar. Input signatures on demand; native vertex layouts from the SPIR-V's
+    semantic decorations (DXC keeps declaration-order locations, with gaps for unread inputs).
+  - Check mode (`r__vk_spirv_tables 2`): every table against its DXBC's - 0 differ, 0 members only
+    the SPIR-V reads (so native draws get exactly the values they got before; cross-session captures
+    cannot show exactness: animation moves the whole frame between sessions, mean absdiff ~1.9).
+  - Save: 0 Vulkan / 0 new D3D11 errors from startup under --vk-dbg; load time unchanged (13.4 s);
+    fps neutral.
+- **M4 is complete** against its definition: DXC to SPIR-V at load (background, disk-cached),
+  constant tables from SPIR-V, pipeline state from StateManager's descriptions, native vertex input
+  from the declarations, FXC only on demand, no D3D11 state / shader objects unless D3D11 draws.
+  Still FXC: geometry / hull / domain / compute shaders (compute moves in M5).
+- Left (performance, not M4): the per-frame wait for the previous frame's island work (~5%: one
+  frame in flight; two need per-frame pools / ring / descriptor pools and a GPU-side frame barrier);
+  the per-draw constant copy (a dedupe would need per-object constants split out).

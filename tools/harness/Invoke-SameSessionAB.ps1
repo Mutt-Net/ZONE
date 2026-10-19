@@ -158,7 +158,7 @@ if ($results.Count -ge 2) {
     if ($py) {
         Write-Host "`nImage diff vs $($first.phase):" -ForegroundColor Cyan
         $tool = Join-Path $PSScriptRoot "frame_tools.py"
-        $others = $results | Select-Object -Skip 1 | ForEach-Object { Join-Path $OutDir "$($_.phase).bgra" }
+        $others = @($results | Select-Object -Skip 1 | ForEach-Object { Join-Path $OutDir "$($_.phase).bgra" }) # (an array even for one: splatting a string passes its characters)
         & python $tool diff (Join-Path $OutDir "$($first.phase).bgra") @others
         & python $tool preview @($results | ForEach-Object { Join-Path $OutDir "$($_.phase).bgra" }) | Out-Null
     } else { Write-Host "(python not found: skipping image diff; run frame_tools.py later)" -ForegroundColor Yellow }
