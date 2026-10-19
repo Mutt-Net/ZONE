@@ -321,6 +321,22 @@ queries, 122 RTVs).
      is handed one. Next: the targets D3D11 still touches - rt_Position / motion vectors / temp_zb
      (OM binds of the G-buffer bridge seeds), the shadow-map and base depth (clears, copies), the
      offline target (presentation) - each needs its D3D11 user gone first.
+   - (54447d27) on by default. (5015b9f0) +6 targets; generic0 / generic1 taken back off (the menu's
+     first frames draw into them with D3D11 - a bind followed by a draw, which the touch census could
+     not tell from a harmless bind).
+   - (5e2a45da) Full census instead of extending the list by hand: --vk-raw-census --vk-touch-census
+     classifies every target per session at each D3D11 draw / dispatch (drawn into / depth / sampled /
+     UAV / other op / copied / free; vk_d3d_use lines). Launch-to-exit run (menu video, load, bunker,
+     Yantar, effects sweep, rain, night, pause menu, second load): 47 free (all 43 owned + hdr10_halfres0/1,
+     luminance_0/1, now owned), bloom1 copied by D3D11, 11 used by D3D11 - albedo, accum, position,
+     generic0, generic1 (drawn + sampled), temp_zb, smap_depth, base_zb (depth), ssfx_motion_vectors,
+     heat, offline (drawn). Those 11 are the rest of step 7, each needing its D3D11 user removed.
+   - Found on the way: loading a save from inside a game crashed (0e5251a5, 3d7b8034) - the native side
+     kept raw D3D11 pointers across the level load (owed depth export, depth shadow, lazy shadow
+     composite, SGeometry native buffers by reused address). Fixed with vk_native_targets_released /
+     _created hooks and a buffer generation count. The harness had only ever loaded from the main menu.
+     Open: a weather switch gives sky / env cubemap view-type validation errors (2D view, cube shader),
+     same with owned targets on and off.
    Resources Vulkan-created: render targets / depth as virtual objects over VK images (D3D11 twin
    only if D3D11 is handed one), the remaining D3DX texture loads (uncompressed, cube), queries,
    dynamic buffers; the keyed-mutex / shared-timeline interop then has nothing left to sync.
