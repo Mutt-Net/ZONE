@@ -60,6 +60,11 @@ param(
     [switch]$KeepDebugArgs,
     [switch]$TestExperimentalVkPath,  # leave r__gpu_driven / r__vk_gpud_* to -PreLaunch / -A / -B   # keep --vk-dbg/--dxgi-dbg from commandline.txt (perf tests strip them)
     [string[]]$ExtraArgs = @(),
+    # Another build to run (e.g. AnomalyDX11AVX2.exe copied into bin, with -PreLaunch
+    # @{ renderer = "renderer_r4" }). Defaults to the deployed bin\AnomalyVulkanAVX2.exe.
+    [string]$Exe,
+    # Skip the per-phase /capture (it is native-VK only: use it for a D3D11 exe).
+    [switch]$NoCapture,
     # Normalized screen points "x y x y ..." to read back from the G-buffer (POST /gbuffer,
     # native-VK build) in every phase; JSON saved next to each capture as <phase>.gbuffer.json.
     [string]$GbufferPoints = "",
@@ -70,6 +75,7 @@ param(
 $ErrorActionPreference = "Stop"
 Import-Module (Join-Path $PSScriptRoot "ZoneHarness.psm1") -Force
 if (-not $SaveName) { $SaveName = (Get-ZonePaths).PinnedSave }
+if (-not $Exe) { $Exe = (Get-ZonePaths).Exe }
 
 # Every key either side touches must be defined on both sides, or a phase would inherit
 # the previous phase's value. Missing values default to the current user.ltx value.
@@ -99,8 +105,8 @@ $st = @{ proc = $null; results = (New-Object System.Collections.Generic.List[obj
 $problems = @(); $dumpsBefore = Get-ZoneCrashDumps
 try {
     Use-ZoneUserLtx -PreLaunch $PreLaunch -StripDebugArgs:(-not $KeepDebugArgs) -Body {
-        $st.prov = Get-ZoneProvenance
-        $st.proc = Start-ZoneEngine -ExtraArgs $ExtraArgs -Port $Port
+        $st.prov = Get-ZoneProvenance -Exe $Exe
+        $st.proc = Start-ZoneEngine -Exe $Exe -ExtraArgs $ExtraArgs -Port $Port
         Set-ZoneCvars $session $Port
         Start-ZoneGame -Mode $Mode -SaveName $SaveName -Process $st.proc -Port $Port
         Write-Host "In game. Warm-up ${WarmupSec}s..." -ForegroundColor Green
@@ -124,7 +130,7 @@ try {
             $gpu = Wait-ZoneRecording -Seconds $RecordSec -Process $st.proc -DumpsBefore $dumpsBefore
             $rec = Stop-ZoneFrameRecording -Port $Port
             [System.IO.File]::WriteAllText((Join-Path $OutDir "$($ph.Name).csv"), $rec.Csv)
-            Save-ZoneCapture (Get-ZoneCapture $Port) (Join-Path $OutDir $ph.Name)
+            if (-not $NoCapture) { Save-ZoneCapture (Get-ZoneCapture $Port) (Join-Path $OutDir $ph.Name) }
             if ($GbufferPoints) {
                 try {
                     $gb = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/gbuffer" -Method Post -Body $GbufferPoints -TimeoutSec 15
@@ -155,7 +161,8 @@ if ($results.Count -ge 2) {
             (100.0 * ($r.avg_fps - $first.avg_fps) / $first.avg_fps), $r.frame_avg_ms, $r.main_cpu_avg_ms, $r.vk_fence_avg_ms)
     }
     $py = Get-Command python -ErrorAction SilentlyContinue
-    if ($py) {
+    if ($NoCapture) { }
+    elseif ($py) {
         Write-Host "`nImage diff vs $($first.phase):" -ForegroundColor Cyan
         $tool = Join-Path $PSScriptRoot "frame_tools.py"
         $others = @($results | Select-Object -Skip 1 | ForEach-Object { Join-Path $OutDir "$($_.phase).bgra" }) # (an array even for one: splatting a string passes its characters)
