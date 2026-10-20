@@ -389,3 +389,29 @@ queries, 122 RTVs).
 8. Null D3D11: run with no D3D11 device (every creation virtual, every D3D11-only path refused and
    logged); then R5VK stops linking d3d11 (HW.pDevice / pContext deleted, ImGui on its Vulkan
    back end).
+   - DONE 2026-10-20 (engine a5e454c2, ad0f594d):
+     - a5e454c2: --vk-null-d3d11 - HW creates no D3D11 device; pDeviceRaw / pContextRaw are generated
+       null objects (vkNullD3D11.h, gen_null_d3d11.py) that do nothing and log each call site once.
+       Every creation virtual or owned: buffers (CPU copy for Map), every DDS through the native parser
+       (cube / array / volume / legacy formats), textures the engine builds, dynamic video textures,
+       staging, queries, the post host's flare layer; the shared timeline orders native work alone.
+       Volumetric smoke (3D fluid, D3D11 3D targets) declined. Sky / env cube views fixed on the way
+       (an empty or mismatched slot gets a black view of the slot's own type).
+     - Then the default: R5VK creates no D3D11 device and imports neither d3d11.dll nor d3dx11_43.dll
+       (dumpbin: dxgi for adapters, d3dx9 math, D3DCompiler / dxcompiler left). The DDS loader and
+       screenshots (including the async MP one) have no D3DX path under USE_VK. --vk-d3d11 loads
+       d3d11.dll at run time for the interop paths behind the r__vk_* switches (diagnostics, A/B).
+     - Refused and logged with no D3D11 device: the r__vk_* switches that hand a stage back to D3D11
+       are held on (vk_null_d3d11_lock, at renderer creation and every frame); r3_msaa,
+       r3_minmax_sm, -tsh, r4_enable_tessellation declined (no native MSAA targets / min-max map /
+       tessellation stages).
+     - FSR2 ported: the offline RT stays Vulkan-owned with FSR2 on; its depth / motion-vector /
+       reactive inputs are owned targets the engine renders into; the dispatch keeps owned content
+       (GENERAL in, GENERAL out). Owned vs the old D3D11-shared FSR2: 3.38 absdiff where one FSR2
+       session differs from itself by 3.23. shaderFloat16 enabled (FSR2's FP16 shaders).
+     - What still reaches the null objects: no-ops only (null render-target binds, ClearState,
+       Flush, CheckFormatSupport). HW.pDevice / pContext remain as the API R4's shared sources call -
+       the native back end's D3D11-shaped front (VkDeviceProxy / VkContextProxy), with nothing behind.
+     - Verified: full census session under --vk-dbg (menu video, two loads, both spots, effects
+       sweep, rain, night, pause menu) 0 Vulkan errors, clean exit; Yantar within noise of the
+       interop build.
