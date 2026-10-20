@@ -1,0 +1,80 @@
+/**
+ * @ Version: SCREEN SPACE SHADERS - UPDATE 23  (Z.O.N.E E1.1 modification)
+ * @ Description: TAA Implementation - Prepare depth and motion vector history
+ * @ Author: https://www.moddb.com/members/ascii1457
+ * @ Mod: https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders
+ *
+ * Z.O.N.E E1.1: the ssfx per-object motion-vector g-buffer target (SV_Target3) is
+ * omitted in this fork, so rt_ssfx_motion_vectors is never written. Instead of
+ * reading that unfed buffer, reconstruct CAMERA velocity here from view-space
+ * position (s_position) reprojected through the previous frame's transform.
+ * m_current / m_previous are set by CRenderTarget::phase_ssfx_taa before this draw.
+ * Convention matches GAMMA's screenspace_mvectors.h ssfx_mv_calc exactly:
+ *   MV = (cur.xy/cur.w - prev.xy/prev.w) * float2(0.5, -0.5)
+ */
+
+#include "common.h"
+
+Texture2D s_ssfx_taa;
+Texture2D s_motion_vectors;   // E1.4: per-object MV from the scene g-buffer (rt_ssfx_motion_vectors)
+
+uniform float4x4 m_current;   // view -> current clip   (Device.mProject) — depth only now
+uniform float4x4 m_previous;  // view -> previous clip  (kept for layout compat; unused)
+
+// E1.4 step 2b: MRT outputs. SV_Target0 = rt_ssfx_accum (TAA history, unchanged).
+// SV_Target1/2 are the D3D11->VK SHARED textures FSR2 reads (bound in phase_ssfx_taa
+// only on the VK build; discarded otherwise). MV in UV space; device depth = cur.z/cur.w.
+struct prepare_out
+{
+	float4 accum : SV_Target0; // (MV.xy, Pos.z, mv_acc) -> rt_ssfx_accum
+	float2 mv    : SV_Target1; // motion vectors (UV space) -> shared MV (R16G16F)
+	float  depth : SV_Target2; // device depth            -> shared depth (R32F)
+};
+
+prepare_out main(p_screen I)
+{
+
+#ifndef USE_MSAA
+	float4 Pos = s_position.Sample( smp_linear, I.tc0.xy );
+#else
+	float4 Pos = s_position.Load( int3( I.hpos.xy, 0 ), 0 );
+#endif
+
+	// Sky / no-geometry pixels never get a position written to the g-buffer (sky is
+	// drawn after the deferred pass), so Pos.xyz ~= 0 there. Reconstruct a far point
+	// along this pixel's view ray instead, so the reprojection captures the correct
+	// camera-ROTATION motion the sky needs (translation is negligible at distance).
+	bool is_sky = Pos.z < 0.01f;
+
+	float3 vpos;
+	if ( is_sky )
+	{
+		// UV -> NDC, then view ray via the projection diagonal (transpose-invariant).
+		float2 ndc = float2( I.tc0.x * 2.0f - 1.0f, 1.0f - I.tc0.y * 2.0f );
+		float3 ray = float3( ndc.x / m_current._m00, ndc.y / m_current._m11, 1.0f );
+		vpos = ray * 1000.0f;   // large view-space distance ~ infinity
+	}
+	else
+	{
+		vpos = Pos.xyz;
+	}
+
+	// Device depth for FSR2: project the (jittered) view-space pos to current clip.
+	float4 cur  = mul( m_current,  float4( vpos, 1.0f ) );
+
+	// E1.4: motion vectors now come PER-OBJECT from the scene g-buffer (sky-MV pass covers
+	// sky), already in the FSR2 UV convention ((cur_uv - prev_uv), y-flipped, *0.5). This
+	// replaces the camera-only reprojection and is what kills the moving-object ghosting.
+	float2 MV = s_motion_vectors.Sample( smp_nofilter, I.tc0.xy ).xy;
+
+	Pos.z = is_sky ? 1000000 : Pos.z;
+
+	float mv_acc = lerp( length(MV.xy), s_ssfx_taa.Sample(smp_linear, I.tc0.xy).a, 0.5f );
+
+	prepare_out O;
+	O.accum = float4(MV.xy, Pos.z, mv_acc);
+	O.mv    = MV.xy;                       // FSR2 motion vectors (UV space; scaled in FSR2 config)
+	O.depth = cur.z / cur.w;               // FSR2 device depth (far~1 for sky)
+	return O;
+	// ------------------------------------
+}
