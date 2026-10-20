@@ -5,17 +5,18 @@ MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `ad0f594dbcf88fb7d36ca6f1210c6ef2b49dcfc3` | `5e2a45da545eb2db381f132804ac2e868182624e` |
-| Z.O.N.E (docs, harness) | `master` | `4b2abebb271db75e26db9dedbe4a83d10edf05ad` (parent of the commit updating this file) | `2f50be3a581ab41ed3aa4be455d3f97b5ccb2fe5` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` | `5e2a45da545eb2db381f132804ac2e868182624e` |
+| Z.O.N.E (docs, harness) | `master` | `fdd654434e2c60fbbc0be3f255175895c9831432` (parent of the commit updating this file) | `2f50be3a581ab41ed3aa4be455d3f97b5ccb2fe5` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
-- Stage 9 M5 step 8 (2026-10-20, engine a5e454c2 + ad0f594d): R5VK runs with NO D3D11 device by
-  default and no longer imports d3d11.dll / d3dx11_43.dll. `--vk-d3d11` loads D3D11 at run time for
-  the interop paths (A/B against r__vk_* switches - without it those switches are held on).
-  Declined with no device: volumetric smoke (3D fluid), MSAA, min/max shadow maps, -tsh,
-  tessellation. FSR2 ported onto Vulkan-owned inputs. Full census under --vk-dbg: 0 errors.
+- Stage 9 M5 step 8 (2026-10-20, engine a5e454c2, ad0f594d, eab9440b, 0ac4a886, ad750955): R5VK has no
+  D3D11 device or D3D11 objects at all and imports neither d3d11.dll nor d3dx11_43.dll. HW.Dev / HW.Ctx
+  (renamed from pDevice / pContext) are VkRenderDevice / VkRenderContext - non-COM, D3D11 signatures, native
+  behind. The interop mode (--vk-d3d11) and all D3D11 interop code are deleted: A/B against D3D11 = the
+  DX11 exe. Declined (logged): volumetric smoke, MSAA, min/max shadow maps, -tsh, tessellation; the
+  r__vk_* stage switches are held on. FSR2 runs on Vulkan-owned inputs. Full census under --vk-dbg: 0 errors.
 - Native shadows + lighting (2026-10-12, roadmap 7.12-7.14): sun and local shadow casters drawn
   natively (`r__vk_shadow_test` 1/2), lighting passes replayed from the game's own shaders
   (`r__vk_light_test` 1/2/4/8), and lighting islands (bits 16 sun, 32 local lights). All 0.00 vs

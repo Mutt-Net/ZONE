@@ -415,3 +415,15 @@ queries, 122 RTVs).
      - Verified: full census session under --vk-dbg (menu video, two loads, both spots, effects
        sweep, rain, night, pause menu) 0 Vulkan errors, clean exit; Yantar within noise of the
        interop build.
+   - DONE 2026-10-20, the literal removal (engine 0ac4a886, ad750955):
+     - HW.pDevice / pContext renamed HW.Dev / HW.Ctx across the render layers (145 files, all builds).
+     - In R5VK they are VkRenderDevice / VkRenderContext (vkDeviceProxy.h / vkContextProxy.h, generated):
+       D3D11's method signatures for the code R5VK shares with R4, not COM, nothing behind them -
+       creation virtual / owned, clears / copies native, the rest logged once per call site.
+       pDeviceRaw / pContextRaw, the null objects and --vk-d3d11 deleted, with every D3D11 half of the
+       interop (bridges + D3D11 seeds, D3D11 composites, the 7.13 per-draw light replay, island
+       imports, owed / lazy depth-stencil exports, keyed mutexes, the D3D11 fence, materialization of
+       virtual objects, the D3D11 draw adapter, RCache's D3D11 draw path): -8000 lines.
+     - Same verification as above (0 errors, clean exit, no unanswered call or undrawn draw); FSR2 0
+       errors; Yantar 1.74 vs the build before (noise).
+     - Comparing against D3D11 now means the DX11 exe (R4).
