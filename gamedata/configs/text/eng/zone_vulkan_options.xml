@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<!-- modxml_zone_vulkan_options.script: the Vulkan options page and the volumetric quality slider -->
+	<string id="ui_mm_menu_vulkan">
+		<text>Vulkan</text>
+	</string>
+	<string id="ui_mm_title_video_vulkan">
+		<text>Vulkan Renderer</text>
+	</string>
+	<string id="ui_mm_desc_video_vulkan">
+		<text>Settings specific to the Vulkan renderer. MSAA, tessellation and volumetric smoke are not supported by it and are hidden.</text>
+	</string>
+	<string id="ui_mm_header_fsr2">
+		<text>FSR 2 Upscaling</text>
+	</string>
+	<string id="ui_mm_desc_fsr2">
+		<text>Takes effect on the next save load.</text>
+	</string>
+	<string id="ui_mm_video_vulkan_fsr2">
+		<text>FSR 2</text>
+	</string>
+	<string id="ui_mm_video_vulkan_fsr2_desc">
+		<text>Renders the world at a lower resolution and upscales it with AMD FSR 2. The biggest single performance setting.</text>
+	</string>
+	<string id="ui_mm_video_vulkan_render_scale">
+		<text>Render Scale</text>
+	</string>
+	<string id="ui_mm_video_vulkan_render_scale_desc">
+		<text>Internal resolution with FSR 2 on. 1.00 = native (FSR 2 as anti-aliasing), 0.77 = Ultra Quality, 0.67 = Quality, 0.59 = Balanced, 0.50 = Performance.</text>
+	</string>
+	<string id="ui_mm_video_vulkan_fsr2_sharpness">
+		<text>FSR 2 Sharpness</text>
+	</string>
+	<string id="ui_mm_video_vulkan_fsr2_sharpness_desc">
+		<text>Sharpening applied after the upscale.</text>
+	</string>
+	<string id="ui_mm_video_advanced_volumetric_quality">
+		<text>Volumetric Light Quality</text>
+	</string>
+	<string id="ui_mm_video_advanced_volumetric_quality_desc">
+		<text>Slices per volumetric light. Large cost indoors (each light is drawn full-screen once per slice); 1-2 look nearly the same as 5 at a fraction of the cost.</text>
+	</string>
+</string_table>
