@@ -5,12 +5,17 @@ MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `d6841540df3ddc0281afb22f83c16eafb9897760` | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
 | Z.O.N.E (docs, harness) | `master` | `c651f8d` (parent of the commit updating this file) | `9ae05b9` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
+- Perf pass (2026-10-20, engine 7c5c2028..d6841540): -gpuprofile on R5VK (Vulkan timestamps, Seq/ and Combine/ zones),
+  double-buffered native frame resources (no 7 ms frame-start wait), post host reads owned inputs in place
+  (r__vk_host_inplace), bullet tracers drawn natively, native G-buffer straight into the engine's targets
+  (r__vk_gb_direct; no seed). Bunker 1440p q1: 64 -> 70.5 fps (DX11 ~76). Options menu: R4 options shown on r5vk,
+  Vulkan page (FSR2), volumetric quality slider (Z.O.N.E 62fe5c7).
 - Stage 9 M5 step 8 (2026-10-20, engine a5e454c2, ad0f594d, eab9440b, 0ac4a886, ad750955): R5VK has no
   D3D11 device or D3D11 objects at all and imports neither d3d11.dll nor d3dx11_43.dll. HW.Dev / HW.Ctx
   (renamed from pDevice / pContext) are VkRenderDevice / VkRenderContext - non-COM, D3D11 signatures, native
