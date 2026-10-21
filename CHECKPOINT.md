@@ -1,16 +1,25 @@
-# Checkpoint -- 2026-10-12 (native shadows + lighting islands)
+# Checkpoint -- 2026-10-21 (G-buffer with game shaders: SSS port stage 1)
 
 Native VK post-process host (7.11, increments 1-8b), then MT plan steps 1, 2, 6, 7 (see
 MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `d6841540df3ddc0281afb22f83c16eafb9897760` | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `fab672a2` (local; unpushed since `7c5c2028`) | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
 | Z.O.N.E (docs, harness) | `master` | `c651f8d` (parent of the commit updating this file) | `9ae05b9` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
+- SSS / Enhanced Shaders port, stage 1 (2026-10-21, engine fab672a2): __vk_gb_game_shaders 1 draws every
+  G-buffer item with its own deffer shaders (main-pass replay; __vk_gb_replay replays uncovered draws by
+  default). Replay ring 16 MB with read-window allocation. VkNativePostScope runs post phases natively that
+  had no session (all SSS phases; the standard chain under ssfx_taa). ES + SSS 23 + Atmospherics: surfaces
+  correct, but the frame is far too dark vs DX11 - next: per-pass DX11 comparison (luminance / AO / SSS
+  shadows), ssfx_ssr pipeline decline, DOF target decline, shadow_direct_terrain casters, spot volumetric.
+  Test install: B:\STALKER-ZONE\_mod_backups\20261021-1159-es-sss23-atmos-shaders (restored; game folder = stable).
+- Fixes 2026-10-21: Dead City spawn crash (df85e7a5, stale ISpatial casts), view-dependent lighting / shafts /
+  torch (65b6d00d: smap-incomplete decline, lmapE casters, per-shader constant buffers).
 - Perf pass (2026-10-20, engine 7c5c2028..d6841540): -gpuprofile on R5VK (Vulkan timestamps, Seq/ and Combine/ zones),
   double-buffered native frame resources (no 7 ms frame-start wait), post host reads owned inputs in place
   (r__vk_host_inplace), bullet tracers drawn natively, native G-buffer straight into the engine's targets
