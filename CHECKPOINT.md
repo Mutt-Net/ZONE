@@ -1,11 +1,11 @@
-# Checkpoint -- 2026-10-21 (G-buffer with game shaders: SSS port stage 1)
+# Checkpoint -- 2026-10-25 (SSS / ES on Vulkan: matches DX11)
 
 Native VK post-process host (7.11, increments 1-8b), then MT plan steps 1, 2, 6, 7 (see
 MT_INTEGRATION_PLAN.md).
 
 | Repo | Branch | Commit (checkpoint) | Last pushed to origin |
 |---|---|---|---|
-| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `fab672a2` (local; unpushed since `7c5c2028`) | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
+| engine (`B:\Z.O.N.E\engine`) | `feature/mt-integration` | `6670aaae` (pushed to `a195a102`) | `ad750955e9713e7f5b6fe40c3d2f0d34d2973e2a` |
 | Z.O.N.E (docs, harness) | `master` | `c651f8d` (parent of the commit updating this file) | `9ae05b9` |
 
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
