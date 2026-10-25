@@ -11,6 +11,11 @@ MT_INTEGRATION_PLAN.md).
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
+- 2026-10-25 engine 4eaf60c1 (local, not pushed): main menu video frozen since f90d4ed8 (replay view cache
+  skipped dynamic-texture re-uploads) fixed, plus the staging leak that exposed (vk_virtual_textures_frame now
+  every frame at present). Pause menu under FSR2 switches to native resolution while open (Device.Reset at the
+  top of on_idle; MainMenu skips its vid_restart for that reset). vk_post_host tries an unrewritable game shader
+  (SSS pp_blur / depth_of_field) once, not per frame.
 - SSS / Enhanced Shaders port, stage 1 (2026-10-21, engine fab672a2): __vk_gb_game_shaders 1 draws every
   G-buffer item with its own deffer shaders (main-pass replay; __vk_gb_replay replays uncovered draws by
   default). Replay ring 16 MB with read-window allocation. VkNativePostScope runs post phases natively that
