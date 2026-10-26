@@ -11,7 +11,11 @@ MT_INTEGRATION_PLAN.md).
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
-- 2026-10-25 engine 4eaf60c1 (local, not pushed): main menu video frozen since f90d4ed8 (replay view cache
+- 2026-10-26 engine 9f4f77d4 (local, not pushed): R5VK never told the native caches a pass was deleted (the DX10
+  resource manager lacked the hook); a reset (each pause-menu trip under FSR2) recreated passes at freed addresses
+  that reused stale replay pipelines / constant plans -> phase_ssfx_sss "no texture" + replay_bind crash. Basic
+  Light Settings (r__gamma / saturation / exposure) verified working from the pause menu.
+- 2026-10-25 engine 4eaf60c1 (pushed): main menu video frozen since f90d4ed8 (replay view cache
   skipped dynamic-texture re-uploads) fixed, plus the staging leak that exposed (vk_virtual_textures_frame now
   every frame at present). Pause menu under FSR2 switches to native resolution while open (Device.Reset at the
   top of on_idle; MainMenu skips its vid_restart for that reset). vk_post_host tries an unrewritable game shader
