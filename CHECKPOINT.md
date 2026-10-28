@@ -1,4 +1,4 @@
-# Checkpoint -- 2026-10-25 (SSS / ES on Vulkan: matches DX11)
+# Checkpoint -- 2026-10-28 (options menu regrouped, in-game benchmark, vid_restart crash + VRAM leak)
 
 Native VK post-process host (7.11, increments 1-8b), then MT plan steps 1, 2, 6, 7 (see
 MT_INTEGRATION_PLAN.md).
@@ -11,6 +11,19 @@ MT_INTEGRATION_PLAN.md).
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
+- 2026-10-28 options + benchmark (local, not pushed; engine 202c02cb, 3f616593, d81836eb; Z.O.N.E cbad5ad):
+  - Video-option applies from the in-game menu crashed R5VK intermittently (vid_restart Reset ran inside FrameMove):
+    now RequestReset -> top of on_idle, merged with MainMenu's second reset / the FSR2 switch.
+  - Every vid_restart leaked the previous render-target set (~200 MB VRAM): CopyResource/ResolveSubresource args
+    used CTexture::surface_get() (AddRefs) - per frame. surface_peek() at those sites. After ~25 changes R5VK ran
+    out of VRAM and drew the world black. DX11 had the same leak. vk_owned_rts stats warn on duplicate names.
+  - Video tab: Display / Quality / Lighting & Shadows / Effects / HDR / Benchmark (modxml_zone_video_options.script,
+    zone_video_options.xml - labels + descriptions for all). Added: auto exposure + speed, lens flares, water
+    reflections, volumetric quality; ls_squality full range.
+  - Benchmark: Options > Video > Benchmark (zone_benchmark.script / xrGame zone_benchmark.cpp): orbit or recorded
+    routes, warm-up lap, frozen or live world, CPU + GPU-zone timing, appdataenchmarks results + history.csv,
+    4 shots (HDR10 shots converted to SDR), results window, per-setting cost sweep with a noise baseline.
+  - Option sweep tool: scratchpad opt_func.ps1 (each option applied as the menu does, captured paused, restored).
 - 2026-10-26 engine be9104a6 (local, not pushed): choppy NPC / mutant / door animation since the CDSGraphManager
   swap - it never called CalculateBones(TRUE) for visible skeletons (CalculateBonesThread is an empty stub), so they
   only got the 100 ms far-object update. Restored as in r__dsgraph_build.cpp; dog head pose changes 334/335 frames
@@ -28,8 +41,10 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
   every frame at present). Pause menu under FSR2 switches to native resolution while open (Device.Reset at the
   top of on_idle; MainMenu skips its vid_restart for that reset). vk_post_host tries an unrewritable game shader
   (SSS pp_blur / depth_of_field) once, not per frame.
-- SSS / Enhanced Shaders port, stage 1 (2026-10-21, engine fab672a2): __vk_gb_game_shaders 1 draws every
-  G-buffer item with its own deffer shaders (main-pass replay; __vk_gb_replay replays uncovered draws by
+- SSS / Enhanced Shaders port, stage 1 (2026-10-21, engine fab672a2): 
+__vk_gb_game_shaders 1 draws every
+  G-buffer item with its own deffer shaders (main-pass replay; 
+__vk_gb_replay replays uncovered draws by
   default). Replay ring 16 MB with read-window allocation. VkNativePostScope runs post phases natively that
   had no session (all SSS phases; the standard chain under ssfx_taa). ES + SSS 23 + Atmospherics: surfaces
   correct, but the frame is far too dark vs DX11 - next: per-pass DX11 comparison (luminance / AO / SSS
