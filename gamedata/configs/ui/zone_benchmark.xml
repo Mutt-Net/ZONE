@@ -1,0 +1,25 @@
+<w>
+    <!-- zone_benchmark.xml - the benchmark's results window (zone_benchmark.script): the latest runs, then the
+         last run's breakdown or the setting costs. -->
+    <zone_benchmark x="0" y="0" width="1024" height="768">
+
+        <background x="40" y="40" width="944" height="688" stretch="1"/>
+
+        <title x="64" y="54" width="896" height="28">
+            <text font="graffiti22" r="180" g="210" b="180" align="l"/>
+        </title>
+
+        <history x="64" y="96" width="896" height="330">
+            <text font="letterica16" r="200" g="200" b="200" align="l" vert_align="t" complex_mode="1"/>
+        </history>
+
+        <detail x="64" y="440" width="896" height="250">
+            <text font="letterica16" r="190" g="210" b="190" align="l" vert_align="t" complex_mode="1"/>
+        </detail>
+
+        <footer x="64" y="698" width="896" height="20">
+            <text font="letterica16" r="110" g="110" b="110" align="l"/>
+        </footer>
+
+    </zone_benchmark>
+</w>

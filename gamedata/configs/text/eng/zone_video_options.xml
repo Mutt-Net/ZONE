@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<!-- modxml_zone_video_options.script (the Video tab) and zone_benchmark.script; generated, see the commit -->
+	<string id="ui_mm_video_display_renderer">
+		<text>Render Type</text>
+	</string>
+	<string id="ui_mm_video_display_renderer_desc">
+		<text>The renderer. Vulkan is this build's renderer; DX11 is the stock one. Takes effect after a game restart.</text>
+	</string>
+	<string id="ui_mm_video_display_resolution">
+		<text>Resolution</text>
+	</string>
+	<string id="ui_mm_video_display_resolution_desc">
+		<text>Output resolution.</text>
+	</string>
+	<string id="ui_mm_video_display_screen_mode">
+		<text>Screen Mode</text>
+	</string>
+	<string id="ui_mm_video_display_screen_mode_desc">
+		<text>Fullscreen, borderless window or window.</text>
+	</string>
+	<string id="ui_mm_video_display_v_sync">
+		<text>Vertical Sync</text>
+	</string>
+	<string id="ui_mm_video_display_v_sync_desc">
+		<text>Waits for the display refresh: no tearing, adds latency, caps the frame rate at the refresh rate.</text>
+	</string>
+	<string id="ui_mm_video_display_framelimit">
+		<text>FPS Limiter</text>
+	</string>
+	<string id="ui_mm_video_display_framelimit_desc">
+		<text>Caps the frame rate. 0 = no cap. A cap a little under the refresh rate keeps frame pacing even without V-Sync.</text>
+	</string>
+	<string id="ui_mm_video_display_fov">
+		<text>FOV</text>
+	</string>
+	<string id="ui_mm_video_display_fov_desc">
+		<text>Field of view of the world, in degrees.</text>
+	</string>
+	<string id="ui_mm_video_display_hud_fov">
+		<text>HUD FOV</text>
+	</string>
+	<string id="ui_mm_video_display_hud_fov_desc">
+		<text>Field of view of the weapon and hands.</text>
+	</string>
+	<string id="ui_mm_video_display_gamma">
+		<text>Gamma</text>
+	</string>
+	<string id="ui_mm_video_display_contrast">
+		<text>Color Saturation</text>
+	</string>
+	<string id="ui_mm_video_display_brightness">
+		<text>Brightness</text>
+	</string>
+	<string id="ui_mm_video_display_lighting">
+		<text>Basic Light Settings</text>
+	</string>
+	<string id="ui_mm_video_display_lighting_desc">
+		<text>Gamma, exposure and saturation of the final image, adjusted live in game.</text>
+	</string>
+	<string id="ui_mm_video_quality_fsr2">
+		<text>FSR 2 Upscaling</text>
+	</string>
+	<string id="ui_mm_video_quality_fsr2_desc">
+		<text>Renders the world at a lower resolution and upscales it with AMD FSR 2 (temporal). The biggest single performance setting. Takes effect on the next save load.</text>
+	</string>
+	<string id="ui_mm_video_quality_render_scale">
+		<text>Render Scale</text>
+	</string>
+	<string id="ui_mm_video_quality_render_scale_desc">
+		<text>Internal resolution with FSR 2 on: 1.00 = native (FSR 2 as anti-aliasing), 0.77 = Ultra Quality, 0.67 = Quality, 0.59 = Balanced, 0.50 = Performance. Takes effect on the next save load.</text>
+	</string>
+	<string id="ui_mm_video_quality_fsr2_sharpness">
+		<text>FSR 2 Sharpness</text>
+	</string>
+	<string id="ui_mm_video_quality_fsr2_sharpness_desc">
+		<text>Sharpening after the upscale. Live.</text>
+	</string>
+	<string id="ui_mm_video_quality_ssample">
+		<text>Anti-aliasing</text>
+	</string>
+	<string id="ui_mm_video_quality_ssample_list">
+		<text>MSAA</text>
+	</string>
+	<string id="ui_mm_video_quality_ssample_list_desc">
+		<text>Multisample anti-aliasing (DX11 only). Very expensive with the deferred renderer.</text>
+	</string>
+	<string id="ui_mm_video_quality_smaa">
+		<text>SMAA</text>
+	</string>
+	<string id="ui_mm_video_quality_smaa_desc">
+		<text>Edge anti-aliasing after the frame is rendered. Cheap; not needed with FSR 2 (which anti-aliases itself).</text>
+	</string>
+	<string id="ui_mm_video_quality_tf_aniso">
+		<text>Anisotropic Filtering</text>
+	</string>
+	<string id="ui_mm_video_quality_tf_aniso_desc">
+		<text>Texture filtering at grazing angles (ground, walls into the distance). 16x is nearly free on current GPUs.</text>
+	</string>
+	<string id="ui_mm_video_quality_mipbias">
+		<text>Texture MIP Bias</text>
+	</string>
+	<string id="ui_mm_video_quality_mipbias_desc">
+		<text>Shifts which texture detail level is used: negative = sharper (can shimmer), positive = blurrier.</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_textures">
+		<text>Detailed Textures</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_bump">
+		<text>Detail Bump</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_bump_desc">
+		<text>Close-up detail normal maps on terrain and surfaces.</text>
+	</string>
+	<string id="ui_mm_video_quality_steep_parallax">
+		<text>Steep Parallax</text>
+	</string>
+	<string id="ui_mm_video_quality_steep_parallax_desc">
+		<text>Parallax occlusion on surfaces that have height maps: bricks and stones look three-dimensional up close.</text>
+	</string>
+	<string id="ui_mm_video_quality_enable_tessellation">
+		<text>Tessellation</text>
+	</string>
+	<string id="ui_mm_video_quality_enable_tessellation_desc">
+		<text>Hardware tessellation (DX11 only).</text>
+	</string>
+	<string id="ui_mm_video_quality_vis_distance">
+		<text>World Draw Distance</text>
+	</string>
+	<string id="ui_mm_video_quality_vis_distance_desc">
+		<text>How far the world is drawn. Lower = faster in open areas, objects pop in sooner.</text>
+	</string>
+	<string id="ui_mm_video_quality_geometry_lod">
+		<text>Object Detail</text>
+	</string>
+	<string id="ui_mm_video_quality_geometry_lod_desc">
+		<text>When models switch to their simpler versions. Lower = sooner (faster, more visible popping).</text>
+	</string>
+	<string id="ui_mm_video_quality_optimize_static_geom">
+		<text>Static Objects</text>
+	</string>
+	<string id="ui_mm_video_quality_optimize_static_geom_desc">
+		<text>Skips small static objects in the distance. Higher = more skipped.</text>
+	</string>
+	<string id="ui_mm_video_quality_optimize_dynamic_geom">
+		<text>Dynamic Objects</text>
+	</string>
+	<string id="ui_mm_video_quality_optimize_dynamic_geom_desc">
+		<text>Skips small moving objects (characters, items) in the distance. Higher = more skipped.</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_density">
+		<text>Grass Density</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_density_desc">
+		<text>Grass density. Takes effect after a game restart.</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_radius">
+		<text>Grass Rendering Distance</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_radius_desc">
+		<text>How far grass is drawn. Takes effect after a game restart.</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_height">
+		<text>Grass Size</text>
+	</string>
+	<string id="ui_mm_video_quality_detail_height_desc">
+		<text>Grass blade height. Takes effect after a game restart.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sun">
+		<text>Sun Light and Shadows</text>
+	</string>
+	<string id="ui_mm_video_lighting_sun_desc">
+		<text>The sun as a light: outdoor sunlight and the sun's shadows (cascaded shadow maps). Off = ambient light only outdoors, no sun shadows: flat, but much faster. Little effect indoors.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sun_quality">
+		<text>Sun Shadow Quality</text>
+	</string>
+	<string id="ui_mm_video_lighting_sun_quality_desc">
+		<text>Resolution and filtering of the sun's shadows.</text>
+	</string>
+	<string id="ui_mm_video_lighting_optimize_shadow_geom">
+		<text>Distant Shadow Culling</text>
+	</string>
+	<string id="ui_mm_video_lighting_optimize_shadow_geom_desc">
+		<text>Leaves out small distant shadow casters. Can remove some very long shadows at sunrise and sunset.</text>
+	</string>
+	<string id="ui_mm_video_lighting_actor_shadow">
+		<text>Player Shadow</text>
+	</string>
+	<string id="ui_mm_video_lighting_actor_shadow_desc">
+		<text>Your own body casts a shadow.</text>
+	</string>
+	<string id="ui_mm_video_lighting_grass_shadow">
+		<text>Grass Shadows</text>
+	</string>
+	<string id="ui_mm_video_lighting_grass_shadow_desc">
+		<text>Grass casts sun shadows. Expensive in fields.</text>
+	</string>
+	<string id="ui_mm_video_lighting_slight_fade">
+		<text>Lighting Distance</text>
+	</string>
+	<string id="ui_mm_video_lighting_slight_fade_desc">
+		<text>How far lamps, torches and other local lights are drawn.</text>
+	</string>
+	<string id="ui_mm_video_lighting_ls_squality">
+		<text>Light Shadow Quality</text>
+	</string>
+	<string id="ui_mm_video_lighting_ls_squality_desc">
+		<text>Shadow map resolution for lamps and torches. 1 = stock, above 1 = sharper and more expensive (2 is twice the resolution).</text>
+	</string>
+	<string id="ui_mm_video_lighting_ai_torch">
+		<text>Stalkers Use Headlamps</text>
+	</string>
+	<string id="ui_mm_video_lighting_ai_torch_desc">
+		<text>Other stalkers' headlamps light the scene and cast shadows at night. Costs performance in crowded places.</text>
+	</string>
+	<string id="ui_mm_video_lighting_ssao_mode">
+		<text>SSAO Mode</text>
+	</string>
+	<string id="ui_mm_video_lighting_ssao_mode_desc">
+		<text>Ambient occlusion: contact shadows in corners and under objects. SSDO is the cheapest, HDAO the most expensive. Screen Space Shaders replaces this with its own AO when installed.</text>
+	</string>
+	<string id="ui_mm_video_lighting_ssao">
+		<text>SSAO Quality</text>
+	</string>
+	<string id="ui_mm_video_lighting_ssao_desc">
+		<text>Ambient occlusion quality.</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_lights">
+		<text>Volumetric Light</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_lights_desc">
+		<text>Light shafts from lamps and torches through dust and fog.</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_quality">
+		<text>Volumetric Light Quality</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_quality_desc">
+		<text>Slices per volumetric light. A large cost indoors (each light is drawn across the screen once per slice); 1-2 look nearly the same as 5.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_mode">
+		<text>Sun Rays Mode</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_mode_desc">
+		<text>Sun rays: volumetric (through geometry, expensive), screen space (cheap, only with the sun on screen) or both.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_quality">
+		<text>Sun Rays Quality (Volumetric)</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_quality_desc">
+		<text>Quality of the volumetric sun rays.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_value">
+		<text>Sun Rays Main Intensity</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_value_desc">
+		<text>Strength of the sun rays.</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_min">
+		<text>Sun Rays Base Intensity</text>
+	</string>
+	<string id="ui_mm_video_lighting_sunshafts_min_desc">
+		<text>Strength of the sun rays when the sun is behind you.</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_smoke">
+		<text>Volumetric Smoke</text>
+	</string>
+	<string id="ui_mm_video_lighting_volumetric_smoke_desc">
+		<text>Volumetric smoke (DX11 only).</text>
+	</string>
+	<string id="ui_mm_video_lighting_tonemap">
+		<text>Auto Exposure</text>
+	</string>
+	<string id="ui_mm_video_lighting_tonemap_desc">
+		<text>The eye adapts to the scene: dark interiors brighten, bright exteriors darken over a few seconds. Off = one fixed exposure.</text>
+	</string>
+	<string id="ui_mm_video_lighting_tonemap_adaptation">
+		<text>Exposure Adaptation Speed</text>
+	</string>
+	<string id="ui_mm_video_lighting_tonemap_adaptation_desc">
+		<text>How fast auto exposure adapts. Higher = faster.</text>
+	</string>
+	<string id="ui_mm_video_lighting_lens_flares">
+		<text>Lens Flares</text>
+	</string>
+	<string id="ui_mm_video_lighting_lens_flares_desc">
+		<text>Flares from the sun and bright lights.</text>
+	</string>
+	<string id="ui_mm_video_effects_soft_particles">
+		<text>Soft Particles</text>
+	</string>
+	<string id="ui_mm_video_effects_soft_particles_desc">
+		<text>Smoke, dust and fire fade where they meet geometry instead of showing hard edges.</text>
+	</string>
+	<string id="ui_mm_video_effects_soft_water">
+		<text>Soft Water</text>
+	</string>
+	<string id="ui_mm_video_effects_soft_water_desc">
+		<text>Water fades where it meets the shore.</text>
+	</string>
+	<string id="ui_mm_video_effects_dynamic_wet_surfaces">
+		<text>Wet Surfaces</text>
+	</string>
+	<string id="ui_mm_video_effects_dynamic_wet_surfaces_desc">
+		<text>Surfaces get wet in rain.</text>
+	</string>
+	<string id="ui_mm_video_effects_water_reflections">
+		<text>Water Reflections</text>
+	</string>
+	<string id="ui_mm_video_effects_water_reflections_desc">
+		<text>The world reflects in water.</text>
+	</string>
+	<string id="ui_mm_video_effects_dof_enable">
+		<text>Depth of Field</text>
+	</string>
+	<string id="ui_mm_video_effects_dof_enable_desc">
+		<text>Depth of field while aiming and in dialogs.</text>
+	</string>
+	<string id="ui_mm_video_effects_mblur_enable">
+		<text>Motion Blur</text>
+	</string>
+	<string id="ui_mm_video_effects_mblur_enable_desc">
+		<text>Camera motion blur.</text>
+	</string>
+	<string id="ui_mm_video_effects_mblur">
+		<text>Motion Blur Amount</text>
+	</string>
+	<string id="ui_mm_video_effects_mblur_desc">
+		<text>Strength of the motion blur.</text>
+	</string>
+	<string id="ui_mm_video_effects_particle_update_mod_desc">
+		<text>How often particles update: 1 = 30 times a second, 0.5 = 60. Lower = smoother effects, more CPU.</text>
+	</string>
+	<string id="ui_mm_video_effects_render_short_tracers_desc">
+		<text>Draws tracers for shots at close range too.</text>
+	</string>
+	<string id="ui_mm_video_effects_allow_silencer_hide_tracer_desc">
+		<text>Suppressed weapons fire no visible tracers.</text>
+	</string>
+	<string id="ui_mm_video_effects_g_wallmark_range_static_desc">
+		<text>Distance at which bullet holes and blood on walls are drawn.</text>
+	</string>
+	<string id="ui_mm_video_effects_g_wallmark_range_skeleton_desc">
+		<text>Distance at which wounds and blood on characters are drawn.</text>
+	</string>
+	<string id="ui_mm_video_benchmark_route">
+		<text>Route</text>
+	</string>
+	<string id="ui_mm_video_benchmark_route_desc">
+		<text>Where the camera goes. Look around: a full turn in place from where you stand, works anywhere. Recorded routes: your own paths on this level (record them below).</text>
+	</string>
+	<string id="ui_mm_video_benchmark_seconds">
+		<text>Length (s)</text>
+	</string>
+	<string id="ui_mm_video_benchmark_seconds_desc">
+		<text>How long the run lasts (look around only; a recorded route takes its own time).</text>
+	</string>
+	<string id="ui_mm_video_benchmark_freeze">
+		<text>Freeze the World</text>
+	</string>
+	<string id="ui_mm_video_benchmark_freeze_desc">
+		<text>On: the world stops during the run, so runs with different settings show the same frames (compare settings, take shots). Off: AI, physics and animation keep running (closer to play, less repeatable).</text>
+	</string>
+	<string id="ui_mm_video_benchmark_label">
+		<text>Label</text>
+	</string>
+	<string id="ui_mm_video_benchmark_label_desc">
+		<text>A name for this run in the results (for example the setting you changed).</text>
+	</string>
+	<string id="ui_mm_video_benchmark_run">
+		<text>Run Benchmark</text>
+	</string>
+	<string id="ui_mm_video_benchmark_run_desc">
+		<text>Closes the menu and runs. Results: average fps, 1% / 0.1% lows, frame time percentiles, stutters, CPU and GPU time with a breakdown per render stage, what limits the frame, and four screenshots at the same points of the route each time.</text>
+	</string>
+	<string id="ui_mm_video_benchmark_cost">
+		<text>Measure Setting Costs</text>
+	</string>
+	<string id="ui_mm_video_benchmark_cost_desc">
+		<text>A short run at your settings, then one per graphics setting switched to its cheapest value: how many milliseconds each costs here. About 3 minutes; your settings are restored after each run.</text>
+	</string>
+	<string id="ui_mm_video_benchmark_results">
+		<text>Show Results</text>
+	</string>
+	<string id="ui_mm_video_benchmark_results_desc">
+		<text>Previous runs, the last run's GPU breakdown and the files.</text>
+	</string>
+	<string id="ui_mm_video_benchmark_record_name">
+		<text>Route Name</text>
+	</string>
+	<string id="ui_mm_video_benchmark_record_name_desc">
+		<text>Name of the route to record on this level.</text>
+	</string>
+	<string id="ui_mm_video_benchmark_record_seconds">
+		<text>Recording Length (s)</text>
+	</string>
+	<string id="ui_mm_video_benchmark_record">
+		<text>Record Route</text>
+	</string>
+	<string id="ui_mm_video_benchmark_record_desc">
+		<text>Closes the menu and records your camera for the set time: walk and look around as you like. The route then appears in the Route list on this level.</text>
+	</string>
+	<string id="ui_mm_video_hdr_enabled_desc">
+		<text>HDR10 is incompatible with MSAA, enabling HDR will disable MSAA</text>
+	</string>
+	<string id="ui_mm_video_hdr_whitepoint_nits_desc">
+		<text>The maximum luminance of your monitor. DisplayHDR 400 = 400 nits, HDR Peak 1000 = 1000 nits</text>
+	</string>
+	<string id="ui_mm_video_hdr_ui_nits_desc">
+		<text>The maximum luminance of the UI. Use a value at or below the monitor peak that is comfortable.</text>
+	</string>
+	<string id="ui_mm_video_hdr_pda_intensity_desc">
+		<text>Intensity (1 = 100%, 0 = 0%) of the PDA's display. Adjust if the PDA's display is too bright.</text>
+	</string>
+	<string id="ui_mm_video_hdr_colorspace_desc">
+		<text>The target color space to render to. If your monitor has good coverage of a larger color space (DCI-P3 or Rec.2020) use one of those over sRGB.</text>
+	</string>
+	<string id="ui_mm_video_hdr_tonemapper_desc">
+		<text>The tonemapping operator to use. The tonemapper determines the look and contrast of the image.</text>
+	</string>
+	<string id="ui_mm_video_hdr_tonemap_mode_desc">
+		<text>Whether the tonemapper operates on color or luminance. Luminance mode prevents hue shifts but can look flat compared to color mode.</text>
+	</string>
+	<string id="ui_mm_video_hdr_brightness_desc">
+		<text>Adjusts the lift of the image. Primarily affects shadows. Adjust if the image is too bright or dark.</text>
+	</string>
+	<string id="ui_mm_video_hdr_gamma_desc">
+		<text>Adjusts the gamma of the image. Primarily affects midtones. Adjust if the image is too bright or dark.</text>
+	</string>
+	<string id="ui_mm_video_hdr_exposure_desc">
+		<text>Adjusts the gain of the image. Primarily affects highlights. Adjust if the image is too bright or dark.</text>
+	</string>
+	<string id="ui_mm_video_hdr_contrast_desc">
+		<text>Adjusts the contrast of the image.</text>
+	</string>
+	<string id="ui_mm_video_hdr_contrast_middle_gray_desc">
+		<text>The fixed point for contrast adjustments. Lower values make the contrast setting affect dark regions less and bright regions more, higher values do the opposite.</text>
+	</string>
+	<string id="ui_mm_video_hdr_saturation_desc">
+		<text>Adjusts image saturation.</text>
+	</string>
+	<string id="ui_mm_video_hdr_ui_saturation_desc">
+		<text>Adjusts UI saturation weighted by transparency. This is a corrective factor that is proportional to the element's transparency.</text>
+	</string>
+	<string id="ui_mm_video_hdr_bloom_on_desc">
+		<text>Turns the HDR bloom on or off. Disable the old bloom with 'r2_ls_bloom_threshold 1'. Can affect performance.</text>
+	</string>
+	<string id="ui_mm_video_hdr_bloom_blur_passes_desc">
+		<text>Determines how large the bloom is. Larger values increase the size of the bloom effect. Can affect performance.</text>
+	</string>
+	<string id="ui_mm_video_hdr_bloom_blur_scale_desc">
+		<text>Fine-grained adjustment of the bloom radius.</text>
+	</string>
+	<string id="ui_mm_video_hdr_bloom_intensity_desc">
+		<text>Adjusts the strength of the bloom. Larger values are more hazy.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_on_desc">
+		<text>Turns the HDR lens flare on or off. Can affect performance.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_threshold_desc">
+		<text>Sets the minimum brightness something must be to create a lens flare</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_power_desc">
+		<text>Adjusts the overall strength of the lens flare effect.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_ghosts_desc">
+		<text>Adjusts the number of lens ghosts created by the lens flare effect. Can affect performance.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_ghost_dispersal_desc">
+		<text>Adjusts the scale and spacing of lens ghosts created by the lens flare effect.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_center_falloff_desc">
+		<text>Adjusts the falloff radius (from the center of the screen) of image contribution to lens flares. Smaller values cause more of the image to create intense lens flares.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_halo_scale_desc">
+		<text>Adjusts the scale of the lens halo reflections. Larger values can place the halo outside the bounds of the screen.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_halo_ca_desc">
+		<text>Adjusts the amount of chromatic aberration on lens halos.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_ghost_ca_desc">
+		<text>Adjusts the amount of chromatic aberration on lens ghosts.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_blur_passes_desc">
+		<text>Adjusts the amount of blur applied to lens flares. Can affect performance.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_blur_scale_desc">
+		<text>Fine-grained adjustment of the lens flare blur radius.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_ghost_intensity_desc">
+		<text>Adjusts the strength of lens ghosts.</text>
+	</string>
+	<string id="ui_mm_video_hdr_flare_halo_intensity_desc">
+		<text>Adjusts the strength of lens halos.</text>
+	</string>
+	<string id="ui_mm_video_hdr_sun_on_desc">
+		<text>Enables or disables the HDR sun rendering which takes better advantage of bloom and lens flares.</text>
+	</string>
+	<string id="ui_mm_video_hdr_sun_intensity_desc">
+		<text>Adjusts the brightness of the HDR sun.</text>
+	</string>
+	<string id="ui_mm_video_hdr_sun_inner_radius_desc">
+		<text>Adjusts the inner radius of the HDR sun rendering. The inner radius is the region of full intensity.</text>
+	</string>
+	<string id="ui_mm_video_hdr_sun_outer_radius_desc">
+		<text>Adjusts the outer radius of the HDR sun rendering. The outer radius fades between full intensity and 0.</text>
+	</string>
+	<string id="ui_mm_menu_display">
+		<text>Display</text>
+	</string>
+	<string id="ui_mm_menu_quality">
+		<text>Quality</text>
+	</string>
+	<string id="ui_mm_menu_lighting">
+		<text>Lighting &amp; Shadows</text>
+	</string>
+	<string id="ui_mm_menu_effects">
+		<text>Effects</text>
+	</string>
+	<string id="ui_mm_menu_hdr">
+		<text>HDR</text>
+	</string>
+	<string id="ui_mm_menu_benchmark">
+		<text>Benchmark</text>
+	</string>
+	<string id="ui_mm_title_video_quality">
+		<text>Quality</text>
+	</string>
+	<string id="ui_mm_title_video_lighting">
+		<text>Lighting and Shadows</text>
+	</string>
+	<string id="ui_mm_title_video_effects">
+		<text>Effects</text>
+	</string>
+	<string id="ui_mm_title_video_benchmark">
+		<text>Benchmark</text>
+	</string>
+	<string id="ui_mm_header_fsr2">
+		<text>FSR 2 Upscaling (Vulkan)</text>
+	</string>
+	<string id="ui_mm_desc_fsr2">
+		<text>FSR 2 and render scale take effect on the next save load.</text>
+	</string>
+	<string id="ui_mm_header_antialiasing">
+		<text>Anti-aliasing</text>
+	</string>
+	<string id="ui_mm_header_textures">
+		<text>Textures</text>
+	</string>
+	<string id="ui_mm_header_sun">
+		<text>Sun</text>
+	</string>
+	<string id="ui_mm_header_lights">
+		<text>Lamps and Torches</text>
+	</string>
+	<string id="ui_mm_header_ao">
+		<text>Ambient Occlusion</text>
+	</string>
+	<string id="ui_mm_header_volumetrics">
+		<text>Volumetrics</text>
+	</string>
+	<string id="ui_mm_header_exposure">
+		<text>Exposure</text>
+	</string>
+	<string id="ui_mm_header_particles">
+		<text>Particles</text>
+	</string>
+	<string id="ui_mm_header_wallmarks">
+		<text>Decals</text>
+	</string>
+	<string id="ui_mm_header_bench_route">
+		<text>Record a Route</text>
+	</string>
+	<string id="ui_mm_desc_video_benchmark">
+		<text>Flies the camera along a route with the HUD hidden and measures every frame. Run it, change settings, run again with a new label, and compare in Results. Files: appdata\benchmarks; screenshots: appdata\screenshots\bench_*.</text>
+	</string>
+	<string id="ui_mm_lst_bench_orbit">
+		<text>Look around (360)</text>
+	</string>
+	<string id="st_bench_title">
+		<text>Z.O.N.E  //  BENCHMARK</text>
+	</string>
+	<string id="st_bench_footer">
+		<text>ESC closes  -  every run: appdata\benchmarks (summary .txt with all settings, per-frame .csv, history.csv); shots: appdata\screenshots\bench_*</text>
+	</string>
+	<string id="st_bench_no_runs">
+		<text>No runs yet: Options &gt; Video &gt; Benchmark &gt; Run Benchmark.</text>
+	</string>
+	<string id="st_bench_history_head">
+		<text>Latest runs (newest first):</text>
+	</string>
+	<string id="st_bench_history_row">
+		<text>%s  %s  -  %s, %s, %s s, %s:  %.1f fps, 1%% low %.1f, GPU %.2f ms, CPU %.2f ms  (%s)</text>
+	</string>
+	<string id="st_bench_world_frozen">
+		<text>frozen</text>
+	</string>
+	<string id="st_bench_world_running">
+		<text>world running</text>
+	</string>
+	<string id="st_bench_bound_gpu">
+		<text>GPU-bound</text>
+	</string>
+	<string id="st_bench_bound_cpu">
+		<text>CPU-bound</text>
+	</string>
+	<string id="st_bench_bound_mixed">
+		<text>neither saturated: waits / sync</text>
+	</string>
+	<string id="st_bench_bound_unknown">
+		<text>no GPU timing</text>
+	</string>
+	<string id="st_bench_detail_head">
+		<text>Last run: %s - %s, %s</text>
+	</string>
+	<string id="st_bench_detail_frame">
+		<text>Frame time: average %s ms, 95%% %s ms, 99%% %s ms, worst %s ms; %s stutters (frames over 2.5x the median)</text>
+	</string>
+	<string id="st_bench_detail_cpu">
+		<text>Main thread CPU %s ms (render %s ms, waiting on sync %s ms), GPU %s ms (95%% %s ms): %s</text>
+	</string>
+	<string id="st_bench_detail_zones">
+		<text>GPU ms per stage:</text>
+	</string>
+	<string id="st_bench_detail_files">
+		<text>Files: benchmarks\%s.txt / .csv; shots: screenshots\%s (1-4)</text>
+	</string>
+	<string id="st_bench_done">
+		<text>Benchmark: %.1f fps, 1%% low %.1f, GPU %.2f ms, CPU %.2f ms</text>
+	</string>
+	<string id="st_bench_failed">
+		<text>Benchmark: %s</text>
+	</string>
+	<string id="st_bench_recording">
+		<text>Recording route "%s" for %d s: move and look around</text>
+	</string>
+	<string id="st_bench_route_saved">
+		<text>Route "%s" saved (%.0f s): Options &gt; Video &gt; Benchmark &gt; Route</text>
+	</string>
+	<string id="st_bench_cost_start">
+		<text>Measuring setting costs: %d short runs, about 3 minutes</text>
+	</string>
+	<string id="st_bench_cost_done">
+		<text>Setting costs measured</text>
+	</string>
+	<string id="st_bench_cost_head">
+		<text>Setting costs here (your settings: %.1f fps, frame %.2f ms, GPU %.2f ms; two identical runs differ by %.2f ms). Negative = that much faster with the setting at its cheapest:</text>
+	</string>
+	<string id="st_bench_cost_noise">
+		<text>  - within the noise: no measurable cost here</text>
+	</string>
+	<string id="st_bench_cost_row">
+		<text>%s -&gt; %s:  %+.2f ms frame, %+.2f ms GPU  (%.1f fps)</text>
+	</string>
+</string_table>

@@ -1,0 +1,323 @@
+-- zone_benchmark.script -- the in-game benchmark: Options > Video > Benchmark, and its results window.
+--
+-- The engine side (xrGame/zone_benchmark.cpp) flies the camera along a route with the HUD hidden and records every
+-- frame (CPU timing, GPU time per profiler zone), then writes appdata\benchmarks\<stamp>_<label>.txt / .csv, a line
+-- in benchmarks\history.csv and four screenshots (screenshots\bench_<stamp>_<label>_1..4). It calls
+-- on_bench_finished(status) when a run or a route recording ends.
+--
+--   Run benchmark       the chosen route for the chosen time; the world frozen (repeatable, for comparing
+--                       settings) or running (AI and physics included, closer to play)
+--   Record route        records your own camera path on this level (walk / look around while it runs)
+--   Setting costs       a short frozen run at your settings, then one per setting below switched to its cheap
+--                       value: how many ms each one costs here (settings that apply without a restart)
+--   Results             the history of runs, the last run's GPU breakdown, the setting costs
+
+local OPT = "video/benchmark/"
+local cost_seconds = 12
+
+-- Settings measured by "Setting costs": console command, cheap value. All apply live (no vid_restart).
+local cost_settings = {
+	{ "r2_sun", "off" },
+	{ "r2_ssao", "st_opt_off" },
+	{ "r2_volumetric_lights", "off" },
+	{ "r__volumetric_quality", "1" },
+	{ "r2_sunshafts_mode", "off" },
+	{ "r2_smaa", "off" },
+	{ "r__tf_aniso", "1" },
+	{ "r2_soft_particles", "off" },
+	{ "r__actor_shadow", "off" },
+	{ "rs_vis_distance", "0.4" },
+	{ "r__geometry_lod", "0.1" },
+	{ "r2_ls_squality", "0.5" },
+	{ "r2_slight_fade", "0.2" },
+	{ "r__lens_flares", "off" },
+}
+
+local function path(file)
+	return getFS():update_path("$app_data_root$", "benchmarks\\" .. file)
+end
+
+local function status_fields(status)
+	local t = {}
+	for k, v in string.gmatch(status:gsub("^done ", ""), "([%w_]+)=([^;]*)") do t[k] = v end
+	return t
+end
+
+local function console(cmd) return get_console():get_string(cmd) end
+
+local function msg(text, sec)
+	if actor_menu and actor_menu.set_msg then actor_menu.set_msg(1, text, sec or 8) end
+	printf("ZONE benchmark: %s", text)
+end
+
+local function tr(id, ...) return string.format(game.translate_string(id), ...) end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Options page
+-------------------------------------------------------------------------------------------------------------------
+function route_content()
+	local t = { { "orbit", "ui_mm_lst_bench_orbit" } }
+	local routes = level.present() and console("bench_routes") or ""
+	for name in string.gmatch(routes or "", "[^,]+") do t[#t + 1] = { name, name } end
+	return t
+end
+
+local function opt(id, default)
+	local v = ui_options.get(OPT .. id)
+	if v == nil then return default end
+	return v
+end
+
+local function close_menus(self)
+	self:On_Accept() -- (applies what else is pending; closes the options)
+	exec_console_cmd("main_menu off")
+end
+
+local function start_later(cmd)
+	CreateTimeEvent("zone_benchmark", "start", 1, function()
+		exec_console_cmd(cmd)
+		local s = console("bench_status") or ""
+		if s:find("^failed") then msg(tr("st_bench_failed", s:gsub("^failed ", ""))) end
+		return true
+	end)
+end
+
+local cost -- the setting-cost sweep in progress: { i, base, rows, stamp }
+
+function run_ui(self)
+	close_menus(self)
+	local label = tostring(opt("label", "") or ""):gsub("[^%w%-_]", "_")
+	start_later(string.format("bench_run %d %s %d %s", opt("seconds", 30), opt("route", "orbit"), opt("freeze", true) and 1 or 0,
+		label ~= "" and label or "run"))
+end
+
+function record_ui(self)
+	close_menus(self)
+	local name = tostring(opt("record_name", "route1") or "route1"):gsub("[^%w%-_]", "_")
+	msg(tr("st_bench_recording", name, opt("record_seconds", 30)), 5)
+	start_later(string.format("bench_record %d %s", opt("record_seconds", 30), name ~= "" and name or "route1"))
+end
+
+function costs_ui(self)
+	close_menus(self)
+	cost = { i = 0, rows = {}, stamp = os.date("%Y%m%d-%H%M%S") }
+	msg(tr("st_bench_cost_start", #cost_settings + 2), 6)
+	start_later(string.format("bench_run %d orbit 1 cost_base", cost_seconds))
+end
+
+function results_ui(self)
+	self:On_Cancel()
+	exec_console_cmd("main_menu off")
+	CreateTimeEvent("zone_benchmark", "results", 0.5, function() show_results(); return true end)
+end
+
+local function level_present() return level.present() end
+
+function options_page()
+	return { id = "benchmark", sh = true, gr = {
+		{ id = "slide_bench", type = "slide", link = "ui_options_slider_video_advanced", text = "ui_mm_title_video_benchmark", size = {512,50} },
+		{ id = "desc_bench", type = "desc", text = "ui_mm_desc_video_benchmark", clr = {255,200,200,200} },
+		{ id = "route", type = "list", val = 0, def = "orbit", content = {route_content}, no_str = true },
+		{ id = "seconds", type = "track", val = 2, def = 30, min = 10, max = 120, step = 5 },
+		{ id = "freeze", type = "check", val = 1, def = true },
+		{ id = "label", type = "input", val = 0, def = "" },
+		{ id = "run", type = "button", functor_ui = {run_ui}, precondition = {level_present} },
+		{ id = "cost", type = "button", functor_ui = {costs_ui}, precondition = {level_present} },
+		{ id = "results", type = "button", functor_ui = {results_ui}, precondition = {level_present} },
+		{ id = "line", type = "line" },
+		{ id = "title", type = "title", text = "ui_mm_header_bench_route", align = "l", clr = {255,200,200,200} },
+		{ id = "record_name", type = "input", val = 0, def = "route1" },
+		{ id = "record_seconds", type = "track", val = 2, def = 30, min = 5, max = 120, step = 5 },
+		{ id = "record", type = "button", functor_ui = {record_ui}, precondition = {level_present} },
+	} }
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Engine callback
+-------------------------------------------------------------------------------------------------------------------
+local function cost_next()
+	cost.i = cost.i + 1
+	local s = cost_settings[cost.i]
+	if not s and not cost.base2 then
+		cost.again = true -- (the baseline once more: how far two identical runs differ here)
+		start_later(string.format("bench_run %d orbit 1 cost_base2", cost_seconds))
+		return
+	end
+	if not s then
+		write_costs()
+		local c = cost
+		cost = nil
+		msg(tr("st_bench_cost_done"), 6)
+		CreateTimeEvent("zone_benchmark", "results", 0.5, function() show_results(c); return true end)
+		return
+	end
+	s.orig = console(s[1])
+	exec_console_cmd(s[1] .. " " .. s[2])
+	start_later(string.format("bench_run %d orbit 1 cost_%s", cost_seconds, s[1]))
+end
+
+function on_bench_finished(status)
+	if cost then
+		local s = cost_settings[cost.i]
+		if s and s.orig then exec_console_cmd(s[1] .. " " .. s.orig); s.orig = nil end
+		if not status:find("^done") then
+			msg(tr("st_bench_failed", status:gsub("^failed ", "")))
+			cost = nil
+			return
+		end
+		local f = status_fields(status)
+		if cost.again then cost.base2 = f; cost.again = nil; cost.i = #cost_settings
+		elseif cost.i == 0 then cost.base = f else cost.rows[#cost.rows + 1] = { cmd = s[1], value = s[2], r = f } end
+		CreateTimeEvent("zone_benchmark", "cost_next", 1, function() cost_next(); return true end)
+		return
+	end
+	if status:find("^done route=") then
+		local f = status_fields(status)
+		msg(tr("st_bench_route_saved", f.route or "?", tonumber(f.seconds) or 0))
+	elseif status:find("^done") then
+		local f = status_fields(status)
+		msg(tr("st_bench_done", tonumber(f.avg) or 0, tonumber(f.low1) or 0, tonumber(f.gpu) or 0, tonumber(f.cpu) or 0), 10)
+		CreateTimeEvent("zone_benchmark", "results", 1, function() show_results(); return true end)
+	else
+		msg(tr("st_bench_failed", status:gsub("^failed ", "")))
+	end
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Results
+-------------------------------------------------------------------------------------------------------------------
+local function read_lines(file)
+	local f = io.open(path(file), "r")
+	if not f then return {} end
+	local t = {}
+	for l in f:lines() do t[#t + 1] = l end
+	f:close()
+	return t
+end
+
+local function split(l)
+	local t = {}
+	for v in string.gmatch(l .. ",", "([^,]*),") do t[#t + 1] = v end
+	return t
+end
+
+function write_costs()
+	local f = io.open(path("costs_" .. cost.stamp .. ".txt"), "w")
+	if not f then return end
+	local b = cost.base
+	f:write(string.format("baseline: %s fps, frame %.2f ms (p99 %s), GPU %s ms, main CPU %s ms; again at the end: %s fps (noise %.2f ms)\n", b.avg,
+		1000 / (tonumber(b.avg) or 1), b.p99, b.gpu, b.cpu, cost.base2 and cost.base2.avg or "?", noise_ms(cost)))
+	f:write("setting,cheap value,frame ms saved,gpu ms saved,fps (a saving within the noise: no measurable cost here)\n")
+	for _, r in ipairs(cost.rows) do
+		f:write(string.format("%s,%s,%.2f,%.2f,%s\n", r.cmd, r.value, 1000 / tonumber(b.avg) - 1000 / tonumber(r.r.avg), tonumber(b.gpu) - tonumber(r.r.gpu), r.r.avg))
+	end
+	f:close()
+end
+
+local function history_text()
+	local lines = read_lines("history.csv")
+	if #lines < 2 then return game.translate_string("st_bench_no_runs"), nil end
+	local out = { game.translate_string("st_bench_history_head") }
+	local last
+	for i = #lines, math.max(2, #lines - 13), -1 do
+		local c = split(lines[i])
+		-- stamp,label,level,route,seconds,world,avg_fps,low1_fps,low01_fps,frame_p99_ms,main_cpu_ms,gpu_ms,bound,file
+		if #c >= 14 then
+			out[#out + 1] = tr("st_bench_history_row", c[1], c[2], c[3], c[4], c[5], game.translate_string("st_bench_world_" .. c[6]),
+				tonumber(c[7]) or 0, tonumber(c[8]) or 0, tonumber(c[12]) or 0, tonumber(c[11]) or 0,
+				game.translate_string("st_bench_bound_" .. c[13]))
+			last = last or c[14]
+		end
+	end
+	return table.concat(out, "\\n") -- (UI text breaks lines at a literal backslash-n), last
+end
+
+local function detail_text(file)
+	if not file then return "" end
+	local zones, summary, sect = {}, {}, ""
+	for _, l in ipairs(read_lines(file .. ".txt")) do
+		local s = l:match("^%[(.+)%]$")
+		if s then sect = s
+		else
+			local k, v = l:match("^(.-) = (.*)$")
+			if k then
+				if sect == "summary" then summary[k] = v elseif sect == "gpu_zones" and not k:find("/") then zones[#zones + 1] = { k, tonumber(v) or 0 } end
+			end
+		end
+	end
+	local out = { tr("st_bench_detail_head", summary.label or "?", summary.resolution or "?", summary.renderer or "?") }
+	out[#out + 1] = tr("st_bench_detail_frame", summary.frame_avg_ms or "?", summary.frame_p95_ms or "?", summary.frame_p99_ms or "?",
+		summary.frame_max_ms or "?", summary.stutters or "?")
+	out[#out + 1] = tr("st_bench_detail_cpu", summary.main_cpu_ms or "?", summary.render_cpu_ms or "?", summary.sync_wait_ms or "?",
+		summary.gpu_ms or "?", summary.gpu_p95_ms or "?", game.translate_string("st_bench_bound_" .. (summary.bound or "unknown")))
+	if #zones > 0 then
+		local z = {}
+		for i = 1, math.min(#zones, 8) do z[#z + 1] = string.format("%s %.2f", zones[i][1], zones[i][2]) end
+		out[#out + 1] = game.translate_string("st_bench_detail_zones") .. " " .. table.concat(z, "  |  ")
+	end
+	out[#out + 1] = tr("st_bench_detail_files", file, summary.shots or "")
+	return table.concat(out, "\\n") -- (UI text breaks lines at a literal backslash-n)
+end
+
+function noise_ms(c)
+	if not c.base2 then return 0 end
+	return math.abs(1000 / (tonumber(c.base.avg) or 1) - 1000 / (tonumber(c.base2.avg) or 1))
+end
+
+local function costs_text(c)
+	if not c or not c.base then return "" end
+	local base_ms, base_gpu = 1000 / (tonumber(c.base.avg) or 1), tonumber(c.base.gpu) or 0
+	table.sort(c.rows, function(a, b) return (1000 / tonumber(a.r.avg)) < (1000 / tonumber(b.r.avg)) end)
+	local noise = math.max(noise_ms(c), 0.1)
+	local out = { tr("st_bench_cost_head", tonumber(c.base.avg) or 0, base_ms, base_gpu, noise) }
+	for _, r in ipairs(c.rows) do
+		local d = 1000 / tonumber(r.r.avg) - base_ms
+		out[#out + 1] = tr("st_bench_cost_row", r.cmd, r.value, d, (tonumber(r.r.gpu) or 0) - base_gpu, tonumber(r.r.avg) or 0)
+			.. (math.abs(d) <= noise and game.translate_string("st_bench_cost_noise") or "")
+	end
+	return table.concat(out, "\\n") -- (UI text breaks lines at a literal backslash-n)
+end
+
+class "UIZoneBenchmark" (CUIScriptWnd)
+
+function UIZoneBenchmark:__init() super()
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	self.xml = CScriptXmlInit()
+	self.xml:ParseFile("zone_benchmark.xml")
+	self.background = self.xml:InitStatic("zone_benchmark:background", self)
+	self.background:InitTexture("ui_inGame2_white_rect")
+	self.background:SetTextureColor(GetARGB(235, 12, 14, 12))
+	self.title = self.xml:InitTextWnd("zone_benchmark:title", self)
+	self.history = self.xml:InitTextWnd("zone_benchmark:history", self)
+	self.detail = self.xml:InitTextWnd("zone_benchmark:detail", self)
+	self.footer = self.xml:InitTextWnd("zone_benchmark:footer", self)
+	self.title:SetText(game.translate_string("st_bench_title"))
+	self.footer:SetText(game.translate_string("st_bench_footer"))
+end
+
+function UIZoneBenchmark:Fill(costs)
+	local h, last = history_text()
+	self.history:SetText(h)
+	local d = costs and costs_text(costs) or detail_text(last)
+	self.detail:SetText(d)
+end
+
+function UIZoneBenchmark:OnKeyboard(dik, keyboard_action)
+	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED and dik == DIK_keys.DIK_ESCAPE then
+		self:HideDialog()
+		Unregister_UI("UIZoneBenchmark")
+		return true
+	end
+	return res
+end
+
+local GUI
+function show_results(costs)
+	GUI = GUI or UIZoneBenchmark()
+	GUI:Fill(costs)
+	if not GUI:IsShown() then
+		GUI:ShowDialog(true)
+		Register_UI("UIZoneBenchmark", "zone_benchmark")
+	end
+end

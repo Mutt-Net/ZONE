@@ -1,0 +1,197 @@
+-- modxml_zone_video_options.script -- the Video tab of the options menu, regrouped.
+--
+-- Stock Anomaly keeps almost every graphics option on one long "Advanced" page, HDR10 / particles / wallmarks
+-- under Modded Exes > Visual, and only knows renderer_r1..r4. Installed the way ui_options_modded_exes is
+-- (wrapping ui_options.init_opt_base, run by dxml_core's modxml_* loader), this:
+--   * makes for_renderer treat renderer_r5vk (Vulkan, R4's renderer code) as renderer_r4;
+--   * hides the R4 options the Vulkan renderer declines (MSAA, tessellation, volumetric smoke: they stay off);
+--   * replaces Basic / Advanced with Display, Quality, Lighting & Shadows, Effects, HDR and Benchmark pages,
+--     built from the same option tables (so their console commands, ranges and restart flags are unchanged),
+--     with the Vulkan renderer's FSR 2 settings under Quality and HDR10 / particles / wallmarks moved in from
+--     Modded Exes > Visual;
+--   * adds the settings the engine has but the menu did not: volumetric light quality, auto exposure
+--     (on / adaptation speed), lens flares and water reflections; local light shadow quality gets its full range.
+-- An option's label and description are found by its path (ui_mm_video_<page>_<id>[_desc]):
+-- configs\text\eng\zone_video_options.xml has them for every page built here.
+
+local R5VK = "renderer_r5vk"
+local function is_r5vk()
+	return get_console_cmd(0, "renderer") == R5VK
+end
+local function r5vk_only() return is_r5vk() end
+
+-- R4 options R5VK does not support (see vk_null_d3d11_lock / r4.cpp): hidden rather than shown dead.
+local declined = {
+	ssample_list        = true, -- r3_msaa
+	enable_tessellation = true, -- r4_enable_tessellation
+	volumetric_smoke    = true, -- r3_volumetric_smoke
+}
+
+local function find(gr, id)
+	for i, v in ipairs(gr or {}) do
+		if v.id == id then return i, v end
+	end
+end
+
+local function line() return { id = "line", type = "line" } end
+local function title(text, precondition) return { id = "title", type = "title", text = text, align = "l", clr = {255,200,200,200}, precondition = precondition } end
+local function desc(id, text, precondition) return { id = id, type = "desc", text = text, clr = {255,200,75,75}, precondition = precondition } end
+local function slide(id, link, text) return { id = id, type = "slide", link = link, text = text, size = {512,50} } end
+
+local function track_cmd(id, cmd, step, prec, extra)
+	local b = get_console():get_variable_bounds(cmd)
+	local t = { id = id, type = "track", val = 2, cmd = cmd, min = b.min or 0, max = b.max or 1, step = step, prec = prec }
+	for k, v in pairs(extra or {}) do t[k] = v end
+	return t
+end
+
+-- New entries: the engine's settings the stock menu never listed.
+local added = {
+	volumetric_quality = { id = "volumetric_quality", type = "track", val = 2, cmd = "r__volumetric_quality", min = 1, max = 5, step = 1 },
+	tonemap            = { id = "tonemap", type = "check", val = 1, cmd = "r2_tonemap" },
+	lens_flares        = { id = "lens_flares", type = "check", val = 1, cmd = "r__lens_flares" },
+	water_reflections  = { id = "water_reflections", type = "check", val = 1, cmd = "r2_water_reflections", vid = true },
+	fsr2               = { id = "fsr2", type = "check", val = 1, cmd = "r__fsr2", restart = true, precondition = {r5vk_only} },
+	render_scale       = { id = "render_scale", type = "track", val = 2, cmd = "r__render_scale", min = 0.5, max = 1, step = 0.01, prec = 2, restart = true, precondition = {r5vk_only} },
+	fsr2_sharpness     = { id = "fsr2_sharpness", type = "track", val = 2, cmd = "r__fsr2_sharpness", min = 0, max = 1, step = 0.05, prec = 2, precondition = {r5vk_only} },
+}
+
+local function build(basic, advanced, extra)
+	-- the stock option table by id (Basic, then Advanced, then the moved Modded Exes pages), or an added one
+	local function o(id)
+		local _, v = find(basic, id)
+		if not v then _, v = find(advanced, id) end
+		if not v then v = extra[id] end
+		if not v then v = added[id] end
+		if not v then return nil end
+		if is_r5vk() and declined[id] then return nil end
+		return v
+	end
+	local function page(id, items)
+		local gr = {}
+		for _, v in ipairs(items) do
+			if type(v) == "string" then v = o(v) end
+			if v then gr[#gr + 1] = v end
+		end
+		return { id = id, sh = true, gr = gr }
+	end
+
+	local ls = o("ls_squality")
+	if ls then ls.max = 3; ls.step = 0.25; ls.prec = 2 end -- (the engine's range: 0.5 .. 3; the stock slider stopped at 1)
+	added.tonemap_adaptation = track_cmd("tonemap_adaptation", "r2_tonemap_adaptation", 0.1, 1, { max = 5 })
+
+	return {
+		page("display", {
+			slide("slide_vid", "ui_options_slider_video", "ui_mm_title_video_basic"),
+			"renderer", "resolution", "screen_mode", "v_sync", "framelimit",
+			line(),
+			"fov", "hud_fov", "gamma", "contrast", "brightness", "lighting",
+		}),
+		page("quality", {
+			slide("slide_vid_q", "ui_options_slider_video_advanced", "ui_mm_title_video_quality"),
+			"ssfx_settings_hint",
+			title("ui_mm_header_fsr2", {r5vk_only}), desc("desc_fsr2", "ui_mm_desc_fsr2", {r5vk_only}), "fsr2", "render_scale", "fsr2_sharpness",
+			line(), title("ui_mm_header_antialiasing"),
+			"aa_3dss_settings_hint", "ssample", "ssample_list", "smaa",
+			line(), title("ui_mm_header_textures"),
+			"tf_aniso", "mipbias", "detail_textures", "detail_bump", "steep_parallax", "enable_tessellation",
+			line(), title("ui_mm_header_rendering_dist"),
+			"desc_vis_distance", "vis_distance", "geometry_lod", "optimize_static_geom", "optimize_dynamic_geom",
+			line(), title("ui_mm_header_grass"),
+			"detail_density", "detail_radius", "detail_height",
+		}),
+		page("lighting", {
+			slide("slide_vid_l", "ui_options_slider_video_advanced", "ui_mm_title_video_lighting"),
+			title("ui_mm_header_sun"),
+			"sun", "sun_quality", "optimize_shadow_geom", "actor_shadow", "grass_shadow",
+			line(), title("ui_mm_header_lights"),
+			"slight_fade", "ls_squality", "ai_torch",
+			line(), title("ui_mm_header_ao"),
+			"ssao_mode", "ssao",
+			line(), title("ui_mm_header_volumetrics"),
+			"volumetric_lights", "volumetric_quality", "sunshafts_mode", "sunshafts_quality", "sunshafts_value", "sunshafts_min", "volumetric_smoke",
+			line(), title("ui_mm_header_exposure"),
+			"tonemap", "tonemap_adaptation", "lens_flares",
+		}),
+		page("effects", {
+			slide("slide_vid_e", "ui_options_slider_video_advanced", "ui_mm_title_video_effects"),
+			"soft_particles", "soft_water", "dynamic_wet_surfaces", "water_reflections", "dof_enable", "mblur_enable", "mblur",
+			line(), title("ui_mm_header_particles"),
+			"particle_update_mod", "render_short_tracers", "allow_silencer_hide_tracer",
+			line(), title("ui_mm_header_wallmarks"),
+			"g_wallmark_range_static", "g_wallmark_range_skeleton",
+		}),
+	}
+end
+
+-- Modded Exes > Visual: HDR10 moves to its own Video page, particles and wallmarks into Effects. Taken once from
+-- the modded exes' option tree (options_modded_exes_visual.GROUP, the table ui_options_modded_exes inserts after
+-- every modxml_ script has run), which then no longer has them.
+local moved
+local function take_modded_exes()
+	if moved then return moved end
+	moved = { extra = {} }
+	local visual = options_modded_exes_visual and options_modded_exes_visual.GROUP
+	if not visual then return moved end
+	for _, id in ipairs({ "particles", "wallmarks" }) do
+		local i, p = find(visual.gr, id)
+		if p then
+			for _, v in ipairs(p.gr) do
+				if v.cmd then v.hint = "modded_exes_visual_" .. id .. "_" .. v.id; moved.extra[v.id] = v end -- (label kept)
+			end
+			table.remove(visual.gr, i)
+		end
+	end
+	local i, p = find(visual.gr, "hdr10")
+	if p then
+		table.remove(visual.gr, i)
+		p.id = "hdr"
+		for _, v in ipairs(p.gr) do
+			if v.type ~= "slide" and v.type ~= "line" and v.type ~= "title" and v.type ~= "desc" then v.hint = "modded_exes_visual_hdr10_" .. v.id end
+		end
+		moved.hdr = p
+	end
+	return moved
+end
+
+local function patch_options()
+	local _, video = find(ui_options.options, "video")
+	if not video or find(video.gr, "display") then return end
+	local _, basic = find(video.gr, "basic")
+	local _, advanced = find(video.gr, "advanced")
+	if not basic or not advanced then return end
+
+	local mx = take_modded_exes()
+	local extra, hdr = mx.extra, mx.hdr
+	local pages = build(basic.gr, advanced.gr, extra)
+	local i_basic = find(video.gr, "basic")
+	table.remove(video.gr, find(video.gr, "advanced"))
+	table.remove(video.gr, i_basic)
+	for k = #pages, 1, -1 do table.insert(video.gr, i_basic, pages[k]) end
+	local at = i_basic + #pages
+	if hdr then table.insert(video.gr, at, hdr); at = at + 1 end
+	if zone_benchmark then table.insert(video.gr, at, zone_benchmark.options_page()) end
+end
+
+local patched = false
+function on_xml_read()
+	if patched then return end
+	patched = true
+
+	local for_renderer = ui_options.for_renderer
+	ui_options.for_renderer = function(...)
+		if for_renderer(...) then return true end
+		if not is_r5vk() then return false end
+		for _, r in ipairs({...}) do
+			if r == "renderer_r4" then return true end
+		end
+		return false
+	end
+
+	local base = ui_options.init_opt_base
+	ui_options.init_opt_base = function()
+		base()
+		patch_options()
+	end
+	ui_options.init_opt_base()
+end
