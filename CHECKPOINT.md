@@ -14,7 +14,11 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
 - 2026-10-26 engine be9104a6 (local, not pushed): choppy NPC / mutant / door animation since the CDSGraphManager
   swap - it never called CalculateBones(TRUE) for visible skeletons (CalculateBonesThread is an empty stub), so they
   only got the 100 ms far-object update. Restored as in r__dsgraph_build.cpp; dog head pose changes 334/335 frames
-  (was 89/339). Open: user reports lighting flicker at interior/exterior doorways (not reproduced yet).
+  (was 89/339).
+- 2026-10-28 engine 543514ff (local, not pushed): doorway lighting flicker at the Yantar bunker exit
+  (both renderers) - CSector::traverse misread upstream's `VQ_FADE | VQ_SSA && rsDrawPortals` debug branch as
+  `VQ_FADE`, so the main view skipped SSA culling and faded every portal; the next room rendered dark until the
+  camera crossed. Repro: scratchpad door_walk.ps1 (open doors with F held, W walk at time_factor 0.05).
 - 2026-10-26 engine 9f4f77d4 (local, not pushed): R5VK never told the native caches a pass was deleted (the DX10
   resource manager lacked the hook); a reset (each pause-menu trip under FSR2) recreated passes at freed addresses
   that reused stale replay pipelines / constant plans -> phase_ssfx_sss "no texture" + replay_bind crash. Basic
