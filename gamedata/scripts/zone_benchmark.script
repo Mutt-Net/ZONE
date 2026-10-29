@@ -15,21 +15,25 @@
 local OPT = "video/benchmark/"
 local cost_seconds = 12
 
--- Settings measured by "Setting costs": console command, cheap value. All apply live (no vid_restart).
+-- Settings measured by "Setting costs": console command, cheap value, true = applied with a vid_restart (as the
+-- options menu does; the run's warm-up lap covers the reset). Only settings that take effect in the session: the ones
+-- compiled into shaders (SSAO, soft particles, sun / sun-shaft quality, ...) need a game restart and cannot be measured
+-- here.
 local cost_settings = {
 	{ "r2_sun", "off" },
-	{ "r2_ssao", "st_opt_off" },
 	{ "r2_volumetric_lights", "off" },
 	{ "r__volumetric_quality", "1" },
-	{ "r2_sunshafts_mode", "off" },
 	{ "r2_smaa", "off" },
-	{ "r__tf_aniso", "1" },
-	{ "r2_soft_particles", "off" },
+	{ "r__tf_aniso", "1", true },
 	{ "r__actor_shadow", "off" },
 	{ "rs_vis_distance", "0.4" },
 	{ "r__geometry_lod", "0.1" },
 	{ "r2_ls_squality", "0.5" },
 	{ "r2_slight_fade", "0.2" },
+	{ "r__enable_grass_shadow", "off" },
+	{ "r__detail_density", "1", true },
+	{ "r__detail_radius", "50", true },
+	{ "r3_dynamic_wet_surfaces", "off" },
 	{ "r__lens_flares", "off" },
 }
 
@@ -153,13 +157,17 @@ local function cost_next()
 	end
 	s.orig = console(s[1])
 	exec_console_cmd(s[1] .. " " .. s[2])
+	if s[3] then exec_console_cmd("vid_restart") end
 	start_later(string.format("bench_run %d orbit 1 cost_%s", cost_seconds, s[1]))
 end
 
 function on_bench_finished(status)
 	if cost then
 		local s = cost_settings[cost.i]
-		if s and s.orig then exec_console_cmd(s[1] .. " " .. s.orig); s.orig = nil end
+		if s and s.orig then
+			exec_console_cmd(s[1] .. " " .. s.orig); s.orig = nil
+			if s[3] then exec_console_cmd("vid_restart") end
+		end
 		if not status:find("^done") then
 			msg(tr("st_bench_failed", status:gsub("^failed ", "")))
 			cost = nil

@@ -110,13 +110,13 @@
 		<text>Detail Bump</text>
 	</string>
 	<string id="ui_mm_video_quality_detail_bump_desc">
-		<text>Close-up detail normal maps on terrain and surfaces.</text>
+		<text>Close-up detail normal maps on terrain and surfaces. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_quality_steep_parallax">
 		<text>Steep Parallax</text>
 	</string>
 	<string id="ui_mm_video_quality_steep_parallax_desc">
-		<text>Parallax occlusion on surfaces that have height maps: bricks and stones look three-dimensional up close.</text>
+		<text>Parallax occlusion on surfaces that have height maps: bricks and stones look three-dimensional up close. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_quality_enable_tessellation">
 		<text>Tessellation</text>
@@ -176,7 +176,7 @@
 		<text>Sun Shadow Quality</text>
 	</string>
 	<string id="ui_mm_video_lighting_sun_quality_desc">
-		<text>Resolution and filtering of the sun's shadows.</text>
+		<text>Resolution and filtering of the sun's shadows. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_lighting_optimize_shadow_geom">
 		<text>Distant Shadow Culling</text>
@@ -218,13 +218,13 @@
 		<text>SSAO Mode</text>
 	</string>
 	<string id="ui_mm_video_lighting_ssao_mode_desc">
-		<text>Ambient occlusion: contact shadows in corners and under objects. SSDO is the cheapest, HDAO the most expensive. Screen Space Shaders replaces this with its own AO when installed.</text>
+		<text>Ambient occlusion: contact shadows in corners and under objects. SSDO is the cheapest, HDAO the most expensive. Screen Space Shaders replaces this with its own AO when installed. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_lighting_ssao">
 		<text>SSAO Quality</text>
 	</string>
 	<string id="ui_mm_video_lighting_ssao_desc">
-		<text>Ambient occlusion quality.</text>
+		<text>Ambient occlusion quality. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_lighting_volumetric_lights">
 		<text>Volumetric Light</text>
@@ -242,13 +242,13 @@
 		<text>Sun Rays Mode</text>
 	</string>
 	<string id="ui_mm_video_lighting_sunshafts_mode_desc">
-		<text>Sun rays: volumetric (through geometry, expensive), screen space (cheap, only with the sun on screen) or both.</text>
+		<text>Sun rays: volumetric (through geometry, expensive), screen space (cheap, only with the sun on screen) or both. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_lighting_sunshafts_quality">
 		<text>Sun Rays Quality (Volumetric)</text>
 	</string>
 	<string id="ui_mm_video_lighting_sunshafts_quality_desc">
-		<text>Quality of the volumetric sun rays.</text>
+		<text>Quality of the volumetric sun rays. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_lighting_sunshafts_value">
 		<text>Sun Rays Main Intensity</text>
@@ -290,13 +290,13 @@
 		<text>Soft Particles</text>
 	</string>
 	<string id="ui_mm_video_effects_soft_particles_desc">
-		<text>Smoke, dust and fire fade where they meet geometry instead of showing hard edges.</text>
+		<text>Smoke, dust and fire fade where they meet geometry instead of showing hard edges. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_effects_soft_water">
 		<text>Soft Water</text>
 	</string>
 	<string id="ui_mm_video_effects_soft_water_desc">
-		<text>Water fades where it meets the shore.</text>
+		<text>Water fades where it meets the shore. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_effects_dynamic_wet_surfaces">
 		<text>Wet Surfaces</text>
@@ -308,19 +308,19 @@
 		<text>Water Reflections</text>
 	</string>
 	<string id="ui_mm_video_effects_water_reflections_desc">
-		<text>The world reflects in water.</text>
+		<text>The world reflects in water. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_effects_dof_enable">
 		<text>Depth of Field</text>
 	</string>
 	<string id="ui_mm_video_effects_dof_enable_desc">
-		<text>Depth of field while aiming and in dialogs.</text>
+		<text>Depth of field while aiming and in dialogs. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_effects_mblur_enable">
 		<text>Motion Blur</text>
 	</string>
 	<string id="ui_mm_video_effects_mblur_enable_desc">
-		<text>Camera motion blur.</text>
+		<text>Camera motion blur. Takes effect after a game restart.</text>
 	</string>
 	<string id="ui_mm_video_effects_mblur">
 		<text>Motion Blur Amount</text>
@@ -576,6 +576,9 @@
 	</string>
 	<string id="ui_mm_lst_bench_orbit">
 		<text>Look around (360)</text>
+	</string>
+	<string id="ui_mm_desc_hdr_inactive">
+		<text>HDR10 is on, but this display offers no HDR10 output (Windows HDR is off for it): the game is presenting SDR and the settings below have no effect. Turn on Use HDR in Windows display settings, then restart the game.</text>
 	</string>
 	<string id="st_bench_title">
 		<text>Z.O.N.E  //  BENCHMARK</text>

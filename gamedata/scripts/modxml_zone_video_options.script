@@ -9,6 +9,9 @@
 --     built from the same option tables (so their console commands, ranges and restart flags are unchanged),
 --     with the Vulkan renderer's FSR 2 settings under Quality and HDR10 / particles / wallmarks moved in from
 --     Modded Exes > Visual;
+--   * shows Modded Exes > Debug (modders' logging flags) only in debug mode;
+--   * marks the options that only apply after a game restart (shader defines) as such - the stock menu applied them
+--     with a vid_restart, which changes nothing for them;
 --   * adds the settings the engine has but the menu did not: volumetric light quality, auto exposure
 --     (on / adaptation speed), lens flares and water reflections; local light shadow quality gets its full range.
 -- An option's label and description are found by its path (ui_mm_video_<page>_<id>[_desc]):
@@ -76,6 +79,15 @@ local function build(basic, advanced, extra)
 		return { id = id, sh = true, gr = gr }
 	end
 
+	-- Options the renderer only reads when it compiles shaders or creates the device (shader defines, CRender::o):
+	-- vid_restart changes nothing for them (shaders are cached by name), so the menu asks for a game restart.
+	for _, id in ipairs({ "soft_water", "soft_particles", "dof_enable", "sunshafts_mode", "sunshafts_quality", "sun_quality",
+		"steep_parallax", "detail_bump", "mblur_enable" }) do
+		local v = o(id)
+		if v then v.restart = true end
+	end
+	added.water_reflections.restart = true
+
 	local ls = o("ls_squality")
 	if ls then ls.max = 3; ls.step = 0.25; ls.prec = 2 end -- (the engine's range: 0.5 .. 3; the stock slider stopped at 1)
 	added.tonemap_adaptation = track_cmd("tonemap_adaptation", "r2_tonemap_adaptation", 0.1, 1, { max = 5 })
@@ -131,6 +143,12 @@ local moved
 local function take_modded_exes()
 	if moved then return moved end
 	moved = { extra = {} }
+	-- Modded Exes > Debug (logging / config-error flags for modders): only in debug mode, like Others' debug items.
+	local root = options_modded_exes and options_modded_exes.GROUP
+	if root and not DEV_DEBUG then
+		local i = find(root.gr, "debug")
+		if i then table.remove(root.gr, i) end
+	end
 	local visual = options_modded_exes_visual and options_modded_exes_visual.GROUP
 	if not visual then return moved end
 	for _, id in ipairs({ "particles", "wallmarks" }) do
@@ -169,7 +187,12 @@ local function patch_options()
 	table.remove(video.gr, i_basic)
 	for k = #pages, 1, -1 do table.insert(video.gr, i_basic, pages[k]) end
 	local at = i_basic + #pages
-	if hdr then table.insert(video.gr, at, hdr); at = at + 1 end
+	if hdr then
+		if not find(hdr.gr, "desc_hdr_inactive") then -- (HDR10 asked for, SDR presented: these settings do nothing)
+			table.insert(hdr.gr, 2, desc("desc_hdr_inactive", "ui_mm_desc_hdr_inactive", {function() return get_console():get_string("r__hdr10_output") == "unavailable" end}))
+		end
+		table.insert(video.gr, at, hdr); at = at + 1
+	end
 	if zone_benchmark then table.insert(video.gr, at, zone_benchmark.options_page()) end
 end
 
