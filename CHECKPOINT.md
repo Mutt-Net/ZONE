@@ -17,6 +17,10 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
   D:\ZONE_release. Fresh-install tests found and fixed: R5VK ran borderless at 0x0 without vid_mode (hung the first
   load; 26930608) and the hang watchdog killing long shader-compile loads (01625cfe). Verified from the staged folder:
   boot 16-19 s, new game 60 s (cold cache), Yantar save renders, DX11 fallback boots, clean quits, no dumps.
+  Torrent package: D:\ZONE_torrent\ZONE-playtest-2026-10-29 = RAR5 SFX volumes (.part01.exe + .part02-12.rar,
+  45 GB; Rar.exe from the official winget package, not installed, tools/_downloads untracked; `rar a -ma5 -m5 -md1g
+  -v3900m -sfxDefault.SFX -z<sfx_comment>` - SFX volumes must stay under 4 GB; `rar t` passed) + README.txt +
+  SHA256SUMS.txt; tools/release/make_torrent.py writes the trackerless (DHT) .torrent next to the folder.
 - 2026-10-28 options + benchmark (local, not pushed; engine 202c02cb, 3f616593, d81836eb, fbeb5b1a, 2aa95035;
   Z.O.N.E cbad5ad, b04a5f2, 85374aa):
   - Video-option applies from the in-game menu crashed R5VK intermittently (vid_restart Reset ran inside FrameMove):
