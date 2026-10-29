@@ -22,10 +22,13 @@ REQUIREMENTS
 
 INSTALL
 -------
-1. Put all the archive parts (.7z.001, .7z.002, ...) in one folder.
-2. Extract with 7-Zip (https://www.7-zip.org): right-click the .7z.001 file > 7-Zip > Extract Here.
-3. Use a short path you own, e.g. D:\Games\ZONE - NOT inside "Program Files" (the game writes its settings,
+1. Keep all the parts of the download together in one folder.
+2. Self-extracting download (.part01.exe, .part02.rar, ...): run the .part01.exe, pick the folder to install
+   into, Install. Archive download (.7z.001, .7z.002, ...): extract with 7-Zip (https://www.7-zip.org) -
+   right-click the .7z.001 file > 7-Zip > Extract Here.
+3. Use a short path you own, e.g. D:\Games - NOT inside "Program Files" (the game writes its settings,
    saves and logs next to itself).
+4. Optional: SHA256SUMS.txt lists a checksum for every part, if you want to check the download.
 
 
 PLAY
