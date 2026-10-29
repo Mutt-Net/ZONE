@@ -16,7 +16,7 @@ local OPT = "video/benchmark/"
 local cost_seconds = 12
 
 -- Settings measured by "Setting costs": console command, cheap value, true = applied with a vid_restart (as the
--- options menu does; the run's warm-up lap covers the reset). Only settings that take effect in the session: the ones
+-- options menu does; the run's warm-up lap covers the reset). bench_run changes it for the run only. Only settings that take effect in the session: the ones
 -- compiled into shaders (SSAO, soft particles, sun / sun-shaft quality, ...) need a game restart and cannot be measured
 -- here.
 local cost_settings = {
@@ -155,19 +155,13 @@ local function cost_next()
 		CreateTimeEvent("zone_benchmark", "results", 0.5, function() show_results(c); return true end)
 		return
 	end
-	s.orig = console(s[1])
-	exec_console_cmd(s[1] .. " " .. s[2])
-	if s[3] then exec_console_cmd("vid_restart") end
-	start_later(string.format("bench_run %d orbit 1 cost_%s", cost_seconds, s[1]))
+	-- (the engine changes the setting for the run and puts it back when it ends, quit included)
+	start_later(string.format("bench_run %d orbit 1 cost_%s %s=%s%s", cost_seconds, s[1], s[1], s[2], s[3] and " vid" or ""))
 end
 
 function on_bench_finished(status)
 	if cost then
 		local s = cost_settings[cost.i]
-		if s and s.orig then
-			exec_console_cmd(s[1] .. " " .. s.orig); s.orig = nil
-			if s[3] then exec_console_cmd("vid_restart") end
-		end
 		if not status:find("^done") then
 			msg(tr("st_bench_failed", status:gsub("^failed ", "")))
 			cost = nil
