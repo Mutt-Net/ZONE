@@ -4,7 +4,7 @@
 Stages <out>/<name>/ from the live game folder (B:/STALKER-ZONE): db/ and gamedata/ are hardlinked (same volume:
 instant, no extra space; minus dev junk), bin/ gets only the two fork exes (+ pdbs, for readable crash stacks)
 and the DLLs they load, appdata/ only a user.ltx made from the live one (no saves / logs / caches / backups,
-machine-specific values dropped). Adds the launch scripts and README from tools/release/. Writes MANIFEST.txt
+machine-specific values dropped) and the warm shader caches. Adds the launch scripts and README from tools/release/. Writes MANIFEST.txt
 (engine / Z.O.N.E commits, every file with its size).
 
   python make_playtest.py --name ZONE-playtest-2026-10-29 [--out B:/ZONE_release]
@@ -67,6 +67,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
     ap.add_argument("--out", default="B:/ZONE_release")
+    ap.add_argument("--no-shader-cache", action="store_true", help="ship without the warm shader caches")
     a = ap.parse_args()
     out = os.path.join(a.out, a.name)
     if os.path.exists(out):
@@ -96,6 +97,17 @@ def main():
         res.append(f"{k} {ULTX_SET[k]}" if k in ULTX_SET else l)
     open(os.path.join(out, "appdata", "user.ltx"), "w", encoding="cp1251", newline="\r\n").write("\n".join(res) + "\n")
     files.append(("appdata/user.ltx", os.path.getsize(os.path.join(out, "appdata", "user.ltx"))))
+
+    # The shader caches (D3D bytecode, SPIR-V keyed by everything the compiler is given: GPU-independent), so the
+    # first load is not a minutes-long compile. Copies: the game adds to them.
+    if not a.no_shader_cache:
+        for c in ("r4", "r5vk_spv"):
+            src = os.path.join(GAME, "appdata", "shaders_cache", c)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(out, "appdata", "shaders_cache", c))
+                for root, _, names in os.walk(os.path.join(out, "appdata", "shaders_cache", c)):
+                    for f in names:
+                        files.append((os.path.relpath(os.path.join(root, f), out), os.path.getsize(os.path.join(root, f))))
 
     nd = link_tree(os.path.join(GAME, "db"), os.path.join(out, "db"), files)
     ng = link_tree(os.path.join(GAME, "gamedata"), os.path.join(out, "gamedata"), files)
