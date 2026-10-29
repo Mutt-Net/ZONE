@@ -11,7 +11,8 @@ MT_INTEGRATION_PLAN.md).
 Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` built from the engine commit above.
 
 ## State
-- 2026-10-28 options + benchmark (local, not pushed; engine 202c02cb, 3f616593, d81836eb; Z.O.N.E cbad5ad):
+- 2026-10-28 options + benchmark (local, not pushed; engine 202c02cb, 3f616593, d81836eb, fbeb5b1a, 2aa95035;
+  Z.O.N.E cbad5ad, b04a5f2, 85374aa):
   - Video-option applies from the in-game menu crashed R5VK intermittently (vid_restart Reset ran inside FrameMove):
     now RequestReset -> top of on_idle, merged with MainMenu's second reset / the FSR2 switch.
   - Every vid_restart leaked the previous render-target set (~200 MB VRAM): CopyResource/ResolveSubresource args
@@ -23,7 +24,14 @@ Deployed exe at this checkpoint: `B:\STALKER-ZONE\bin\AnomalyVulkanAVX2.exe` bui
   - Benchmark: Options > Video > Benchmark (zone_benchmark.script / xrGame zone_benchmark.cpp): orbit or recorded
     routes, warm-up lap, frozen or live world, CPU + GPU-zone timing, appdataenchmarks results + history.csv,
     4 shots (HDR10 shots converted to SDR), results window, per-setting cost sweep with a noise baseline.
-  - Option sweep tool: scratchpad opt_func.ps1 (each option applied as the menu does, captured paused, restored).
+  - Option sweep tool: scratchpad opt_func.ps1 (each option applied as the menu does, captured paused, restored;
+    -PausedReset = vid_restart with the world paused, no drift). Found: soft particles / water, DOF, sun + shaft
+    quality, shaft mode, steep parallax, detail bump, mblur, water reflections never apply on vid_restart (shader
+    defines / CRender::o read at device creation, shaders cached by name) -> now restart options in the menu.
+  - r__hdr10_output (read): HDR page warns when HDR10 is on but the display presents SDR (Windows HDR off).
+  - A benchmark run puts back HUD / pause / its setting override when the menu opens or the level goes (quit-safe).
+  - Open: Setting Costs measured rs_vis_distance 0.4 as 1.0 ms faster in one run and 2.5 ms slower in the next
+    (Yantar, frozen world) - not investigated. HDR10 -> SDR screenshot conversion untested on a live HDR display.
 - 2026-10-26 engine be9104a6 (local, not pushed): choppy NPC / mutant / door animation since the CDSGraphManager
   swap - it never called CalculateBones(TRUE) for visible skeletons (CalculateBonesThread is an empty stub), so they
   only got the 100 ms far-object update. Restored as in r__dsgraph_build.cpp; dog head pose changes 334/335 frames
