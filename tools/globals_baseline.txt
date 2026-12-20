@@ -28,7 +28,7 @@ zone_survival: _G db ipairs rawget tostring type zone_config zone_events zone_su
 zone_survival_environment: level zone_config zone_survival_environment zone_utils
 zone_survival_hud: pairs string zone_config zone_survival zone_survival_environment zone_survival_hud zone_survival_medical zone_survival_needs zone_survival_radiation zone_utils
 zone_survival_medical: level math pairs pcall string tostring zone_config zone_survival zone_survival_medical zone_utils
-zone_survival_needs: ini_sys level string time_global zone_config zone_survival zone_survival_needs zone_utils
+zone_survival_needs: game ini_sys string time_global utils_data zone_config zone_survival zone_survival_needs zone_utils
 zone_survival_radiation: zone_config zone_survival zone_survival_radiation
 zone_utils: math pairs printf table zone_utils
 zone_weapons: _G ipairs tostring type zone_config zone_events zone_utils zone_weapons zone_weapons_degradation zone_weapons_registry

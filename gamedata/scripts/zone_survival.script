@@ -88,6 +88,11 @@ function zone_survival.init()
     end, 50)
     zone_events.subscribe("actor_sleep",  "zone_survival", function(hours) zone_survival_needs.on_sleep(hours) end, 50)
     zone_events.subscribe("actor_hit",    "zone_survival", function(obj, amount, dir, who, bone) zone_survival_medical.on_hit(amount, bone) end, 50)
+    -- Live MCM re-read: toggling [balance]/survival/active takes effect at
+    -- once instead of requiring a restart (zone_inventory.script:348 pattern).
+    zone_events.subscribe("config_changed", "zone_survival", function()
+        zone_survival._active = zone_config.get_bool("balance", "survival", "active", false)
+    end, 50)
 
     zone_utils.log("zone_survival ready (%s sub-modules, mode=%s)",
         tostring(#zone_survival._submodules),

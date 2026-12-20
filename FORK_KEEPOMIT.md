@@ -1,9 +1,10 @@
 # Z.O.N.E Fork Keep/Omit Manifest
 
-Status: 2026-06-18, **draft for Mutt's approval** (drives the F0+ MO2 `ZONE`
-profile; nothing executed until approved — toggling is MO2, recorded via `/cull`).
-Companion to `FORK_ASSEMBLY_RUNBOOK.md` §3 (assembly model) and the per-asset
-manifests (`WEAPON_MODEL_KEEPCULL.md`, texture/sound winners).
+Status: 2026-06-18 draft, **approved and executed through F6** (see the
+2026-08-04 finding below — the weapon-block decision this manifest called for
+is exactly what `zone_profile_f6_modlist.txt` now contains). Companion to
+`FORK_ASSEMBLY_RUNBOOK.md` §3 (assembly model) and the per-asset manifests
+(`WEAPON_MODEL_KEEPCULL.md`, texture/sound winners).
 
 ## The classification principle
 
@@ -140,7 +141,7 @@ KEEP (models/anims/audio/maps) and start the F1 economy flip.
 
 ---
 
-## Tally (approx, enabled set ≈ 528)
+## Tally (approx, enabled set ≈ 528 at draft time — see 2026-08-04 finding for the actual executed count)
 
 | Verdict | Scope |
 |---|---|
@@ -187,3 +188,42 @@ audio/particles/maps/fonts/item-anims — safe, independent). The weapon set is
 deferred to a **dedicated coherent-set pass**: enable the *full* GAMMA weapon-mod
 set minus the 10 culled bases (`WEAPON_MODEL_KEEPCULL`), preserving the chains —
 not a classifier subset.
+
+## Finding (2026-08-04): reconciling the F6 modlist's real size against this manifest
+
+An independent codebase assessment (`ASSESSMENT_CLAUDE/07_measurements_modlists.md`
+§3, M-7) flagged that `zone_profile_f6_modlist.txt` enables 427 of the 556
+GAMMA-baseline mods — 356 more than `zone_profile_f0_modlist.txt` — and noted that
+no document explicitly reconciled that number against `ZONE_architecture.md`'s
+stated **~10–12 owned-module** target. Auditing the actual commit history
+(`git log -- zone_profile_f6_modlist.txt`) resolves this: it is not drift, it is
+exactly this manifest's own weapon-web decision (the Finding directly above),
+carried out and iterated on three times before landing:
+
+| Batch | Commit | Count |
+|---|---|---|
+| First attempt (content-classifier subset) | `c5130e9` | 340 |
+| Narrowed (classifier still leaking template chains) | `27fa9d9` | 179 (107 weapon mods) |
+| **Final: full coherent GAMMA weapon block, no subset** | `2891594` | **336**, per this manifest's "all-or-nothing" finding |
+| Individually-named post-block enables (crash/conflict fixes, e.g. `447- FDDA Redone` fixing an Anim Checker crash, `45- Stealth Overhaul` cleared of a false-positive conflict flag, `G.A.M.M.A. Actor Damage Balancer` — a confirmed real runtime dependency of the adopted `ui_inventory.script`) | several, e.g. `bafce9d`, `bf6af05`, `86feb5a` | ~20 |
+| Net disabled vs F0 | `d4bbdde` | 1 (`236- 1st Person Visible Body` — reload hang) |
+
+**336 of the 356 re-enables (94%) is this manifest's own weapon-web KEEP decision,
+already documented above** — the content-classifier subset was tried twice and
+rejected both times because it broke DLTX override chains (the same
+`wpn_mk47_tcwp_snd_shoot` class of collision as the Finding above). The
+remaining ~20 are individually justified in their own commit messages.
+
+**The apparent conflict with `ZONE_architecture.md`'s ~10–12 target is a
+category mismatch, not a contradiction**, and is worth stating explicitly since
+nothing did until now: that target counts **modules ZONE owns and reimplements**
+(the 10 `zone_*` domain modules — survival/economy/alife/weapons/HUD/inventory
+logic). It was never a target for **the size of the KEEP substrate** — the
+weapon models/anims/DLTX web, UI layouts, MCM/DLTX framework, world models,
+maps, and ambient audio this manifest's own KEEP section already lists as
+substrate the owned modules render and operate against. A ~10-module fork
+sitting on a several-hundred-mod substrate is exactly what this manifest's
+"classification principle" (top of this document) describes; a reader
+comparing the architecture doc's module count against the modlist's mod count
+without this framing will reasonably conclude something drifted. It didn't —
+but say so here so the next reader doesn't have to re-derive it from git log.

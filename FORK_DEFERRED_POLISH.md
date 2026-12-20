@@ -153,6 +153,14 @@ the same class — harden it the same way (gate the creation on the phase's own 
 
 ## F6 weapon coherent-set — blocked on ZONE Weapon Sounds missing sound_layers (2026-06-20)
 
+> **2026-08-04 note:** "82 mods" below reflects the batch size at the moment of
+> *this specific crash*, an early candidate set (`5bceaa8`). The batch was
+> iterated on (340 → 179 → **336**, final: `2891594`) before landing per
+> `FORK_KEEPOMIT.md`'s "the weapon-model web is all-or-nothing" finding — see
+> that doc's 2026-08-04 reconciliation finding for the current, accurate count
+> and full history. Left as originally written below since the crash and its
+> fix are accurate as a historical record for the state they describe.
+
 F6 weapon/animation batch (82 mods, `zone_profile_f6_modlist.txt`) crashes at
 `InitSettings` / `CInifile::Load`: `Can't find include file:
 sound_layers\wpn_AR_sounds.ltx`. Root cause: weapon packs `#include` the

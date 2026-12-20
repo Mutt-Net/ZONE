@@ -1,0 +1,44 @@
+﻿{
+    "label":  "sss_dx",
+    "timestamp":  "2026-10-25T17:23:11",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "a195a102",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyDX11AVX2_cmp.exe",
+                   "exe_built":  "2026-10-25T17:12:07",
+                   "settings":  {
+                                    "rs_screenmode":  "borderless",
+                                    "r4_hdr10_on":  "0",
+                                    "r__fsr2":  "0",
+                                    "vid_mode":  "2560x1440",
+                                    "renderer":  "renderer_r4"
+                                }
+               },
+    "sequence":  "AAA",
+    "sides":  {
+                  "A":  {
+                            "label":  "dx",
+                            "cvars":  {
+
+                                      }
+                        },
+                  "B":  {
+                            "label":  "B",
+                            "cvars":  {
+
+                                      }
+                        }
+              },
+    "prelaunch":  {
+                      "renderer":  "renderer_r4",
+                      "r4_hdr10_on":  "0"
+                  },
+    "scenario":  {
+                     "mode":  "load",
+                     "save":  "zone-harness-bunker"
+                 },
+    "phases":  [
+
+               ]
+}

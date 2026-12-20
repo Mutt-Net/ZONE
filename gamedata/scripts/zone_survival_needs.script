@@ -18,15 +18,15 @@ local cfg = {}
 zone_survival_needs.thirst = 0
 zone_survival_needs.sleep = 0
 
-local game_sec_accum_thirst = 0
-local game_sec_accum_sleep = 0
+local last_thirst_chk = nil
+local last_sleep_chk = nil
 local pwr_chk = 0
 
 function zone_survival_needs.init()
     cfg.thirst_step          = zone_config.get_float("balance", "survival_needs", "thirst_step", 30)
     cfg.thirst_chk_gsec      = zone_config.get_float("balance", "survival_needs", "thirst_chk_gsec", 300)
     cfg.thirst_item_mul      = zone_config.get_float("balance", "survival_needs", "thirst_item_mul", 1000)
-    cfg.thirst_sleep_per_hour = zone_config.get_float("balance", "survival_needs", "thirst_sleep_per_hour", 600)
+    cfg.thirst_sleep_per_hour = zone_config.get_float("balance", "survival_needs", "thirst_sleep_per_hour", 300)
     cfg.sleep_step           = zone_config.get_float("balance", "survival_needs", "sleep_step", 30)
     cfg.sleep_chk_gsec       = zone_config.get_float("balance", "survival_needs", "sleep_chk_gsec", 300)
     cfg.sleep_item_mul       = zone_config.get_float("balance", "survival_needs", "sleep_item_mul", 2000)
@@ -73,19 +73,23 @@ function zone_survival_needs.on_sleep(hours)
 end
 
 function zone_survival_needs.update(dt, actor)
-    -- Needs advance with world time, mirroring GAMMA's game-time checks.
-    local game_sec = dt * (level.get_time_factor and level.get_time_factor() or 1)
+    -- Needs advance on game-time checkpoints, matching GAMMA's own mechanism
+    -- exactly (actor_status_thirst.script: curr_time:diffSec(last_drink_chk)).
+    -- A per-frame dt*time_factor accumulator was tried first and rejected: it
+    -- only advances while actor_on_update fires, so it silently under-accrues
+    -- across loading screens, level transitions and scripted time skips.
+    local curr_time = game.get_game_time()
+    if not last_thirst_chk then last_thirst_chk = curr_time end
+    if not last_sleep_chk then last_sleep_chk = curr_time end
 
-    game_sec_accum_thirst = game_sec_accum_thirst + game_sec
-    if game_sec_accum_thirst >= cfg.thirst_chk_gsec then
-        game_sec_accum_thirst = game_sec_accum_thirst - cfg.thirst_chk_gsec
+    if curr_time:diffSec(last_thirst_chk) >= cfg.thirst_chk_gsec then
         zone_survival_needs.thirst = clamp_need(zone_survival_needs.thirst + cfg.thirst_step)
+        last_thirst_chk = curr_time
     end
 
-    game_sec_accum_sleep = game_sec_accum_sleep + game_sec
-    if game_sec_accum_sleep >= cfg.sleep_chk_gsec then
-        game_sec_accum_sleep = game_sec_accum_sleep - cfg.sleep_chk_gsec
+    if curr_time:diffSec(last_sleep_chk) >= cfg.sleep_chk_gsec then
         zone_survival_needs.sleep = clamp_need(zone_survival_needs.sleep + cfg.sleep_step)
+        last_sleep_chk = curr_time
     end
 
     if zone_survival.is_active() then
@@ -93,27 +97,49 @@ function zone_survival_needs.update(dt, actor)
     end
 end
 
--- Active mode only — GAMMA's deprivation drain (actor_status_thirst lines
--- 177-186): past the yellow threshold, power and health drain every 100 ms,
--- scaled by how far past the grey threshold the need sits.
+-- Active mode only — GAMMA's deprivation drain, both needs, every 100 ms,
+-- scaled by how far past the grey threshold each need sits. Mirrors
+-- actor_status_thirst (power + health drain) and actor_status_sleep (power
+-- drain only — GAMMA's own sleep script has its change_health call commented
+-- out; the asymmetry is intentional and preserved here). Both needs share
+-- the same [survival_needs] penalty_* keys — there is no separate
+-- sleep-specific threshold in the config today.
 function zone_survival_needs.apply(actor)
-    if zone_survival_needs.thirst <= cfg.penalty_threshold then return end
+    local thirst_over = zone_survival_needs.thirst > cfg.penalty_threshold
+    local sleep_over = zone_survival_needs.sleep > cfg.penalty_threshold
+    if not thirst_over and not sleep_over then return end
+
     local tg = time_global()
     if tg <= pwr_chk then return end
     pwr_chk = tg + 100
-    if actor.power > 0 then
+
+    if actor.power <= 0 then return end
+
+    if thirst_over then
         local scale = (zone_survival_needs.thirst - cfg.penalty_floor) * cfg.penalty_rng_factor
         actor:change_power(cfg.penalty_pwr_rate * scale / 10)
         actor:change_health(cfg.penalty_pwr_rate * scale / 100)
     end
+
+    if sleep_over then
+        local scale = (zone_survival_needs.sleep - cfg.penalty_floor) * cfg.penalty_rng_factor
+        actor:change_power(cfg.penalty_pwr_rate * scale / 10)
+    end
 end
 
 function zone_survival_needs.save(envelope)
-    envelope.needs = { thirst = zone_survival_needs.thirst, sleep = zone_survival_needs.sleep }
+    envelope.needs = {
+        thirst = zone_survival_needs.thirst,
+        sleep = zone_survival_needs.sleep,
+        thirst_chk = last_thirst_chk and utils_data.CTime_to_table(last_thirst_chk),
+        sleep_chk = last_sleep_chk and utils_data.CTime_to_table(last_sleep_chk),
+    }
 end
 
 function zone_survival_needs.load(envelope)
     local t = envelope.needs or {}
     zone_survival_needs.thirst = t.thirst or 0
     zone_survival_needs.sleep = t.sleep or 0
+    last_thirst_chk = t.thirst_chk and utils_data.CTime_from_table(t.thirst_chk) or nil
+    last_sleep_chk = t.sleep_chk and utils_data.CTime_from_table(t.sleep_chk) or nil
 end

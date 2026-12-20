@@ -6,23 +6,23 @@
     <string id="ui_mcm_menu_zone"><text>Z.O.N.E</text></string>
 
     <string id="ui_mcm_survival_active"><text>Survival - active mode</text></string>
-    <string id="ui_mcm_survival_active_desc"><text>Apply the ZONE survival model (drain past threshold). Off = shadow mode: observe only, GAMMA's survival stays in charge. Takes effect on next load.</text></string>
+    <string id="ui_mcm_survival_active_desc"><text>Apply the ZONE survival model (drain past threshold). Off = shadow mode: observe only, GAMMA's survival stays in charge. Live toggle.</text></string>
 
     <string id="ui_mcm_economy_active"><text>Economy - active mode</text></string>
-    <string id="ui_mcm_economy_active_desc"><text>Apply the ZONE economy model. Off = shadow mode. Takes effect on next load.</text></string>
+    <string id="ui_mcm_economy_active_desc"><text>Apply the ZONE economy model. Off = shadow mode. Live toggle.</text></string>
 
     <string id="ui_mcm_alife_active"><text>A-Life - active mode</text></string>
-    <string id="ui_mcm_alife_active_desc"><text>Apply the ZONE a-life model. Off = shadow mode. Takes effect on next load.</text></string>
+    <string id="ui_mcm_alife_active_desc"><text>Apply the ZONE a-life model. Off = shadow mode. Live toggle.</text></string>
 
     <string id="ui_mcm_weapons_active"><text>Weapons - active mode</text></string>
-    <string id="ui_mcm_weapons_active_desc"><text>Apply the ZONE weapons model. Off = shadow mode. Takes effect on next load.</text></string>
+    <string id="ui_mcm_weapons_active_desc"><text>Apply the ZONE weapons model. Off = shadow mode. Live toggle.</text></string>
 
-    <string id="ui_mcm_hud_enabled"><text>Dev status line</text></string>
-    <string id="ui_mcm_hud_enabled_desc"><text>On-screen ZONE shadow-model status line (top-left). Developer overlay; off by default. Live toggle.</text></string>
+    <string id="ui_mcm_hud_enabled"><text>Condition indicator</text></string>
+    <string id="ui_mcm_hud_enabled_desc"><text>On-screen condition indicator (top-left): fractures, bleeding, radiation, hunger, thirst, exhaustion. Off by default -- GAMMA's own HUD icons already cover this. Live toggle.</text></string>
 
     <string id="ui_mcm_inv_enabled"><text>Z.O.N.E inventory window</text></string>
     <string id="ui_mcm_inv_enabled_desc"><text>Enable the owned inventory/status window (dev key, default Numpad-7). Live toggle.</text></string>
 
     <string id="ui_mcm_census_period"><text>A-Life census period (sec)</text></string>
-    <string id="ui_mcm_census_period_desc"><text>How often the shadow a-life census walks the sim board. Takes effect on next load.</text></string>
+    <string id="ui_mcm_census_period_desc"><text>How often the shadow a-life census walks the sim board. Live toggle.</text></string>
 </string_table>

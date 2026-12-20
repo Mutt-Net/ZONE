@@ -9,7 +9,18 @@
 
 zone_economy_registry = zone_economy_registry or {}
 
--- recipes[result_section] = list of { tier, count, unlock, ingredients = {{sec, qty}, ...} }
+-- recipes[result_section] = list of { tier, tool, unlock, ingredients = {{sec, qty}, ...} }
+--
+-- `tool` (field 1) is the REQUIRED TOOLKIT TIER, not a result count -- craft.ltx
+-- has no result-count field at all; a craft always yields exactly one item
+-- unless the caller resolves a different count itself (as the ui_workshop craft
+-- UI does via its own craft_item_r[2], see zone_economy_crafting.execute_resolved).
+-- Verified against the adopted reader, ui_workshop.script:1673
+-- (`self.recipes[ind][x].tool = tonumber(t[1]) or 1`). Toolkit-tier GATING
+-- (does the player actually have workshop_toolkits[tool]?) is not enforced by
+-- this registry -- that lookup needs ui_workshop's own toolkit-availability
+-- state and is out of scope for a pure config parser; can_craft()/craft() below
+-- report ingredient-craftability only, not toolkit availability.
 zone_economy_registry.recipes = {}
 zone_economy_registry.recipe_count = 0
 
@@ -19,7 +30,7 @@ local function parse_recipe_value(value)
         fields[#fields + 1] = token
     end
     if #fields < 2 then return nil end
-    local recipe = { count = tonumber(fields[1]) or 1, unlock = fields[2], ingredients = {} }
+    local recipe = { tool = tonumber(fields[1]) or 1, unlock = fields[2], ingredients = {} }
     local i = 3
     while i + 1 <= #fields do
         recipe.ingredients[#recipe.ingredients + 1] = { sec = fields[i], qty = tonumber(fields[i + 1]) or 1 }

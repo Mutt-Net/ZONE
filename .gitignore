@@ -41,3 +41,7 @@ __pycache__/
 measurements/harness/**/*.bgra
 measurements/harness/**/*.log
 measurements/harness/**/*.png
+
+# large local-only downloads/archives
+incoming/
+tools/_downloads/

@@ -1,0 +1,148 @@
+﻿{
+    "label":  "mt-integration",
+    "timestamp":  "2026-10-09T09:12:23",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "5ed4dbbb",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-09T09:04:57"
+               },
+    "settings":  {
+                     "rs_screenmode":  "borderless",
+                     "r__fsr2":  "0",
+                     "vid_mode":  "2560x1440",
+                     "renderer":  "renderer_r5vk"
+                 },
+    "scenario":  {
+                     "mode":  "new",
+                     "save":  null,
+                     "warmup_sec":  20,
+                     "record_sec":  60,
+                     "experimental_vk":  false
+                 },
+    "runs":  [
+                 {
+                     "frames":  2877,
+                     "avg_fps":  47.43,
+                     "low1_fps":  32.49,
+                     "low01_fps":  31.54,
+                     "frame_avg_ms":  21.082,
+                     "frame_p50_ms":  20.769,
+                     "frame_p95_ms":  22.34,
+                     "frame_p99_ms":  30.775,
+                     "frame_max_ms":  34.547,
+                     "frame_sd_ms":  1.892,
+                     "move_avg_ms":  0.98,
+                     "render_avg_ms":  20.08,
+                     "present_avg_ms":  0.427,
+                     "join_avg_ms":  0.001,
+                     "main_cpu_avg_ms":  6.077,
+                     "render_cpu_avg_ms":  5.198,
+                     "run":  1,
+                     "gpu_util_avg":  73.5
+                 },
+                 {
+                     "frames":  2890,
+                     "avg_fps":  47.66,
+                     "low1_fps":  32.65,
+                     "low01_fps":  31.89,
+                     "frame_avg_ms":  20.982,
+                     "frame_p50_ms":  20.645,
+                     "frame_p95_ms":  22.105,
+                     "frame_p99_ms":  30.624,
+                     "frame_max_ms":  32.379,
+                     "frame_sd_ms":  1.88,
+                     "move_avg_ms":  0.953,
+                     "render_avg_ms":  20.009,
+                     "present_avg_ms":  0.407,
+                     "join_avg_ms":  0.001,
+                     "main_cpu_avg_ms":  6,
+                     "render_cpu_avg_ms":  5.152,
+                     "run":  2,
+                     "gpu_util_avg":  74.3
+                 },
+                 {
+                     "frames":  3025,
+                     "avg_fps":  49.89,
+                     "low1_fps":  33.36,
+                     "low01_fps":  32.65,
+                     "frame_avg_ms":  20.043,
+                     "frame_p50_ms":  19.734,
+                     "frame_p95_ms":  21.673,
+                     "frame_p99_ms":  29.978,
+                     "frame_max_ms":  30.948,
+                     "frame_sd_ms":  1.968,
+                     "move_avg_ms":  0.984,
+                     "render_avg_ms":  19.035,
+                     "present_avg_ms":  0.443,
+                     "join_avg_ms":  0.001,
+                     "main_cpu_avg_ms":  6.35,
+                     "render_cpu_avg_ms":  5.444,
+                     "run":  3,
+                     "gpu_util_avg":  70.6
+                 }
+             ],
+    "band":  {
+                 "avg_fps":  {
+                                 "min":  47.43,
+                                 "max":  49.89
+                             },
+                 "low1_fps":  {
+                                  "min":  32.49,
+                                  "max":  33.36
+                              },
+                 "low01_fps":  {
+                                   "min":  31.54,
+                                   "max":  32.65
+                               },
+                 "frame_avg_ms":  {
+                                      "min":  20.043,
+                                      "max":  21.082
+                                  },
+                 "frame_p95_ms":  {
+                                      "min":  21.673,
+                                      "max":  22.34
+                                  },
+                 "frame_p99_ms":  {
+                                      "min":  29.978,
+                                      "max":  30.775
+                                  },
+                 "frame_max_ms":  {
+                                      "min":  30.948,
+                                      "max":  34.547
+                                  },
+                 "frame_sd_ms":  {
+                                     "min":  1.88,
+                                     "max":  1.968
+                                 },
+                 "move_avg_ms":  {
+                                     "min":  0.953,
+                                     "max":  0.984
+                                 },
+                 "render_avg_ms":  {
+                                       "min":  19.035,
+                                       "max":  20.08
+                                   },
+                 "present_avg_ms":  {
+                                        "min":  0.407,
+                                        "max":  0.443
+                                    },
+                 "join_avg_ms":  {
+                                     "min":  0.001,
+                                     "max":  0.001
+                                 },
+                 "main_cpu_avg_ms":  {
+                                         "min":  6,
+                                         "max":  6.35
+                                     },
+                 "render_cpu_avg_ms":  {
+                                           "min":  5.152,
+                                           "max":  5.444
+                                       },
+                 "gpu_util_avg":  {
+                                      "min":  70.6,
+                                      "max":  74.3
+                                  }
+             }
+}

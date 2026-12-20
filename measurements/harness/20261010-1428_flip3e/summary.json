@@ -1,0 +1,97 @@
+﻿{
+    "label":  "flip3e",
+    "timestamp":  "2026-10-10T14:30:16",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "cec75dc4",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-10T14:28:13",
+                   "settings":  {
+                                    "rs_screenmode":  "borderless",
+                                    "r4_hdr10_on":  "0",
+                                    "r__fsr2":  "0",
+                                    "vid_mode":  "1280x720",
+                                    "renderer":  "renderer_r5vk"
+                                }
+               },
+    "sequence":  "AB",
+    "sides":  {
+                  "A":  {
+                            "label":  "noflip",
+                            "cvars":  {
+                                          "r__vk_gpud_flip_legacy_draw":  "0",
+                                          "r__vk_post_host":  "0"
+                                      }
+                        },
+                  "B":  {
+                            "label":  "flip",
+                            "cvars":  {
+                                          "r__vk_gpud_flip_legacy_draw":  "1",
+                                          "r__vk_post_host":  "0"
+                                      }
+                        }
+              },
+    "prelaunch":  {
+                      "r__vk_gpud_test":  "1",
+                      "r__gpu_driven":  "1",
+                      "r4_hdr10_on":  "0",
+                      "vid_mode":  "1280x720"
+                  },
+    "scenario":  {
+                     "mode":  "load",
+                     "save":  "zone-harness-bunker"
+                 },
+    "phases":  [
+                   {
+                       "frames":  649,
+                       "avg_fps":  51.37,
+                       "low1_fps":  44.81,
+                       "low01_fps":  28.12,
+                       "frame_avg_ms":  19.467,
+                       "frame_p95_ms":  21.473,
+                       "frame_p99_ms":  22.317,
+                       "frame_max_ms":  35.56,
+                       "frame_sd_ms":  1.434,
+                       "move_avg_ms":  0.195,
+                       "render_avg_ms":  19.247,
+                       "present_avg_ms":  0.247,
+                       "join_avg_ms":  0.001,
+                       "main_cpu_avg_ms":  10.154,
+                       "render_cpu_avg_ms":  9.94,
+                       "vk_fence_avg_ms":  0.459,
+                       "km_acquire_avg_ms":  0.184,
+                       "occq_avg_ms":  0.005,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  29.6,
+                       "gpu_util_avg":  54.8,
+                       "phase":  "01_noflip",
+                       "side":  "A"
+                   },
+                   {
+                       "frames":  634,
+                       "avg_fps":  50.37,
+                       "low1_fps":  44.73,
+                       "low01_fps":  23.74,
+                       "frame_avg_ms":  19.855,
+                       "frame_p95_ms":  21.809,
+                       "frame_p99_ms":  22.359,
+                       "frame_max_ms":  42.125,
+                       "frame_sd_ms":  1.495,
+                       "move_avg_ms":  0.198,
+                       "render_avg_ms":  19.638,
+                       "present_avg_ms":  0.246,
+                       "join_avg_ms":  0.001,
+                       "main_cpu_avg_ms":  10.555,
+                       "render_cpu_avg_ms":  10.348,
+                       "vk_fence_avg_ms":  0.456,
+                       "km_acquire_avg_ms":  0.185,
+                       "occq_avg_ms":  0.005,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  28.7,
+                       "gpu_util_avg":  54.5,
+                       "phase":  "02_flip",
+                       "side":  "B"
+                   }
+               ]
+}

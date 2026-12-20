@@ -69,10 +69,11 @@ function zone_economy_crafting.craft(result_section)
             end
         end, db.actor)
     end
-    for _ = 1, (recipe.count or 1) do
-        alife_create_item(result_section, db.actor)
-    end
-    zone_utils.log("crafted %s x '%s' (tier %s)", tostring(recipe.count or 1), result_section, tostring(recipe.tier))
+    -- craft.ltx has no result-count field (recipe.tool is the required toolkit
+    -- tier, not a count -- see zone_economy_registry.script); a craft always
+    -- yields exactly one item via this section-driven API.
+    alife_create_item(result_section, db.actor)
+    zone_utils.log("crafted 1 x '%s' (tier %s, tool %s)", result_section, tostring(recipe.tier), tostring(recipe.tool))
     return true
 end
 

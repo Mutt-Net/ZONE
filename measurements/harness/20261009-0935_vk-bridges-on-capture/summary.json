@@ -1,0 +1,131 @@
+﻿{
+    "label":  "vk-bridges-on-capture",
+    "timestamp":  "2026-10-09T09:36:41",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "c6369d5d",
+                   "dirty":  false,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-09T09:17:44"
+               },
+    "settings":  {
+                     "rs_screenmode":  "borderless",
+                     "r__fsr2":  "0",
+                     "vid_mode":  "2560x1440",
+                     "renderer":  "renderer_r5vk"
+                 },
+    "cvars_forced":  {
+                         "r__framelimit":  "0",
+                         "rs_v_sync":  "off",
+                         "keypress_on_start":  "off",
+                         "r__vk_gpud_flip_legacy_draw":  "0",
+                         "r__vk_gpud_test":  "0",
+                         "r__gpu_driven":  "0"
+                     },
+    "scenario":  {
+                     "mode":  "new",
+                     "save":  null,
+                     "warmup_sec":  20,
+                     "record_sec":  15,
+                     "experimental_vk":  false
+                 },
+    "runs":  [
+                 {
+                     "frames":  731,
+                     "avg_fps":  46.48,
+                     "low1_fps":  32.1,
+                     "low01_fps":  31.24,
+                     "frame_avg_ms":  21.513,
+                     "frame_p50_ms":  21.258,
+                     "frame_p95_ms":  22.66,
+                     "frame_p99_ms":  31.157,
+                     "frame_max_ms":  32.007,
+                     "frame_sd_ms":  1.872,
+                     "move_avg_ms":  1.003,
+                     "render_avg_ms":  20.491,
+                     "present_avg_ms":  0.425,
+                     "join_avg_ms":  0.001,
+                     "main_cpu_avg_ms":  6.213,
+                     "render_cpu_avg_ms":  5.322,
+                     "vk_fence_avg_ms":  13.568,
+                     "km_acquire_avg_ms":  0.784,
+                     "sync_waits_avg":  88,
+                     "run":  1,
+                     "gpu_util_avg":  73
+                 }
+             ],
+    "band":  {
+                 "avg_fps":  {
+                                 "min":  46.48,
+                                 "max":  46.48
+                             },
+                 "low1_fps":  {
+                                  "min":  32.1,
+                                  "max":  32.1
+                              },
+                 "low01_fps":  {
+                                   "min":  31.24,
+                                   "max":  31.24
+                               },
+                 "frame_avg_ms":  {
+                                      "min":  21.513,
+                                      "max":  21.513
+                                  },
+                 "frame_p95_ms":  {
+                                      "min":  22.66,
+                                      "max":  22.66
+                                  },
+                 "frame_p99_ms":  {
+                                      "min":  31.157,
+                                      "max":  31.157
+                                  },
+                 "frame_max_ms":  {
+                                      "min":  32.007,
+                                      "max":  32.007
+                                  },
+                 "frame_sd_ms":  {
+                                     "min":  1.872,
+                                     "max":  1.872
+                                 },
+                 "move_avg_ms":  {
+                                     "min":  1.003,
+                                     "max":  1.003
+                                 },
+                 "render_avg_ms":  {
+                                       "min":  20.491,
+                                       "max":  20.491
+                                   },
+                 "present_avg_ms":  {
+                                        "min":  0.425,
+                                        "max":  0.425
+                                    },
+                 "join_avg_ms":  {
+                                     "min":  0.001,
+                                     "max":  0.001
+                                 },
+                 "main_cpu_avg_ms":  {
+                                         "min":  6.213,
+                                         "max":  6.213
+                                     },
+                 "render_cpu_avg_ms":  {
+                                           "min":  5.322,
+                                           "max":  5.322
+                                       },
+                 "vk_fence_avg_ms":  {
+                                         "min":  13.568,
+                                         "max":  13.568
+                                     },
+                 "km_acquire_avg_ms":  {
+                                           "min":  0.784,
+                                           "max":  0.784
+                                       },
+                 "sync_waits_avg":  {
+                                        "min":  88,
+                                        "max":  88
+                                    },
+                 "gpu_util_avg":  {
+                                      "min":  73,
+                                      "max":  73
+                                  }
+             }
+}

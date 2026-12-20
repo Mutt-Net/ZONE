@@ -1,0 +1,80 @@
+﻿{
+    "label":  "cv_m21206",
+    "timestamp":  "2026-10-18T19:02:45",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "3853f1e7",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-18T19:00:25",
+                   "settings":  {
+                                    "rs_screenmode":  "borderless",
+                                    "r4_hdr10_on":  "0",
+                                    "r__fsr2":  "0",
+                                    "vid_mode":  "1280x720",
+                                    "renderer":  "renderer_r5vk"
+                                }
+               },
+    "sequence":  "A",
+    "sides":  {
+                  "A":  {
+                            "label":  "a",
+                            "cvars":  {
+                                          "r__vk_native_ops":  "1"
+                                      }
+                        },
+                  "B":  {
+                            "label":  "b",
+                            "cvars":  {
+                                          "r__vk_native_ops":  "1"
+                                      }
+                        }
+              },
+    "prelaunch":  {
+                      "r__vk_light_test":  "112",
+                      "r__vk_gpud_flip_legacy_draw":  "1",
+                      "r__vk_gpud_test":  "1",
+                      "r__gpu_driven":  "0",
+                      "vid_mode":  "1280x720",
+                      "r4_hdr10_on":  "0",
+                      "r__vk_part1":  "1",
+                      "r__vk_forward":  "1",
+                      "r__vk_ui":  "1",
+                      "r__vk_skin_test":  "1",
+                      "r__tf_aniso":  "1",
+                      "r__vk_virtual_textures":  "1",
+                      "r__vk_hud":  "1",
+                      "r__vk_shadow_test":  "2"
+                  },
+    "scenario":  {
+                     "mode":  "load",
+                     "save":  "zone-harness-bunker"
+                 },
+    "phases":  [
+                   {
+                       "frames":  344,
+                       "avg_fps":  80.28,
+                       "low1_fps":  69.14,
+                       "low01_fps":  63.76,
+                       "frame_avg_ms":  12.457,
+                       "frame_p95_ms":  13.392,
+                       "frame_p99_ms":  14.464,
+                       "frame_max_ms":  15.683,
+                       "frame_sd_ms":  0.535,
+                       "move_avg_ms":  0.218,
+                       "render_avg_ms":  12.219,
+                       "present_avg_ms":  0.4,
+                       "join_avg_ms":  0.001,
+                       "main_cpu_avg_ms":  9.403,
+                       "render_cpu_avg_ms":  9.234,
+                       "vk_fence_avg_ms":  0.008,
+                       "km_acquire_avg_ms":  0.086,
+                       "occq_avg_ms":  0,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  11,
+                       "gpu_util_avg":  68.8,
+                       "phase":  "01_a",
+                       "side":  "A"
+                   }
+               ]
+}

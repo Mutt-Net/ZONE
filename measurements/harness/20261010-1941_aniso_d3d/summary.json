@@ -1,0 +1,97 @@
+﻿{
+    "label":  "aniso_d3d",
+    "timestamp":  "2026-10-10T19:44:00",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "bb747a1e",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-10T19:37:18",
+                   "settings":  {
+                                    "rs_screenmode":  "borderless",
+                                    "r4_hdr10_on":  "0",
+                                    "r__fsr2":  "0",
+                                    "vid_mode":  "1280x720",
+                                    "renderer":  "renderer_r5vk"
+                                }
+               },
+    "sequence":  "AB",
+    "sides":  {
+                  "A":  {
+                            "label":  "aniso16",
+                            "cvars":  {
+                                          "r__tf_aniso":  "16",
+                                          "r__vk_gpud_test":  "0"
+                                      }
+                        },
+                  "B":  {
+                            "label":  "aniso1",
+                            "cvars":  {
+                                          "r__tf_aniso":  "1",
+                                          "r__vk_gpud_test":  "0"
+                                      }
+                        }
+              },
+    "prelaunch":  {
+                      "r__vk_gpud_test":  "1",
+                      "r__gpu_driven":  "1",
+                      "r4_hdr10_on":  "0",
+                      "vid_mode":  "1280x720"
+                  },
+    "scenario":  {
+                     "mode":  "load",
+                     "save":  "zone-harness-bunker"
+                 },
+    "phases":  [
+                   {
+                       "frames":  81,
+                       "avg_fps":  25.02,
+                       "low1_fps":  18.17,
+                       "low01_fps":  18.17,
+                       "frame_avg_ms":  39.976,
+                       "frame_p95_ms":  44.01,
+                       "frame_p99_ms":  55.034,
+                       "frame_max_ms":  55.034,
+                       "frame_sd_ms":  3.228,
+                       "move_avg_ms":  0.26,
+                       "render_avg_ms":  39.53,
+                       "present_avg_ms":  0.283,
+                       "join_avg_ms":  0.002,
+                       "main_cpu_avg_ms":  21.74,
+                       "render_cpu_avg_ms":  21.49,
+                       "vk_fence_avg_ms":  0.008,
+                       "km_acquire_avg_ms":  0.135,
+                       "occq_avg_ms":  0,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  15,
+                       "gpu_util_avg":  51.7,
+                       "phase":  "01_aniso16",
+                       "side":  "A"
+                   },
+                   {
+                       "frames":  92,
+                       "avg_fps":  28.88,
+                       "low1_fps":  23.56,
+                       "low01_fps":  23.56,
+                       "frame_avg_ms":  34.63,
+                       "frame_p95_ms":  38.372,
+                       "frame_p99_ms":  42.44,
+                       "frame_max_ms":  42.44,
+                       "frame_sd_ms":  2.371,
+                       "move_avg_ms":  0.236,
+                       "render_avg_ms":  34.385,
+                       "present_avg_ms":  0.262,
+                       "join_avg_ms":  0.002,
+                       "main_cpu_avg_ms":  21.01,
+                       "render_cpu_avg_ms":  20.779,
+                       "vk_fence_avg_ms":  0.009,
+                       "km_acquire_avg_ms":  0.133,
+                       "occq_avg_ms":  0,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  15,
+                       "gpu_util_avg":  44.7,
+                       "phase":  "02_aniso1",
+                       "side":  "B"
+                   }
+               ]
+}

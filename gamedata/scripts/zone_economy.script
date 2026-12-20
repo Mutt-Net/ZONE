@@ -76,6 +76,11 @@ function zone_economy.init()
     zone_events.subscribe("actor_trade",  "zone_economy", function(item, sell_bye, money) zone_economy_trader.on_trade(item, sell_bye, money) end, 60)
     zone_events.subscribe("npc_death",    "zone_economy", function(victim, who) zone_economy_loot.on_npc_death(victim, who) end, 60)
     zone_events.subscribe("item_take",    "zone_economy", function(item) zone_economy_loot.on_item_take(item) end, 60)
+    -- Live MCM re-read: toggling [balance]/economy/active takes effect at
+    -- once instead of requiring a restart (zone_inventory.script:348 pattern).
+    zone_events.subscribe("config_changed", "zone_economy", function()
+        zone_economy._active = zone_config.get_bool("balance", "economy", "active", false)
+    end, 60)
 
     zone_utils.log("zone_economy ready (%s sub-modules, mode=%s)",
         tostring(#zone_economy._submodules),

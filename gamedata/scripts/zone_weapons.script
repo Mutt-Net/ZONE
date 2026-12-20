@@ -46,6 +46,13 @@ function zone_weapons.init()
     zone_events.subscribe("weapon_fired",  "zone_weapons", function(obj, wpn, ...) zone_weapons.on_fired(wpn) end, 80)
     zone_events.subscribe("weapon_jammed", "zone_weapons", function(wpn) zone_weapons_degradation.on_jam(wpn) end, 80)
     zone_events.subscribe("item_take",     "zone_weapons", function(item) zone_weapons_registry.observe(item) end, 80)
+    -- Live MCM re-read: toggling [weapons]/weapons/active takes effect at
+    -- once instead of requiring a restart (zone_inventory.script:348 pattern).
+    -- Sub-modules are observe-only regardless (see header), so this keeps
+    -- the ownership marker itself honest rather than changing behaviour.
+    zone_events.subscribe("config_changed", "zone_weapons", function()
+        zone_weapons._active = zone_config.get_bool("weapons", "weapons", "active", false)
+    end, 80)
 
     zone_utils.log("zone_weapons ready (%s sub-modules, mode=%s)",
         tostring(#zone_weapons._submodules),

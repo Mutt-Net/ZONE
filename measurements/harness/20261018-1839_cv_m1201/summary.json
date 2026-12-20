@@ -1,0 +1,105 @@
+﻿{
+    "label":  "cv_m1201",
+    "timestamp":  "2026-10-18T18:41:24",
+    "engine":  {
+                   "branch":  "feature/mt-integration",
+                   "commit":  "3853f1e7",
+                   "dirty":  true,
+                   "exe":  "B:\\STALKER-ZONE\\bin\\AnomalyVulkanAVX2.exe",
+                   "exe_built":  "2026-10-18T18:32:18",
+                   "settings":  {
+                                    "rs_screenmode":  "borderless",
+                                    "r4_hdr10_on":  "0",
+                                    "r__fsr2":  "0",
+                                    "vid_mode":  "1280x720",
+                                    "renderer":  "renderer_r5vk"
+                                }
+               },
+    "sequence":  "AA",
+    "sides":  {
+                  "A":  {
+                            "label":  "a",
+                            "cvars":  {
+                                          "r__vk_native_ops":  "1"
+                                      }
+                        },
+                  "B":  {
+                            "label":  "b",
+                            "cvars":  {
+                                          "r__vk_native_ops":  "1"
+                                      }
+                        }
+              },
+    "prelaunch":  {
+                      "r__vk_light_test":  "112",
+                      "r__vk_gpud_flip_legacy_draw":  "1",
+                      "r__vk_gpud_test":  "1",
+                      "r__gpu_driven":  "0",
+                      "vid_mode":  "1280x720",
+                      "r4_hdr10_on":  "0",
+                      "r__vk_part1":  "1",
+                      "r__vk_forward":  "1",
+                      "r__vk_ui":  "1",
+                      "r__vk_skin_test":  "1",
+                      "r__tf_aniso":  "1",
+                      "r__vk_virtual_textures":  "1",
+                      "r__vk_hud":  "1",
+                      "r__vk_shadow_test":  "2"
+                  },
+    "scenario":  {
+                     "mode":  "load",
+                     "save":  "zone-harness-bunker"
+                 },
+    "phases":  [
+                   {
+                       "frames":  243,
+                       "avg_fps":  56.85,
+                       "low1_fps":  51.58,
+                       "low01_fps":  49.07,
+                       "frame_avg_ms":  17.59,
+                       "frame_p95_ms":  18.654,
+                       "frame_p99_ms":  19.389,
+                       "frame_max_ms":  20.379,
+                       "frame_sd_ms":  0.662,
+                       "move_avg_ms":  0.214,
+                       "render_avg_ms":  17.357,
+                       "present_avg_ms":  0.425,
+                       "join_avg_ms":  0.002,
+                       "main_cpu_avg_ms":  9.4,
+                       "render_cpu_avg_ms":  9.227,
+                       "vk_fence_avg_ms":  1.959,
+                       "km_acquire_avg_ms":  0.052,
+                       "occq_avg_ms":  0.109,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  17,
+                       "gpu_util_avg":  84.5,
+                       "phase":  "01_a",
+                       "side":  "A"
+                   },
+                   {
+                       "frames":  242,
+                       "avg_fps":  56.92,
+                       "low1_fps":  52.99,
+                       "low01_fps":  47.54,
+                       "frame_avg_ms":  17.57,
+                       "frame_p95_ms":  18.587,
+                       "frame_p99_ms":  18.873,
+                       "frame_max_ms":  21.036,
+                       "frame_sd_ms":  0.638,
+                       "move_avg_ms":  0.222,
+                       "render_avg_ms":  17.327,
+                       "present_avg_ms":  0.422,
+                       "join_avg_ms":  0.002,
+                       "main_cpu_avg_ms":  9.386,
+                       "render_cpu_avg_ms":  9.213,
+                       "vk_fence_avg_ms":  1.979,
+                       "km_acquire_avg_ms":  0.062,
+                       "occq_avg_ms":  0.083,
+                       "qsync_avg_ms":  0,
+                       "sync_waits_avg":  17,
+                       "gpu_util_avg":  84,
+                       "phase":  "02_a",
+                       "side":  "A"
+                   }
+               ]
+}

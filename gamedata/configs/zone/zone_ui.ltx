@@ -3,11 +3,15 @@
 ; configs\ui\zone_*.xml - the owned UI definition set (4.6).
 
 [hud]
-; ZONE limb-damage indicator (zone_hud module). ON (Mutt 2026-06-19): bottom-left,
-; shows only when a limb is damaged, fades when healed - the one on-screen readout
-; on an otherwise blank HUD (maingame_16.xml override removes minimap/ammo/bars).
-; Status detail still lives on the inventory screen; ambient signals stay audio.
-enabled = true
+; ZONE condition indicator (zone_hud module): fractures, limb damage, bleeding,
+; radiation, hunger, thirst, exhaustion, top-left, fades when clear. OFF by
+; default (2026-08-04, course correction from the F5 blank-HUD pass): GAMMA's
+; own indik_rad/indik_fire/indik_psi/indik_acid icons (maingame_16.xml, now
+; restored) already cover this ground, and maintaining the real GAMMA HUD is
+; the current direction rather than replacing it. Code stays in place (module
+; still loads, `enabled` still MCM-live via config_changed) in case a richer
+; supplementary readout is wanted later -- just not shown today.
+enabled = false
 update_period = 0.25
 
 [pda]

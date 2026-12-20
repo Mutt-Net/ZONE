@@ -17,6 +17,14 @@ function zone_alife_simulation.init()
     cfg.census_period = zone_config.get_float("alife", "alife_census", "period_seconds", 300)
 end
 
+-- Live MCM re-read for census_period. Called from zone_alife.script's own
+-- config_changed subscription, not subscribed here directly -- event wiring
+-- for this sub-file stays owned by its parent aggregator, matching every
+-- other zone_alife_* sub-module's convention.
+function zone_alife_simulation.reload_config()
+    cfg.census_period = zone_config.get_float("alife", "alife_census", "period_seconds", 300)
+end
+
 function zone_alife_simulation.on_npc_death(victim, who)
     zone_alife_simulation.session_kills = zone_alife_simulation.session_kills + 1
 end

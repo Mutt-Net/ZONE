@@ -15,11 +15,12 @@ active = true
 [survival_needs]
 ; GAMMA-exact mechanics on the native 0..10000 scale (actor_status_thirst /
 ; actor_status_sleep): +step per chk game-seconds; items scale eat_thirstiness
-; x1000 / eat_sleepiness x2000; sleeping recovers sleep 750/h, accrues thirst 600/h.
+; x1000 / eat_sleepiness x2000; sleeping recovers sleep 750/h, accrues thirst 300/h
+; (GAMMA halves in_hour on the sleep-accrual path — actor_status_thirst.script:145).
 thirst_step = 30
 thirst_chk_gsec = 300
 thirst_item_mul = 1000
-thirst_sleep_per_hour = 600
+thirst_sleep_per_hour = 300
 sleep_step = 30
 sleep_chk_gsec = 300
 sleep_item_mul = 2000

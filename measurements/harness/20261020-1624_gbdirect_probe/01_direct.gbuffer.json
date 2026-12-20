@@ -1,0 +1,7 @@
+﻿{
+    "ok":  false,
+    "error":  "unsupported G-buffer format (MSAA or packed gbuffer)",
+    "points":  [
+
+               ]
+}

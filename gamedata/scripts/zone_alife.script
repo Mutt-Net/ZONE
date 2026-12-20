@@ -73,6 +73,13 @@ function zone_alife.init()
     zone_events.subscribe("fill_start_position", "zone_alife", function() zone_alife_population.on_fill_start_position() end, 70)  -- F3.3 dynamic population
     zone_events.subscribe("save_state",   "zone_alife", zone_alife.on_save, 70)
     zone_events.subscribe("load_state",   "zone_alife", zone_alife.on_load, 70)
+    -- Live MCM re-read: toggling [alife]/alife/active and the census_period
+    -- track both take effect at once instead of requiring a restart
+    -- (zone_inventory.script:348 pattern).
+    zone_events.subscribe("config_changed", "zone_alife", function()
+        zone_alife._active = zone_config.get_bool("alife", "alife", "active", false)
+        zone_alife_simulation.reload_config()
+    end, 70)
 
     zone_utils.log("zone_alife ready (%s sub-modules, mode=%s)",
         tostring(#zone_alife._submodules),

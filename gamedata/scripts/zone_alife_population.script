@@ -121,9 +121,20 @@ local function scaled_count(squad_section, count)
     return round_idp(c)
 end
 
-local function do_fill(board)
+-- Resolves the FULL spawn plan (every {smart, transformed squad section} pair)
+-- with zero engine mutation -- no create_squad call happens here. This is the
+-- atomicity fix: the old do_fill() called board:create_squad() incrementally
+-- inside the same pass that decided success/failure, so a failure partway
+-- through left the already-created squads in place AND (because the pcall
+-- failed) left start_position_filled=false, so base then ran its own full
+-- loop on top -- double population, not the documented "base populates
+-- instead" fallback. Building the plan first means a plan-build failure
+-- leaves the world completely untouched, so base populating afterwards is
+-- correct and singular.
+local function build_fill_plan(board)
     local ini = IsSurvivalMode() and ini_file("misc\\simulation_survival_mode.ltx")
                 or ini_file("misc\\simulation.ltx")
+    local plan = {}
     ini:section_for_each(function(section)
         local smart = board.smarts_by_names[section]
         if not smart then return end
@@ -133,11 +144,27 @@ local function do_fill(board)
             if ok and squad_section and squad_section ~= "" and exists(squad_section) then
                 local n = scaled_count(squad_section, tonumber(count) or 1)
                 for _ = 1, n do
-                    board:create_squad(smart, transform(squad_section))
+                    plan[#plan + 1] = { smart = smart, section = transform(squad_section) }
                 end
             end
         end
     end)
+    return plan
+end
+
+-- Executes an already-validated plan. Once this starts, ZONE has committed to
+-- owning population for this session: a single create_squad failure (a real
+-- engine-level spawn error, not a config problem -- those were already
+-- filtered out by build_fill_plan) degrades to "that one squad is missing",
+-- never to falling back and letting base re-run its whole loop on top of
+-- squads we already spawned.
+local function execute_fill_plan(board, plan)
+    local spawned, failed = 0, 0
+    for _, entry in ipairs(plan) do
+        local ok = pcall(board.create_squad, board, entry.smart, entry.section)
+        if ok then spawned = spawned + 1 else failed = failed + 1 end
+    end
+    return spawned, failed
 end
 
 -- Hooked to the fill_start_position event (bridged by zone_events). Active mode
@@ -157,13 +184,21 @@ function zone_alife_population.on_fill_start_position()
         pcall(game_difficulties.setup_eco_factors, 1)
     end
 
-    local ok, err = pcall(do_fill, board)
-    if ok then
-        board.start_position_filled = true
-        zone_utils.log("alife population (owned): dynamic fill complete")
+    local ok_plan, plan = pcall(build_fill_plan, board)
+    if not ok_plan then
+        -- Nothing was spawned yet -- leave start_position_filled false so
+        -- base fills normally. No double-population risk: the world is
+        -- untouched at this point.
+        zone_utils.log_error("zone_alife_population", "dynamic fill plan failed, base will populate: %s", tostring(plan))
+        return
+    end
+
+    local spawned, failed = execute_fill_plan(board, plan)
+    board.start_position_filled = true
+    if failed > 0 then
+        zone_utils.log_error("zone_alife_population", "dynamic fill: %s/%s squads spawned, %s failed",
+            tostring(spawned), tostring(spawned + failed), tostring(failed))
     else
-        -- On any failure, leave start_position_filled false so base fills
-        -- normally — never leave the zone unpopulated.
-        zone_utils.log_error("zone_alife_population", "dynamic fill failed, base will populate: %s", tostring(err))
+        zone_utils.log("alife population (owned): dynamic fill complete (%s squads)", tostring(spawned))
     end
 end

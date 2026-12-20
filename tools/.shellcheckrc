@@ -1,0 +1,14 @@
+enable=all
+disable=SC2250,SC2312
+
+# SC2250: Prefer putting braces around variable references even when not strictly required
+# SC2312: Consider invoking this command separately to avoid masking its return value (too noisy)
+
+# -- allowed idioms --
+# [[ ]] is bash-specific extended test; all ZONE scripts target bash ≥ 4
+# declare -A for associative arrays; bash ≥ 4 required globally
+
+# -- key checks --
+# set -u for unbound variable safety
+# quote hygiene for word-splitting/glob expansion
+# SC2086: Double quote to prevent globbing/word splitting
